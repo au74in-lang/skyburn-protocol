@@ -6,6 +6,7 @@
 #include "Combat/SkyburnProtocolProjectile.h"
 #include "Combat/SkyburnProtocolAttributeSet.h"
 #include "Characters/SkyburnProtocolCharacter.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
 #include "Framework/SkyburnProtocolPlayerController.h"
 #include "Framework/SkyburnProtocolGameState.h"
@@ -294,6 +295,32 @@ bool USkyburnProtocolWeaponComponent::TryFire()
 	FVector Start;
 	FRotator Rot;
 	Character->GetActorEyesViewPoint(Start, Rot);
+	// Over-the-shoulder camera sits beside the head, so a shot straight from the eyes runs parallel to
+	// the view and lands beside the crosshair. Aim from the eyes at the point under the crosshair instead.
+	if (Character->IsLocallyControlled())
+	{
+		if (const APlayerController* PC = Cast<APlayerController>(Character->GetController()))
+		{
+			if (PC->PlayerCameraManager)
+			{
+				const FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
+				const FVector CamDir = PC->PlayerCameraManager->GetCameraRotation().Vector();
+				const float AimRange = bHasGun ? Stats.Range : SkyburnProtocolConstants::PunchReach;
+				FVector AimPoint = CamLoc + CamDir * FMath::Max(AimRange, 10000.f);
+				FHitResult AimHit;
+				FCollisionQueryParams AimParams(SCENE_QUERY_STAT(SkyburnProtocolCrosshairAim), true, Character);
+				if (GetWorld()->LineTraceSingleByChannel(AimHit, CamLoc, AimPoint, ECC_Visibility, AimParams))
+				{
+					AimPoint = AimHit.ImpactPoint;
+				}
+				const FVector ToAim = AimPoint - Start;
+				if (ToAim.SizeSquared() > 1.f && FVector::DotProduct(ToAim, CamDir) > 0.f)
+				{
+					Rot = ToAim.Rotation();
+				}
+			}
+		}
+	}
 	const FVector Dir = bHasGun ? ApplySpread(Rot.Vector(), Character->IsADS()) : Rot.Vector();
 
 	if (bHasGun)

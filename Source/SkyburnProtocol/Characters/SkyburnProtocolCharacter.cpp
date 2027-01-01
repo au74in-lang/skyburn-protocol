@@ -1016,8 +1016,10 @@ FVector ASkyburnProtocolCharacter::GetCameraShoulderOffset() const
 	{
 		return FVector(0.f, 0.f, 66.f - 52.f);
 	}
-	// Locked over-the-shoulder framing (Austin 3:13 AM): beside and above the shoulder, not centered on the back.
-	return FVector(0.f, bRightShoulder ? 62.f : -62.f, 80.f - 52.f);
+	// Fortnite-style over-the-shoulder framing (Austin 3:28 AM): camera sits outside the right shoulder
+	// at about shoulder height, so the character sits left of center and the view looks past the shoulder,
+	// not down onto the back. Y 95 at arm 255 is about 20 deg, roughly 14% of screen width at FOV 110.
+	return FVector(0.f, bRightShoulder ? 95.f : -95.f, 62.f - 52.f);
 }
 
 void ASkyburnProtocolCharacter::ApplyCameraPreset()
@@ -1042,8 +1044,9 @@ void ASkyburnProtocolCharacter::ApplyCameraPreset()
 	else
 	{
 		CameraBoom->TargetArmLength = 255.f;
-		// Slight downward pitch so the horizon sits in the upper third.
-		FollowCamera->SetRelativeRotation(FRotator(6.f, 0.f, 0.f));
+		// Positive pitch looks up in UE; +6 tilted the view up and dropped the character low in frame.
+		// -3 tilts slightly down so the horizon sits just above center, over the shoulder.
+		FollowCamera->SetRelativeRotation(FRotator(-3.f, 0.f, 0.f));
 	}
 	CameraBoom->SocketOffset = GetCameraShoulderOffset();
 }
@@ -1806,7 +1809,7 @@ void ASkyburnProtocolCharacter::ApplyFreeLookBoom()
 	{
 		bFreeLookBoomActive = false;
 		CameraBoom->bUsePawnControlRotation = true;
-		FollowCamera->SetRelativeRotation(FRotator((CameraPreset == 0) ? 0.f : 6.f, 0.f, 0.f));
+		FollowCamera->SetRelativeRotation(FRotator((CameraPreset == 0) ? 0.f : -3.f, 0.f, 0.f));
 	}
 }
 
