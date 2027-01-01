@@ -1001,6 +1001,18 @@ void ASkyburnProtocolShipPawn::PollFallbackKeys()
 			bEngineHold = true;
 		}
 	}
+	// Keep throttle alive if Enhanced Input drops the held axis while the key is still down.
+	float FallbackY = 0.f;
+	float FallbackX = 0.f;
+	if (PC->IsInputKeyDown(EKeys::W)) { FallbackY += 1.f; }
+	if (PC->IsInputKeyDown(EKeys::S)) { FallbackY -= 1.f; }
+	if (PC->IsInputKeyDown(EKeys::D)) { FallbackX += 1.f; }
+	if (PC->IsInputKeyDown(EKeys::A)) { FallbackX -= 1.f; }
+	if (!FMath::IsNearlyZero(FallbackY) || !FMath::IsNearlyZero(FallbackX))
+	{
+		MoveAxis = FVector2D(FallbackX, FallbackY);
+	}
+
 	if (bLanded && PC->WasInputKeyJustPressed(EKeys::F))
 	{
 		StowCargo();
@@ -1170,6 +1182,19 @@ void ASkyburnProtocolShipPawn::SimulateFlight(float DeltaSeconds)
 
 	const FVector Delta = FlightVelocity * DeltaSeconds;
 	FHitResult Hit;
+	// Attached cargo-access meshes use BlockAll. After takeoff grace the sweep hits them and cancels thrust.
+	TArray<AActor*> AttachedActors;
+	GetAttachedActors(AttachedActors);
+	if (UPrimitiveComponent* RootPrim = Cast<UPrimitiveComponent>(GetRootComponent()))
+	{
+		for (AActor* Attached : AttachedActors)
+		{
+			if (Attached)
+			{
+				RootPrim->IgnoreActorWhenMoving(Attached, true);
+			}
+		}
+	}
 	AddActorWorldOffset(Delta, TakeoffGraceRemaining <= 0.f, &Hit);
 	if (Hit.bBlockingHit)
 	{

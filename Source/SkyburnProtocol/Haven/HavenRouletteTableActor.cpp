@@ -216,6 +216,13 @@ bool AHavenRouletteTableActor::TryPlaceChip(APawn* Bettor, FName SpotId, int32 A
 		OutError = FText::FromString(TEXT("Betting is closed. Wait for the next round."));
 		return false;
 	}
+	{
+		const FString SpotText = SpotId.ToString();
+		if (SpotText.IsNumeric())
+		{
+			SpotId = FName(*FString::Printf(TEXT("n%s"), *SpotText));
+		}
+	}
 	if (SpotId.IsNone())
 	{
 		OutError = FText::FromString(TEXT("Pick a spot on the layout."));

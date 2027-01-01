@@ -6,6 +6,8 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Framework/SkyburnProtocolPlayerState.h"
+#include "GameFramework/PlayerController.h"
 
 namespace
 {
@@ -102,3 +104,64 @@ static FAutoConsoleCommandWithWorld GSkyburnGiveTestKitCommand(
 		GiveItem(World, TEXT("chip-100k"), 1);
 		GiveItem(World, TEXT("scrap"), 12);
 	}));
+
+#if !UE_BUILD_SHIPPING
+namespace
+{
+	ASkyburnProtocolPlayerState* DebugPlayerState(UWorld* World)
+	{
+		APlayerController* PC = World ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+		return PC ? PC->GetPlayerState<ASkyburnProtocolPlayerState>() : nullptr;
+	}
+
+	APawn* DebugControlledPawn(UWorld* World)
+	{
+		return World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+	}
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GSkyburnGiveScripCommand(
+	TEXT("Skyburn.GiveScrip"),
+	TEXT("Dev only. Add scrip to the local player. Usage: Skyburn.GiveScrip <amount>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		ASkyburnProtocolPlayerState* PS = DebugPlayerState(World);
+		if (!PS || Args.Num() < 1)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Skyburn.GiveScrip <amount>"));
+			return;
+		}
+		const int32 Amount = FCString::Atoi(*Args[0]);
+		PS->AddCurrency(Amount);
+		UE_LOG(LogTemp, Log, TEXT("Skyburn.GiveScrip added %d, now %d"), Amount, PS->GetCurrency());
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GSkyburnGotoCommand(
+	TEXT("Skyburn.Goto"),
+	TEXT("Dev only. Teleport the local pawn. Usage: Skyburn.Goto pad|casino"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		APawn* Pawn = DebugControlledPawn(World);
+		if (!Pawn || Args.Num() < 1)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Skyburn.Goto pad|casino"));
+			return;
+		}
+		FVector Dest = Pawn->GetActorLocation();
+		if (Args[0].Equals(TEXT("pad"), ESearchCase::IgnoreCase) || Args[0].Equals(TEXT("i-01"), ESearchCase::IgnoreCase))
+		{
+			Dest = FVector(2000.f, -2200.f, 560.f);
+		}
+		else if (Args[0].Equals(TEXT("casino"), ESearchCase::IgnoreCase))
+		{
+			Dest = FVector(-25000.f, 5600.f, 620.f);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Skyburn.Goto pad|casino"));
+			return;
+		}
+		Pawn->SetActorLocation(Dest, false, nullptr, ETeleportType::TeleportPhysics);
+		UE_LOG(LogTemp, Log, TEXT("Skyburn.Goto %s -> %s"), *Args[0], *Dest.ToCompactString());
+	}));
+#endif
