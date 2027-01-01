@@ -18,6 +18,7 @@ public:
 	virtual void NativeOnInitialized() override;
 	void SetupTable(AHavenRouletteTableActor* Table);
 	void RefreshFromTable();
+	void SetTotalBet(int32 TotalBet);
 	int32 GetSelectedChip() const { return SelectedChip; }
 
 protected:

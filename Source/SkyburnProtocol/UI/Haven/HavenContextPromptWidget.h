@@ -17,6 +17,7 @@ class SKYBURNPROTOCOL_API UHavenContextPromptWidget : public UUserWidget
 public:
 	virtual void NativeOnInitialized() override;
 	void SetPrompt(const FText& Action);
+	void SetRawPrompt(const FText& Text);
 	void SetPromptAlpha(float Alpha);
 
 protected:

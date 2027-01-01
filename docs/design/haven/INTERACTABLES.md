@@ -4,7 +4,7 @@ Skyburn Protocol. Haven Interactables team.
 
 Stations spawn automatically on Haven Play through `UHavenWorldSubsystem` and `AHavenStationSpawner`. Place an `AHavenStationSpawner` in `L_Haven` if you want editor buttons. The World team can reuse `Content/Data/DT_HavenStations.csv` (`IslandX/Y/Z`) on `L_Haven_Island`.
 
-Floating prompts fade in near each station (`E  Play roulette`, `E  Play slots`, `E  Talk to Ivo Marsh`, and so on). The cursor appears only while a Haven panel or the roulette table is open. Panels never stack. **Esc** closes the open Haven panel and does not open the pause menu on top.
+Floating prompts fade in near each station. Casino tables and machines show `[E] Play` and `[F] Exchange`. The cursor appears only while a Haven panel, exchange, or the roulette table is open. Panels never stack. **Esc** closes the open Haven panel and does not open the pause menu on top.
 
 ## Shared casino rules
 
@@ -12,31 +12,47 @@ All values live in `Content/Data/HavenCasino.json`.
 
 | Rule | Value |
 | --- | --- |
-| Currency | Scrip only |
-| Daily wager cap | 1,000,000 scrip, reset 00:00 UTC |
+| Bets | Chips from the bag only. Never scrip directly. |
+| Exchange | 1:1 scrip to chips and chips back to scrip. Allowed on Haven. Not a loot sale. |
+| Daily wager cap | 1,000,000, reset 00:00 UTC. Applies to bets. |
 | Daily loss / win caps | None |
-| Roulette max | 100,000 scrip **per spot**. Chips may stack across many spots. |
-| Blackjack max | 100,000 scrip per hand |
-| Slots / drift dice max | 50,000 scrip per spin or bet |
+| Roulette max | 100,000 **per spot**. Chips may stack across many spots. |
+| Blackjack max | 100,000 per hand |
+| Slots / drift dice max | 50,000 per spin or bet |
 | Slots extra per-spin field | `slotsMaxBetPerSpin`: 0 = disabled |
-| Roulette chips | 1,000 / 5,000 / 10,000 / 25,000 / 50,000 / 100,000 |
-| Blackjack chips | 1,000 / 5,000 / 10,000 / 25,000 / 50,000 / 100,000 |
-| Slots / dice chips | 1,000 / 5,000 / 10,000 / 25,000 / 50,000 |
+| Chip colors | 1K green, 5K blue, 10K red, 25K pink, 50K gold, 100K black |
+| Roulette / blackjack chips | 1,000 / 5,000 / 10,000 / 25,000 / 50,000 / 100,000 |
+| Slots / dice / side-bet chips | 1,000 / 5,000 / 10,000 / 25,000 / 50,000 |
 
-A refused bet shows a clear message: not enough scrip, wrong chip step, per-play or per-spot max, or daily wager cap.
+Winnings pay out as chips. A refused bet shows a clear message: not enough chips, wrong chip step, per-play or per-spot max, or daily wager cap.
+
+## Chip exchange
+
+Every casino table or machine has no cashier NPC. **F** opens a full-screen dark two-panel exchange:
+
+- Left: **CHIPS** buys chips with scrip. **MONEY** cashes chips back to scrip at 1:1.
+- Right: bag contents. Each denomination stack takes a bag slot.
+- Bottom-left: scrip balance.
 
 ## Neon Wake casino
 
 ### Roulette (no dealer)
 
-Automated shared table. Walk up, press **E** (`Play roulette`). Cursor appears. Pick a chip on the slim HUD, then click a 3D spot on the layout. A 3D chip appears on that spot. Other players at the same table see the chips.
+Automated shared table. **E** Play switches to a fixed top-down camera over the layout and shows a cursor. **Esc** leaves.
 
-Round timer, shown above the table:
+- Chip selector lists denominations the player owns.
+- Left-click drops a 3D chip. Right-click removes one.
+- Inside bets come from clicking numbers and intersections: straight, split, street, corner, six line.
+- Outside bets: 1st / 2nd / 3rd 12, 1-18, 19-36, Even, Odd, Red, Black, and the 2:1 columns.
+- Hovering a bet highlights every number it covers.
+- Top-right HUD shows Total Bet.
 
-1. Betting, 20 s
-2. Wheel spin, 15 s (`All bets set` / no more bets)
-3. Result, 5 s
-4. Payout, 3 s
+Shared round:
+
+1. Betting, 20 s, timer at top center
+2. `ALL BETS SET`, camera cuts to the wheel, ball rolls the opposite way (~15 s)
+3. Layout returns, **WINNERS** banner drops with the number, color, and payouts
+4. Layout clears and the next timer starts
 
 European single-zero wheel, 0–36. Standard payouts:
 
@@ -50,22 +66,17 @@ European single-zero wheel, 0–36. Standard payouts:
 | Dozen / column | 2:1 |
 | Red/black, odd/even, high/low | 1:1 |
 
-**Clear bets** refunds during the betting window. **Esc** leaves the table.
+Everyone at the table shares one timer, layout, and spin. Other players' bets do not change your payout. Look: green felt, wooden rim, leather armrests, polished wood wheel. Minimal HUD.
 
 ### Slots (no dealer)
 
-Standalone machines. A bank of four sits on the casino floor. Walk up, press **E** (`Play slots`). The machine panel opens with:
-
-- Bet selector: 1,000 / 5,000 / 10,000 / 25,000 / 50,000
-- Three reels and a center payline
-- **Spin** button
-- Automatic payouts
+Standalone machines. A bank of four sits on the casino floor. **E** Play, **F** Exchange. The machine panel uses bag chips, the same denominations, reels, a center payline, Spin, and a drop-down result banner. Winnings pay as chips.
 
 Three of a kind pays 8:1. Three relics pay 16:1. A pair pays 1:2. There is no slots NPC and no slots dialogue.
 
 ### Blackjack and drift dice
 
-Each table has a dealer NPC with short branching dialogue: greeting, rules, banter, then Play.
+Each table has a dealer NPC with short branching dialogue: greeting, rules, banter, then Play. Both use `[E] Play` / `[F] Exchange`, bag chips, and the same result banner style.
 
 | Game | Dealer | Controls |
 | --- | --- | --- |

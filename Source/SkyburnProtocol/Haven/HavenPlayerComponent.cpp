@@ -18,6 +18,12 @@
 #include "UI/Haven/HavenQuestTerminalWidget.h"
 #include "UI/Haven/HavenQuestTrackerWidget.h"
 #include "UI/Haven/HavenRouletteHudWidget.h"
+#include "UI/Haven/HavenExchangeWidget.h"
+#include "UI/Haven/HavenResultBannerWidget.h"
+#include "Haven/HavenChipBagComponent.h"
+#include "Haven/HavenStationActor.h"
+#include "Camera/CameraActor.h"
+#include "EngineUtils.h"
 #include "Framework/SkyburnProtocolPlayerController.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
 #include "Loot/SkyburnProtocolEconomyCatalog.h"
@@ -105,6 +111,19 @@ void UHavenPlayerComponent::EnsureWidgets()
 		MarketWidget = CreateWidget<UHavenMarketBrowseWidget>(PC, UHavenMarketBrowseWidget::StaticClass());
 		if (MarketWidget) MarketWidget->SetOwnerController(PC);
 	}
+	if (!ExchangeWidget)
+	{
+		ExchangeWidget = CreateWidget<UHavenExchangeWidget>(PC, UHavenExchangeWidget::StaticClass());
+		if (ExchangeWidget) ExchangeWidget->SetOwnerController(PC);
+	}
+	if (!ResultBanner)
+	{
+		ResultBanner = CreateWidget<UHavenResultBannerWidget>(PC, UHavenResultBannerWidget::StaticClass());
+		if (ResultBanner)
+		{
+			ResultBanner->AddToViewport(60);
+		}
+	}
 }
 
 void UHavenPlayerComponent::HideAllPanels()
@@ -116,7 +135,9 @@ void UHavenPlayerComponent::HideAllPanels()
 	if (CosmeticsWidget) CosmeticsWidget->RemoveFromParent();
 	if (QuestWidget) QuestWidget->RemoveFromParent();
 	if (MarketWidget) MarketWidget->RemoveFromParent();
+	if (ExchangeWidget) ExchangeWidget->RemoveFromParent();
 	OpenKind = EHavenPanelKind::None;
+	LeaveRouletteCamera();
 }
 
 void UHavenPlayerComponent::ApplyCursor(bool bVisible)
@@ -305,6 +326,7 @@ void UHavenPlayerComponent::BeginRoulettePlay(AHavenRouletteTableActor* Table)
 		RouletteHud->SetupTable(Table);
 		ShowPanel(RouletteHud, EHavenPanelKind::RoulettePlay);
 	}
+	EnterRouletteCamera(Table);
 }
 
 void UHavenPlayerComponent::RequestCasinoPlay(ESkyburnProtocolCasinoGame Game, int32 Amount, FName Choice)
@@ -368,6 +390,14 @@ void UHavenPlayerComponent::ClientCasinoStatus_Implementation(const FString& Sta
 	if (SlotsWidget && OpenKind == EHavenPanelKind::Slots)
 	{
 		SlotsWidget->SetMachineStatus(Status);
+	}
+	if (ResultBanner && (Status.Contains(TEXT("WIN")) || Status.Contains(TEXT("Paid")) || Status.Contains(TEXT("paid"))))
+	{
+		ResultBanner->ShowBanner(TEXT("RESULT"), Status);
+	}
+	if (ExchangeWidget && OpenKind == EHavenPanelKind::Exchange)
+	{
+		ExchangeWidget->RefreshFromPlayer();
 	}
 	if (RouletteHud && OpenKind == EHavenPanelKind::RoulettePlay)
 	{
@@ -1032,6 +1062,175 @@ void UHavenPlayerComponent::TickRouletteClick()
 		}
 	}
 	bRouletteMouseDown = bDown;
+
+	const bool bRight = PC->IsInputKeyDown(EKeys::RightMouseButton);
+	if (bRight && !bRouletteRightDown)
+	{
+		FHitResult Hit;
+		if (PC->GetHitResultUnderCursor(ECC_Visibility, true, Hit))
+		{
+			const FName SpotId = Table->FindSpotFromHit(Hit.GetComponent());
+			if (!SpotId.IsNone() && RouletteHud)
+			{
+				RequestRouletteRemove(SpotId, RouletteHud->GetSelectedChip());
+			}
+		}
+	}
+	bRouletteRightDown = bRight;
+}
+
+void UHavenPlayerComponent::RequestRouletteRemove(FName SpotId, int32 Amount)
+{
+	ServerRouletteRemove(ActiveRoulette.Get(), SpotId, Amount);
+}
+
+void UHavenPlayerComponent::ServerRouletteRemove_Implementation(AHavenRouletteTableActor* Table, FName SpotId, int32 Amount)
+{
+	APlayerController* PC = GetPC();
+	FText Error;
+	if (Table)
+	{
+		Table->TryRemoveChip(PC ? PC->GetPawn() : nullptr, SpotId, Amount, Error);
+	}
+	ClientCasinoStatus(Error.ToString());
+}
+
+void UHavenPlayerComponent::OpenExchange()
+{
+	EnsureWidgets();
+	if (ExchangeWidget)
+	{
+		ExchangeWidget->RefreshFromPlayer();
+		ShowPanel(ExchangeWidget, EHavenPanelKind::Exchange);
+	}
+}
+
+void UHavenPlayerComponent::RequestExchange(bool bCashOut, int32 Denomination, int32 Count)
+{
+	ServerExchange(bCashOut, Denomination, Count);
+}
+
+void UHavenPlayerComponent::ServerExchange_Implementation(bool bCashOut, int32 Denomination, int32 Count)
+{
+	APlayerController* PC = GetPC();
+	ASkyburnProtocolPlayerState* PS = PC ? PC->GetPlayerState<ASkyburnProtocolPlayerState>() : nullptr;
+	UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(PS);
+	FText Error;
+	if (!Bag)
+	{
+		ClientCasinoStatus(TEXT("No chip bag."));
+		return;
+	}
+	if (bCashOut)
+	{
+		Bag->CashChips(Denomination, Count, Error);
+	}
+	else
+	{
+		Bag->BuyChips(Denomination, Count, Error);
+	}
+	ClientCasinoStatus(Error.IsEmpty() ? TEXT("Exchange complete.") : Error.ToString());
+}
+
+AHavenStationActor* UHavenPlayerComponent::FindNearbyCasinoStation() const
+{
+	APlayerController* PC = GetPC();
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Pawn || !GetWorld())
+	{
+		return nullptr;
+	}
+	AHavenStationActor* Best = nullptr;
+	float BestDist = HavenInteract::InteractRangeCm + 80.f;
+	for (TActorIterator<AHavenStationActor> It(GetWorld()); It; ++It)
+	{
+		AHavenStationActor* Station = *It;
+		if (!Station)
+		{
+			continue;
+		}
+		const bool bCasino = Station->StationKind == EHavenStationKind::RouletteTable
+			|| Station->StationKind == EHavenStationKind::CasinoTable
+			|| Station->StationKind == EHavenStationKind::SlotMachine
+			|| Station->StationKind == EHavenStationKind::CasinoDealer;
+		if (!bCasino)
+		{
+			continue;
+		}
+		const float Dist = FVector::Dist(Pawn->GetActorLocation(), Station->GetActorLocation());
+		if (Dist <= BestDist)
+		{
+			BestDist = Dist;
+			Best = Station;
+		}
+	}
+	return Best;
+}
+
+void UHavenPlayerComponent::TickExchangeKey()
+{
+	APlayerController* PC = GetPC();
+	if (!PC || OpenKind != EHavenPanelKind::None)
+	{
+		bExchangeKeyDown = PC && PC->IsInputKeyDown(EKeys::F);
+		return;
+	}
+	const bool bDown = PC->IsInputKeyDown(EKeys::F);
+	if (bDown && !bExchangeKeyDown && FindNearbyCasinoStation())
+	{
+		OpenExchange();
+	}
+	bExchangeKeyDown = bDown;
+}
+
+void UHavenPlayerComponent::EnterRouletteCamera(AHavenRouletteTableActor* Table)
+{
+	APlayerController* PC = GetPC();
+	if (!PC || !Table || !GetWorld())
+	{
+		return;
+	}
+	if (!RouletteCamera.IsValid())
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		RouletteCamera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Table->GetLayoutCameraLocation(), FRotator(-90.f, 0.f, 0.f), Params);
+	}
+	if (RouletteCamera.IsValid())
+	{
+		PC->SetViewTarget(RouletteCamera.Get());
+	}
+}
+
+void UHavenPlayerComponent::LeaveRouletteCamera()
+{
+	APlayerController* PC = GetPC();
+	if (PC && PC->GetPawn())
+	{
+		PC->SetViewTarget(PC->GetPawn());
+	}
+	if (RouletteCamera.IsValid())
+	{
+		RouletteCamera->Destroy();
+		RouletteCamera.Reset();
+	}
+}
+
+void UHavenPlayerComponent::TickRouletteHover()
+{
+	APlayerController* PC = GetPC();
+	AHavenRouletteTableActor* Table = ActiveRoulette.Get();
+	if (!PC || !Table || OpenKind != EHavenPanelKind::RoulettePlay)
+	{
+		return;
+	}
+	FHitResult Hit;
+	FName SpotId = NAME_None;
+	if (PC->GetHitResultUnderCursor(ECC_Visibility, true, Hit))
+	{
+		SpotId = Table->FindSpotFromHit(Hit.GetComponent());
+	}
+	Table->HighlightSpot(SpotId);
 }
 
 void UHavenPlayerComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -1048,4 +1247,21 @@ void UHavenPlayerComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		TrackerWidget->RefreshFromPlayer(PC);
 	}
 	TickRouletteClick();
+	TickRouletteHover();
+	TickExchangeKey();
+	if (ActiveRoulette.IsValid() && RouletteCamera.IsValid())
+	{
+		const bool bSpin = ActiveRoulette->GetPhase() == EHavenRoulettePhase::Spinning;
+		RouletteCamera->SetActorLocation(bSpin ? ActiveRoulette->GetWheelCameraLocation() : ActiveRoulette->GetLayoutCameraLocation());
+		RouletteCamera->SetActorRotation(bSpin ? FRotator(-25.f, 90.f, 0.f) : FRotator(-90.f, 0.f, 0.f));
+		if (RouletteHud)
+		{
+			ASkyburnProtocolPlayerState* PS = PC->GetPlayerState<ASkyburnProtocolPlayerState>();
+			RouletteHud->SetTotalBet(ActiveRoulette->GetPlayerTotalBet(PS ? PS->GetPlayerId() : 0));
+		}
+		if (ResultBanner && ActiveRoulette->GetPhase() == EHavenRoulettePhase::Result)
+		{
+			ResultBanner->ShowBanner(TEXT("WINNERS"), ActiveRoulette->GetWinnersBanner());
+		}
+	}
 }

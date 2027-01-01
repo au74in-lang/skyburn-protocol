@@ -32,6 +32,14 @@ void UHavenContextPromptWidget::SetPrompt(const FText& Action)
 	}
 }
 
+void UHavenContextPromptWidget::SetRawPrompt(const FText& Text)
+{
+	if (Label)
+	{
+		Label->SetText(Text);
+	}
+}
+
 void UHavenContextPromptWidget::SetPromptAlpha(float Alpha)
 {
 	SetRenderOpacity(FMath::Clamp(Alpha, 0.f, 1.f));

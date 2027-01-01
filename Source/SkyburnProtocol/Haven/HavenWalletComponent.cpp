@@ -2,6 +2,7 @@
 
 #include "Haven/HavenWalletComponent.h"
 #include "Haven/HavenCasinoConfig.h"
+#include "Haven/HavenChipBagComponent.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
 #include "Net/UnrealNetwork.h"
 #include "Misc/DateTime.h"
@@ -77,9 +78,10 @@ int32 UHavenWalletComponent::GetDailyWagerRemaining() const
 FText UHavenWalletComponent::DescribeCapBlock(int32 Amount) const
 {
 	const int32 Cap = FHavenCasinoConfig::DailyWagerCap();
-	if (GetScrip() < Amount)
+	const UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(GetPS());
+	if (!Bag || Bag->GetChipValue() < Amount)
 	{
-		return FText::FromString(TEXT("Not enough scrip."));
+		return FText::FromString(TEXT("Not enough chips. Press F to exchange scrip for chips."));
 	}
 	if (Cap > 0 && DailyWagered + Amount > Cap)
 	{
@@ -132,9 +134,9 @@ bool UHavenWalletComponent::TryWager(int32 Amount, FText& OutError, ESkyburnProt
 		return false;
 	}
 
-	if (!PS->SpendCurrency(Amount))
+	UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(PS);
+	if (!Bag || !Bag->SpendChip(Amount, OutError))
 	{
-		OutError = FText::FromString(TEXT("Not enough scrip."));
 		return false;
 	}
 
@@ -169,9 +171,9 @@ bool UHavenWalletComponent::TrySideBet(int32 Amount, FText& OutError, int32 Alre
 	{
 		return false;
 	}
-	if (!PS->SpendCurrency(Amount))
+	UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(PS);
+	if (!Bag || !Bag->SpendChip(Amount, OutError))
 	{
-		OutError = FText::FromString(TEXT("Not enough scrip."));
 		return false;
 	}
 	DailyWagered += Amount;
@@ -199,9 +201,9 @@ bool UHavenWalletComponent::TryHandWager(int32 Amount, FText& OutError, int32 Ha
 	{
 		return false;
 	}
-	if (!PS->SpendCurrency(Amount))
+	UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(PS);
+	if (!Bag || !Bag->SpendValue(Amount, OutError))
 	{
-		OutError = FText::FromString(TEXT("Not enough scrip."));
 		return false;
 	}
 	DailyWagered += Amount;
@@ -217,7 +219,10 @@ void UHavenWalletComponent::RefundWager(int32 Amount)
 	{
 		return;
 	}
-	PS->AddCurrency(Amount);
+	if (UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(PS))
+	{
+		Bag->AddValueAsChips(Amount);
+	}
 	DailyWagered = FMath::Max(0, DailyWagered - Amount);
 }
 
@@ -228,5 +233,8 @@ void UHavenWalletComponent::CreditWin(int32 Amount)
 	{
 		return;
 	}
-	PS->AddCurrency(Amount);
+	if (UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(PS))
+	{
+		Bag->AddValueAsChips(Amount);
+	}
 }

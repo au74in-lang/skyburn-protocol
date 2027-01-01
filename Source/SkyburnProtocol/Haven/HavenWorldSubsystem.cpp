@@ -5,6 +5,7 @@
 #include "Haven/HavenQuestStateComponent.h"
 #include "Haven/HavenStationSpawner.h"
 #include "Haven/HavenWalletComponent.h"
+#include "Haven/HavenChipBagComponent.h"
 #include "Framework/SkyburnProtocolGameState.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
 #include "Engine/World.h"
@@ -86,6 +87,7 @@ void UHavenWorldSubsystem::EnsureLocalPlayerBits()
 		if (ASkyburnProtocolPlayerState* PS = PC->GetPlayerState<ASkyburnProtocolPlayerState>())
 		{
 			UHavenWalletComponent::FindOrAdd(PS);
+			UHavenChipBagComponent::FindOrAdd(PS);
 			UHavenQuestStateComponent::FindOrAdd(PS);
 		}
 	}

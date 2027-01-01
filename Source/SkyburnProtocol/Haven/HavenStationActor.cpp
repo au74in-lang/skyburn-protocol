@@ -84,7 +84,18 @@ void AHavenStationActor::RefreshPromptFade()
 	const float Alpha = GetPromptAlphaFor(LocalPawn);
 	if (PromptInstance)
 	{
-		PromptInstance->SetPrompt(PromptAction);
+		const bool bCasino = StationKind == EHavenStationKind::RouletteTable
+			|| StationKind == EHavenStationKind::CasinoTable
+			|| StationKind == EHavenStationKind::SlotMachine
+			|| StationKind == EHavenStationKind::CasinoDealer;
+		if (bCasino)
+		{
+			PromptInstance->SetRawPrompt(FText::FromString(TEXT("[E] Play    [F] Exchange")));
+		}
+		else
+		{
+			PromptInstance->SetPrompt(PromptAction);
+		}
 		PromptInstance->SetPromptAlpha(Alpha);
 	}
 	if (PromptWidget)

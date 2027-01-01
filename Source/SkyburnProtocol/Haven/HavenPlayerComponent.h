@@ -20,6 +20,10 @@ class UHavenCosmeticsStoreWidget;
 class UHavenQuestTerminalWidget;
 class UHavenQuestTrackerWidget;
 class UHavenMarketBrowseWidget;
+class UHavenExchangeWidget;
+class UHavenResultBannerWidget;
+class ACameraActor;
+class AHavenStationActor;
 
 struct FHavenBJHand
 {
@@ -60,6 +64,9 @@ public:
 	void RequestInsurance(int32 Amount);
 	void RequestRouletteBet(FName SpotId, int32 Amount);
 	void RequestRouletteClear();
+	void RequestRouletteRemove(FName SpotId, int32 Amount);
+	void RequestExchange(bool bCashOut, int32 Denomination, int32 Count);
+	void OpenExchange();
 	void RequestQuestAction(FName Action, FName QuestId);
 	void SetSeated(AHavenSeatActor* Seat, bool bSit);
 
@@ -94,6 +101,12 @@ public:
 	void ServerRouletteClear(AHavenRouletteTableActor* Table);
 
 	UFUNCTION(Server, Reliable)
+	void ServerRouletteRemove(AHavenRouletteTableActor* Table, FName SpotId, int32 Amount);
+
+	UFUNCTION(Server, Reliable)
+	void ServerExchange(bool bCashOut, int32 Denomination, int32 Count);
+
+	UFUNCTION(Server, Reliable)
 	void ServerQuestAction(FName Action, FName QuestId);
 
 	UFUNCTION(Server, Reliable)
@@ -115,11 +128,21 @@ protected:
 	UPROPERTY() TObjectPtr<UHavenQuestTerminalWidget> QuestWidget;
 	UPROPERTY() TObjectPtr<UHavenQuestTrackerWidget> TrackerWidget;
 	UPROPERTY() TObjectPtr<UHavenMarketBrowseWidget> MarketWidget;
+	UPROPERTY() TObjectPtr<UHavenExchangeWidget> ExchangeWidget;
+	UPROPERTY() TObjectPtr<UHavenResultBannerWidget> ResultBanner;
 
 	EHavenPanelKind OpenKind = EHavenPanelKind::None;
 	TWeakObjectPtr<AHavenRouletteTableActor> ActiveRoulette;
 	TWeakObjectPtr<AHavenSeatActor> ActiveSeat;
 	bool bRouletteMouseDown = false;
+	bool bRouletteRightDown = false;
+	bool bExchangeKeyDown = false;
+	TWeakObjectPtr<ACameraActor> RouletteCamera;
+	void EnterRouletteCamera(AHavenRouletteTableActor* Table);
+	void LeaveRouletteCamera();
+	void TickExchangeKey();
+	void TickRouletteHover();
+	AHavenStationActor* FindNearbyCasinoStation() const;
 
 	TArray<int32> BlackjackPlayer;
 	TArray<int32> BlackjackDealer;

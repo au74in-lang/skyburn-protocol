@@ -40,7 +40,8 @@ enum class EHavenPanelKind : uint8
 	RoulettePlay,
 	Cosmetics,
 	QuestTerminal,
-	MarketBrowse
+	MarketBrowse,
+	Exchange
 };
 
 UENUM(BlueprintType)

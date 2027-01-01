@@ -6,6 +6,7 @@
 #include "Haven/HavenCasinoConfig.h"
 #include "Haven/HavenPlayerComponent.h"
 #include "Haven/HavenWalletComponent.h"
+#include "Haven/HavenChipBagComponent.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -98,9 +99,12 @@ void UHavenCasinoGameWidget::Rebuild()
 	};
 
 	int32 Index = 0;
+	APlayerController* ChipPC = OwnerPC.Get();
+	UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(ChipPC ? ChipPC->GetPlayerState<ASkyburnProtocolPlayerState>() : nullptr);
 	for (const int32 Chip : FHavenCasinoConfig::BetDenominationsForGame(CurrentGame))
 	{
-		Add(Index++, FString::Printf(TEXT("Chip %d"), Chip), Chip == SelectedBet);
+		const int32 Count = Bag ? Bag->GetChipCount(Chip) : 0;
+		Add(Index++, FString::Printf(TEXT("%s  x%d"), *UHavenChipBagComponent::NameForDenom(Chip), Count), Chip == SelectedBet);
 	}
 
 	if (CurrentGame == ESkyburnProtocolCasinoGame::Blackjack)

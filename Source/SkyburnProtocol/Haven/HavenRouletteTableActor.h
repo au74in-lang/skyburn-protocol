@@ -42,7 +42,13 @@ public:
 
 	bool TryPlaceChip(APawn* Bettor, FName SpotId, int32 Amount, FText& OutError);
 	bool TryClearBets(APawn* Bettor, FText& OutError);
+	bool TryRemoveChip(APawn* Bettor, FName SpotId, int32 Amount, FText& OutError);
 	FName FindSpotFromHit(const UPrimitiveComponent* HitComp) const;
+	void HighlightSpot(FName SpotId);
+	int32 GetPlayerTotalBet(int32 PlayerId) const;
+	FString GetWinnersBanner() const;
+	FVector GetLayoutCameraLocation() const;
+	FVector GetWheelCameraLocation() const;
 	FString GetBoardStatus() const;
 	EHavenRoulettePhase GetPhase() const { return Phase; }
 

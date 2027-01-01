@@ -5,6 +5,8 @@
 #include "UI/Haven/HavenUiStyle.h"
 #include "Haven/HavenCasinoConfig.h"
 #include "Haven/HavenPlayerComponent.h"
+#include "Haven/HavenChipBagComponent.h"
+#include "Framework/SkyburnProtocolPlayerState.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/Button.h"
@@ -88,9 +90,12 @@ void UHavenSlotsWidget::RebuildBets()
 	ContentBox->ClearChildren();
 	BetProxies.Reset();
 	int32 Index = 0;
+	APlayerController* ChipPC = OwnerPC.Get();
+	UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(ChipPC ? ChipPC->GetPlayerState<ASkyburnProtocolPlayerState>() : nullptr);
 	for (const int32 Chip : FHavenCasinoConfig::BetDenominationsForGame(ESkyburnProtocolCasinoGame::Slots))
 	{
-		UButton* Button = HavenUi::MakeButton(WidgetTree, *FString::Printf(TEXT("SlotBet%d"), Chip), FString::Printf(TEXT("Bet %d"), Chip), Chip == SelectedBet);
+		const int32 Count = Bag ? Bag->GetChipCount(Chip) : 0;
+		UButton* Button = HavenUi::MakeButton(WidgetTree, *FString::Printf(TEXT("SlotBet%d"), Chip), FString::Printf(TEXT("%s  x%d"), *UHavenChipBagComponent::NameForDenom(Chip), Count), Chip == SelectedBet);
 		UHavenClickProxy* Proxy = NewObject<UHavenClickProxy>(this);
 		Proxy->Index = Index++;
 		Proxy->OnClick.BindUObject(this, &UHavenSlotsWidget::HandleAction);
@@ -143,7 +148,7 @@ void UHavenSlotsWidget::ShowResult(int32 ReelA, int32 ReelB, int32 ReelC, int32 
 	if (BodyLabel)
 	{
 		BodyLabel->SetText(FText::FromString(Message.IsEmpty()
-			? FString::Printf(TEXT("Paid %d scrip."), Paid)
+			? FString::Printf(TEXT("Paid %d in chips."), Paid)
 			: Message));
 	}
 }

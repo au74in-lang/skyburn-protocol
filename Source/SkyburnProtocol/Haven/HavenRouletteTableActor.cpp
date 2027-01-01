@@ -35,8 +35,23 @@ AHavenRouletteTableActor::AHavenRouletteTableActor()
 void AHavenRouletteTableActor::BeginPlay()
 {
 	Super::BeginPlay();
-	HavenApplyGreyboxMesh(Mesh, TEXT("/Engine/BasicShapes/Cube.Cube"), FVector(3.2f, 1.8f, 0.18f), FLinearColor(0.05f, 0.16f, 0.1f));
-	HavenApplyGreyboxMesh(Wheel, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), FVector(0.7f, 0.7f, 0.12f), FLinearColor(0.18f, 0.12f, 0.08f));
+	HavenApplyGreyboxMesh(Mesh, TEXT("/Engine/BasicShapes/Cube.Cube"), FVector(3.2f, 1.8f, 0.18f), FLinearColor(0.05f, 0.28f, 0.12f));
+	HavenApplyGreyboxMesh(Wheel, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), FVector(0.7f, 0.7f, 0.12f), FLinearColor(0.28f, 0.16f, 0.08f));
+	UStaticMeshComponent* Rim = NewObject<UStaticMeshComponent>(this, TEXT("WoodRim"));
+	Rim->SetupAttachment(Mesh);
+	Rim->RegisterComponent();
+	HavenApplyGreyboxMesh(Rim, TEXT("/Engine/BasicShapes/Cube.Cube"), FVector(3.5f, 2.1f, 0.08f), FLinearColor(0.32f, 0.18f, 0.08f));
+	Rim->SetRelativeLocation(FVector(0.f, 0.f, -6.f));
+	UStaticMeshComponent* ArmL = NewObject<UStaticMeshComponent>(this, TEXT("ArmL"));
+	ArmL->SetupAttachment(Mesh);
+	ArmL->RegisterComponent();
+	HavenApplyGreyboxMesh(ArmL, TEXT("/Engine/BasicShapes/Cube.Cube"), FVector(3.4f, 0.18f, 0.12f), FLinearColor(0.18f, 0.08f, 0.05f));
+	ArmL->SetRelativeLocation(FVector(0.f, -110.f, 8.f));
+	UStaticMeshComponent* ArmR = NewObject<UStaticMeshComponent>(this, TEXT("ArmR"));
+	ArmR->SetupAttachment(Mesh);
+	ArmR->RegisterComponent();
+	HavenApplyGreyboxMesh(ArmR, TEXT("/Engine/BasicShapes/Cube.Cube"), FVector(3.4f, 0.18f, 0.12f), FLinearColor(0.18f, 0.08f, 0.05f));
+	ArmR->SetRelativeLocation(FVector(0.f, 110.f, 8.f));
 	Wheel->SetRelativeLocation(FVector(-150.f, 0.f, 28.f));
 	HavenApplyGreyboxMesh(Ball, TEXT("/Engine/BasicShapes/Sphere.Sphere"), FVector(0.08f, 0.08f, 0.08f), FLinearColor(0.92f, 0.92f, 0.9f));
 	Ball->SetRelativeLocation(FVector(28.f, 0.f, 10.f));
@@ -274,6 +289,71 @@ bool AHavenRouletteTableActor::TryClearBets(APawn* Bettor, FText& OutError)
 	return true;
 }
 
+bool AHavenRouletteTableActor::TryRemoveChip(APawn* Bettor, FName SpotId, int32 Amount, FText& OutError)
+{
+	if (!HasAuthority() || !Bettor || Phase != EHavenRoulettePhase::Betting)
+	{
+		OutError = FText::FromString(TEXT("Cannot remove that chip."));
+		return false;
+	}
+	ASkyburnProtocolPlayerState* PS = Bettor->GetPlayerState<ASkyburnProtocolPlayerState>();
+	const int32 PlayerId = PS ? PS->GetPlayerId() : 0;
+	for (int32 i = 0; i < Bets.Num(); ++i)
+	{
+		if (Bets[i].PlayerId == PlayerId && Bets[i].SpotId == SpotId && Bets[i].Amount >= Amount)
+		{
+			Bets[i].Amount -= Amount;
+			if (Bets[i].Amount <= 0)
+			{
+				Bets.RemoveAt(i);
+			}
+			if (UHavenWalletComponent* Wallet = WalletOf(Bettor))
+			{
+				Wallet->RefundWager(Amount);
+			}
+			RefreshChips();
+			OutError = FText::FromString(TEXT("Chip removed."));
+			return true;
+		}
+	}
+	OutError = FText::FromString(TEXT("No chip to remove."));
+	return false;
+}
+
+void AHavenRouletteTableActor::HighlightSpot(FName SpotId)
+{
+	for (FHavenRouletteSpot& Spot : Spots)
+	{
+		if (!Spot.Mesh)
+		{
+			continue;
+		}
+		const bool bNumber = Spot.SpotId.ToString().StartsWith(TEXT("n"));
+		const bool bCovered = !SpotId.IsNone() && bNumber && HavenRouletteRules::SpotWins(SpotId, FCString::Atoi(*Spot.SpotId.ToString().Mid(1)));
+		Spot.Mesh->SetRenderCustomDepth(bCovered || Spot.SpotId == SpotId);
+	}
+}
+
+int32 AHavenRouletteTableActor::GetPlayerTotalBet(int32 PlayerId) const
+{
+	return PlayerStakeOnTable(PlayerId);
+}
+
+FString AHavenRouletteTableActor::GetWinnersBanner() const
+{
+	return LastResultLine;
+}
+
+FVector AHavenRouletteTableActor::GetLayoutCameraLocation() const
+{
+	return GetActorLocation() + FVector(0.f, 0.f, 280.f);
+}
+
+FVector AHavenRouletteTableActor::GetWheelCameraLocation() const
+{
+	return Wheel ? Wheel->GetComponentLocation() + FVector(0.f, -80.f, 70.f) : GetActorLocation() + FVector(-150.f, -80.f, 90.f);
+}
+
 FName AHavenRouletteTableActor::FindSpotFromHit(const UPrimitiveComponent* HitComp) const
 {
 	if (!HitComp)
@@ -303,7 +383,7 @@ FString AHavenRouletteTableActor::GetBoardStatus() const
 		return FString::Printf(TEXT("Payouts  %d"), Seconds);
 	case EHavenRoulettePhase::Betting:
 	default:
-		return FString::Printf(TEXT("Place bets  %d"), Seconds);
+		return PhaseTimeRemaining <= 0.2f ? TEXT("ALL BETS SET") : FString::Printf(TEXT("%d"), Seconds);
 	}
 }
 
