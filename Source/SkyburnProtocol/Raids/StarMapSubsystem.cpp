@@ -26,7 +26,7 @@ FName UStarMapSubsystem::GetMapName(ESkyburnProtocolPlanet Planet) const
 	case ESkyburnProtocolPlanet::Homestead: return FName(TEXT("/Game/Maps/L_Homestead"));
 	case ESkyburnProtocolPlanet::Ashwake: return FName(TEXT("/Game/Maps/L_Ashwake"));
 	case ESkyburnProtocolPlanet::Haven:
-	default: return FName(TEXT("/Game/Maps/L_Haven"));
+	default: return FName(TEXT("/Game/Maps/L_Haven_Island"));
 	}
 }
 
