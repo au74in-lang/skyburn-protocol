@@ -1,0 +1,80 @@
+// Copyright Driftwake. All Rights Reserved.
+
+#include "Raids/UI/RespawnWidget.h"
+#include "Framework/DriftwakePlayerController.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/TextBlock.h"
+#include "Components/Button.h"
+#include "Core/DriftwakeTypes.h"
+
+void URespawnWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	if (!WidgetTree)
+	{
+		return;
+	}
+
+	UCanvasPanel* Root = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("RespawnRoot"));
+	WidgetTree->RootWidget = Root;
+
+	Label = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("RespawnLabel"));
+	HavenButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("HavenRespawn"));
+	HomeButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("HomeRespawn"));
+
+	UTextBlock* HavenText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("HavenRespawnText"));
+	HavenText->SetText(FText::FromString(TEXT("Haven")));
+	HavenButton->AddChild(HavenText);
+
+	UTextBlock* HomeText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("HomeRespawnText"));
+	HomeText->SetText(FText::FromString(TEXT("Home")));
+	HomeButton->AddChild(HomeText);
+
+	HavenButton->OnClicked.AddDynamic(this, &URespawnWidget::OnHaven);
+	HomeButton->OnClicked.AddDynamic(this, &URespawnWidget::OnHome);
+
+	auto Place = [this, Root](UWidget* Widget, const FVector2D& Pos, const FVector2D& Size)
+	{
+		if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Widget))
+		{
+			Slot->SetAnchors(FAnchors(0.5f, 0.5f));
+			Slot->SetAlignment(FVector2D(0.5f, 0.5f));
+			Slot->SetPosition(Pos);
+			Slot->SetSize(Size);
+		}
+	};
+
+	Place(Label, FVector2D(0.f, -40.f), FVector2D(360.f, 40.f));
+	Place(HavenButton, FVector2D(-90.f, 30.f), FVector2D(140.f, 40.f));
+	Place(HomeButton, FVector2D(90.f, 30.f), FVector2D(140.f, 40.f));
+}
+
+void URespawnWidget::Setup(float SecondsRemaining, bool bCanChooseHome)
+{
+	if (Label)
+	{
+		Label->SetText(FText::FromString(FString::Printf(TEXT("Respawn in %.0f"), SecondsRemaining)));
+	}
+	if (HomeButton)
+	{
+		HomeButton->SetVisibility(bCanChooseHome ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+}
+
+void URespawnWidget::OnHaven()
+{
+	if (ADriftwakePlayerController* PC = Cast<ADriftwakePlayerController>(GetOwningPlayer()))
+	{
+		PC->ServerChooseRespawn(EDriftwakeRespawnChoice::Haven);
+	}
+}
+
+void URespawnWidget::OnHome()
+{
+	if (ADriftwakePlayerController* PC = Cast<ADriftwakePlayerController>(GetOwningPlayer()))
+	{
+		PC->ServerChooseRespawn(EDriftwakeRespawnChoice::Home);
+	}
+}

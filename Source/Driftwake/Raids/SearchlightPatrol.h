@@ -1,0 +1,42 @@
+// Copyright Driftwake. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "SearchlightPatrol.generated.h"
+
+class USpotLightComponent;
+class UStaticMeshComponent;
+
+UCLASS()
+class DRIFTWAKE_API ASearchlightPatrol : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ASearchlightPatrol();
+
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+protected:
+	void CheckCaughtPlayer();
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USpotLightComponent> SpotLight;
+
+	UPROPERTY(EditAnywhere, Category = "Patrol")
+	float PatrolRadius = 900.f;
+
+	UPROPERTY(EditAnywhere, Category = "Patrol")
+	float PatrolSpeed = 0.35f;
+
+	UPROPERTY(Replicated)
+	float PatrolAngle = 0.f;
+
+	FVector Origin = FVector::ZeroVector;
+};
