@@ -408,3 +408,18 @@ void UHavenRouletteHudWidget::SetTotalBet(int32 TotalBet)
 	}
 	RefreshFromTable();
 }
+
+void UHavenRouletteHudWidget::RecordSpotBet(FName SpotId, int32 Amount)
+{
+	if (Amount <= 0 || SpotId.IsNone()) return;
+	LocalSpotBets.FindOrAdd(SpotId) += Amount;
+	UpdateSpotChipBadge(SpotId);
+}
+
+void UHavenRouletteHudWidget::ClearLocalSpotBets()
+{
+	TArray<FName> Keys;
+	LocalSpotBets.GetKeys(Keys);
+	LocalSpotBets.Empty();
+	for (FName K : Keys) { UpdateSpotChipBadge(K); }
+}

@@ -347,11 +347,13 @@ void UHavenPlayerComponent::RequestInsurance(int32 Amount)
 void UHavenPlayerComponent::RequestRouletteBet(FName SpotId, int32 Amount)
 {
 	ServerRouletteBet(ActiveRoulette.Get(), SpotId, Amount);
+	if (RouletteHud) { RouletteHud->RecordSpotBet(SpotId, Amount); }
 }
 
 void UHavenPlayerComponent::RequestRouletteClear()
 {
 	ServerRouletteClear(ActiveRoulette.Get());
+	if (RouletteHud) { RouletteHud->ClearLocalSpotBets(); }
 }
 
 void UHavenPlayerComponent::RequestQuestAction(FName Action, FName QuestId)

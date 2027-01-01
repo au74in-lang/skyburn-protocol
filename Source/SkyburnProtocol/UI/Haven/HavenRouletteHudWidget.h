@@ -23,6 +23,8 @@ public:
 	void RefreshFromTable();
 	void SetTotalBet(int32 TotalBet);
 	int32 GetSelectedChip() const { return SelectedChip; }
+	void RecordSpotBet(FName SpotId, int32 Amount);
+	void ClearLocalSpotBets();
 
 protected:
 	void Rebuild();
