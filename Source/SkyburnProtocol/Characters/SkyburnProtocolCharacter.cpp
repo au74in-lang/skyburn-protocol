@@ -808,7 +808,7 @@ void ASkyburnProtocolCharacter::UpdateInteractPrompt()
 		{
 			if (ASkyburnProtocolShipPawn* Ship = Cast<ASkyburnProtocolShipPawn>(ShipActor))
 			{
-				const float Reach = Ship->InteractSphere ? Ship->InteractSphere->GetScaledSphereRadius() : 400.f;
+				const float Reach = Ship->GetInteractReach();
 				if (FVector::Dist(GetActorLocation(), Ship->GetActorLocation()) <= Reach && Ship->CanInteract(this))
 				{
 					CachedInteractPrompt = Ship->GetInteractPrompt();
@@ -892,7 +892,7 @@ void ASkyburnProtocolCharacter::ServerInteract_Implementation()
 		{
 			if (ASkyburnProtocolShipPawn* Ship = Cast<ASkyburnProtocolShipPawn>(ShipActor))
 			{
-				const float Reach = Ship->InteractSphere ? Ship->InteractSphere->GetScaledSphereRadius() : 400.f;
+				const float Reach = Ship->GetInteractReach();
 				if (FVector::Dist(GetActorLocation(), Ship->GetActorLocation()) <= Reach && Ship->CanInteract(this))
 				{
 					Ship->TryEnter(this);

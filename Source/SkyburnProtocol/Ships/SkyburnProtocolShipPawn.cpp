@@ -314,7 +314,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 			BlockCamera(EngineLMesh);
 			BlockCamera(EngineRMesh);
 			BlockCamera(GearMesh);
-			UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn Hull=%s extent=(%.0f,%.0f,%.0f)"), *HullPart->GetName(), Extent.X, Extent.Y, Extent.Z);
+			UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn Hull=%s extent=(%.0f,%.0f,%.0f)"), *HullPart->GetName(), WorldBounds.GetExtent().X, WorldBounds.GetExtent().Y, WorldBounds.GetExtent().Z);
 			return;
 		}
 	}
@@ -349,6 +349,11 @@ void ASkyburnProtocolShipPawn::SetOwnerController(AController* InController)
 void ASkyburnProtocolShipPawn::Interact(APawn* InstigatorPawn)
 {
 	TryEnter(Cast<ASkyburnProtocolCharacter>(InstigatorPawn));
+}
+
+float ASkyburnProtocolShipPawn::GetInteractReach() const
+{
+	return InteractSphere ? InteractSphere->GetScaledSphereRadius() : 400.f;
 }
 
 FText ASkyburnProtocolShipPawn::GetInteractPrompt() const

@@ -105,6 +105,7 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
 	bool HasPilot() const { return StoredPilot != nullptr; }
+	float GetInteractReach() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
 	bool IsOutsideAtmosphere() const;
