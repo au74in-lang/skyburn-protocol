@@ -135,7 +135,11 @@ void ASkyburnProtocolCharacter::BeginPlay()
 	Super::BeginPlay();
 	TryLoadMannequin();
 	SkyburnProtocolHideExtraMeshes(this);
-	SkyburnProtocolCrouchPose::SearchCrouchSequences(CrouchIdleClip, CrouchWalkClip);
+	UAnimSequence* FoundCrouchIdle = CrouchIdleClip;
+	UAnimSequence* FoundCrouchWalk = CrouchWalkClip;
+	SkyburnProtocolCrouchPose::SearchCrouchSequences(FoundCrouchIdle, FoundCrouchWalk);
+	CrouchIdleClip = FoundCrouchIdle;
+	CrouchWalkClip = FoundCrouchWalk;
 	BindCrouchPose();
 	ApplyCameraMode();
 	InitAbilityActor();
