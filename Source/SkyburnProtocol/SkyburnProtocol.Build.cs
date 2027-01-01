@@ -12,6 +12,7 @@ public class SkyburnProtocol : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
+			"CoreOnline",
 			"Core",
 			"CoreUObject",
 			"Engine",
