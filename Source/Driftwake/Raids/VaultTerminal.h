@@ -10,7 +10,9 @@
 class UStaticMeshComponent;
 
 /**
- * Vault terminal hack: hold progress, then alarm, countdown, and reinforcements.
+ * Vault terminal hack: 3.4 s hold progress, then loot.
+ * Starting the hack trips an alarm with a visible countdown.
+ * Reinforcements arrive after 8 s, ideally by dropship.
  */
 UCLASS()
 class DRIFTWAKE_API AVaultTerminal : public AActor, public IDriftwakeInteractable
@@ -31,14 +33,18 @@ public:
 	float GetHackProgress() const { return HackProgress; }
 
 	UFUNCTION(BlueprintCallable, Category = "Vault")
+	bool IsHacking() const { return bHacking; }
+
+	UFUNCTION(BlueprintCallable, Category = "Vault")
 	bool IsAlarmActive() const { return bAlarmActive; }
 
 	UFUNCTION(BlueprintCallable, Category = "Vault")
 	float GetCountdownRemaining() const { return CountdownRemaining; }
 
 protected:
+	void BeginAlarm();
 	void CompleteHack();
-	void SpawnReinforcements();
+	void SpawnDropship();
 	void FinishCountdown();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Vault")
@@ -57,16 +63,19 @@ protected:
 	bool bLootReleased = false;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Vault")
+	bool bReinforcementsSent = false;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Vault")
 	float CountdownRemaining = 0.f;
 
 	UPROPERTY()
 	TWeakObjectPtr<APawn> CurrentHacker;
 
 	UPROPERTY(EditAnywhere, Category = "Vault")
-	float HackSeconds = 8.f;
+	float HackSeconds = 3.4f;
 
 	UPROPERTY(EditAnywhere, Category = "Vault")
-	float AlarmCountdownSeconds = 45.f;
+	float AlarmCountdownSeconds = 8.f;
 
 	UPROPERTY(EditAnywhere, Category = "Vault")
 	int32 ReinforcementCount = 3;

@@ -1,6 +1,7 @@
 // Copyright Driftwake. All Rights Reserved.
 
 #include "Raids/UI/RespawnWidget.h"
+#include "Raids/HomeRaidSubsystem.h"
 #include "Framework/DriftwakePlayerController.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
@@ -46,20 +47,41 @@ void URespawnWidget::NativeOnInitialized()
 		}
 	};
 
-	Place(Label, FVector2D(0.f, -40.f), FVector2D(360.f, 40.f));
+	Place(Label, FVector2D(0.f, -40.f), FVector2D(420.f, 56.f));
 	Place(HavenButton, FVector2D(-90.f, 30.f), FVector2D(140.f, 40.f));
 	Place(HomeButton, FVector2D(90.f, 30.f), FVector2D(140.f, 40.f));
 }
 
 void URespawnWidget::Setup(float SecondsRemaining, bool bCanChooseHome)
 {
+	const bool bReady = SecondsRemaining <= 0.f;
+	FString Line = bReady
+		? FString(TEXT("Choose respawn"))
+		: FString::Printf(TEXT("Respawn in %.0f"), FMath::CeilToFloat(SecondsRemaining));
+
+	if (bCanChooseHome)
+	{
+		if (const UHomeRaidSubsystem* Homes = GetWorld() ? GetWorld()->GetSubsystem<UHomeRaidSubsystem>() : nullptr)
+		{
+			if (Homes->IsHomeUnderAttack())
+			{
+				Line += TEXT("\nHome is under attack");
+			}
+		}
+	}
+
 	if (Label)
 	{
-		Label->SetText(FText::FromString(FString::Printf(TEXT("Respawn in %.0f"), SecondsRemaining)));
+		Label->SetText(FText::FromString(Line));
+	}
+	if (HavenButton)
+	{
+		HavenButton->SetIsEnabled(bReady);
 	}
 	if (HomeButton)
 	{
 		HomeButton->SetVisibility(bCanChooseHome ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		HomeButton->SetIsEnabled(bReady);
 	}
 }
 

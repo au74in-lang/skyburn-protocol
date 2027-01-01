@@ -59,6 +59,11 @@ void ASearchlightPatrol::Tick(float DeltaSeconds)
 	SetActorLocation(Origin + Offset);
 	SpotLight->SetWorldRotation(FRotator(-75.f, FMath::RadiansToDegrees(PatrolAngle) + 90.f, 0.f));
 
+	if (CatchBannerCooldown > 0.f)
+	{
+		CatchBannerCooldown -= DeltaSeconds;
+	}
+
 	if (HasAuthority())
 	{
 		CheckCaughtPlayer();
@@ -83,11 +88,12 @@ void ASearchlightPatrol::CheckCaughtPlayer()
 	const FVector LightDir = SpotLight->GetForwardVector();
 	const float Dot = FVector::DotProduct(LightDir, ToPlayer.GetSafeNormal());
 	const float ConeCos = FMath::Cos(FMath::DegreesToRadians(SpotLight->OuterConeAngle));
-	if (Dot >= ConeCos)
+	if (Dot >= ConeCos && CatchBannerCooldown <= 0.f)
 	{
+		CatchBannerCooldown = 6.f;
 		if (ADriftwakeGameState* GS = GetWorld()->GetGameState<ADriftwakeGameState>())
 		{
-			GS->BroadcastEvent(FText::FromString(TEXT("SEARCHLIGHT")));
+			GS->BroadcastEvent(FText::FromString(TEXT("Searchlight contact")));
 		}
 	}
 }

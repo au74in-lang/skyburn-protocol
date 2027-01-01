@@ -16,11 +16,19 @@ public:
 	AAshwakeGameMode();
 
 	virtual void StartPlay() override;
+	virtual void PostLogin(APlayerController* NewPlayer) override;
 
+	/** Vehicles call this when a piloted ship is above the atmosphere. Extract completes on atmosphere exit. */
 	UFUNCTION(BlueprintCallable, Category = "Driftwake")
 	void NotifyPlayerExtracted(APlayerController* Player);
 
 protected:
 	virtual void ConfigurePlanetRules() override;
 	void SpawnRaidPopulation();
+	void ApplyEqualStart(APlayerController* Player);
+	void ScheduleSupplyDrop();
+	void SpawnSupplyDrop();
+
+	FTimerHandle SupplyDropTimer;
+	int32 SupplyDropCount = 0;
 };
