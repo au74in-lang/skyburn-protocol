@@ -76,6 +76,13 @@ void AHavenStationSpawner::SpawnStations()
 	{
 		return;
 	}
+	// Haven stations belong on Haven only. A default planet of Haven on the game state
+	// can make other maps look like Haven during BeginPlay, which drops checkerboard
+	// station cubes beside the planet spawn.
+	if (!World->GetMapName().Contains(TEXT("Haven")))
+	{
+		return;
+	}
 
 	TArray<AActor*> Existing;
 	UGameplayStatics::GetAllActorsOfClass(this, AHavenStationActor::StaticClass(), Existing);

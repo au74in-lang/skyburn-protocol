@@ -102,6 +102,20 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		UMaterialInterface* SourceMat = MeshComp->GetMaterial(Index);
+		const FString SlotHint = SlotNames.IsValidIndex(Index) ? SlotNames[Index].ToString() : FString();
+		const bool bMissingPilotMat = !SourceMat || SourceMat->GetName().Contains(TEXT("WorldGrid")) || SourceMat->GetName().Contains(TEXT("DefaultMaterial"));
+		if (bMissingPilotMat)
+		{
+			const bool bHead = SlotHint.Contains(TEXT("Head"));
+			const TCHAR* PilotMatPath = bFemale
+				? (bHead ? TEXT("/Game/Art/Characters/Materials/M_Pilot_Female_Head.M_Pilot_Female_Head") : TEXT("/Game/Art/Characters/Materials/M_Pilot_Female_Suit.M_Pilot_Female_Suit"))
+				: (bHead ? TEXT("/Game/Art/Characters/Materials/M_Pilot_Male_Head.M_Pilot_Male_Head") : TEXT("/Game/Art/Characters/Materials/M_Pilot_Male_Suit.M_Pilot_Male_Suit"));
+			if (UMaterialInterface* PilotMat = Cast<UMaterialInterface>(SkyburnProtocolQuietLoad(UMaterialInterface::StaticClass(), PilotMatPath)))
+			{
+				MeshComp->SetMaterial(Index, PilotMat);
+				SourceMat = PilotMat;
+			}
+		}
 		if (!SourceMat)
 		{
 			continue;

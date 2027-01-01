@@ -121,6 +121,83 @@ void ASkyburnProtocolGameMode::StartPlay()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().SetTimer(SpawnCheckTimer, this, &ASkyburnProtocolGameMode::RunSpawnCheck, 2.0f, false);
+		auto SweepBlockoutMaterials = [](UWorld* SweepWorld)
+		{
+			if (!SweepWorld)
+			{
+				return;
+			}
+			const FString MapName = SweepWorld->GetMapName();
+			const TCHAR* MatPath = TEXT("/Game/Art/PlanetEnv/Ashwake/Materials/M_Ashwake_Ruins.M_Ashwake_Ruins");
+			if (MapName.Contains(TEXT("Homestead")))
+			{
+				MatPath = TEXT("/Game/Art/PlanetEnv/Homestead/Materials/M_Homestead_Architecture.M_Homestead_Architecture");
+			}
+			else if (MapName.Contains(TEXT("Haven")))
+			{
+				MatPath = TEXT("/Game/Materials/M_SkyburnProtocolPBR.M_SkyburnProtocolPBR");
+			}
+			UMaterialInterface* Replacement = LoadObject<UMaterialInterface>(nullptr, MatPath);
+			if (!Replacement)
+			{
+				Replacement = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+			}
+			if (!Replacement)
+			{
+				return;
+			}
+			int32 Fixed = 0;
+			for (TActorIterator<AActor> It(SweepWorld); It; ++It)
+			{
+				AActor* Actor = *It;
+				if (!Actor)
+				{
+					continue;
+				}
+				TArray<UMeshComponent*> Meshes;
+				Actor->GetComponents<UMeshComponent>(Meshes);
+				for (UMeshComponent* Mesh : Meshes)
+				{
+					if (!Mesh)
+					{
+						continue;
+					}
+					const int32 Num = Mesh->GetNumMaterials();
+					for (int32 Index = 0; Index < Num; ++Index)
+					{
+						UMaterialInterface* Current = Mesh->GetMaterial(Index);
+						const FString Name = Current ? Current->GetName() : FString(TEXT("None"));
+						if (!Current || Name.Contains(TEXT("WorldGrid")) || Name.Contains(TEXT("DefaultMaterial")))
+						{
+							Mesh->SetMaterial(Index, Replacement);
+							++Fixed;
+						}
+					}
+				}
+			}
+			if (!MapName.Contains(TEXT("Haven")))
+			{
+				TArray<AActor*> ToRemove;
+				for (TActorIterator<AActor> It(SweepWorld); It; ++It)
+				{
+					AActor* Actor = *It;
+					if (Actor && Actor->GetActorNameOrLabel().StartsWith(TEXT("Haven_")))
+					{
+						ToRemove.Add(Actor);
+					}
+				}
+				for (AActor* Actor : ToRemove)
+				{
+					Actor->Destroy();
+				}
+				UE_LOG(LogSkyburnProtocol, Log, TEXT("BLOCKOUTSWEEP removed haven markers %d"), ToRemove.Num());
+			}
+			UE_LOG(LogSkyburnProtocol, Log, TEXT("BLOCKOUTSWEEP map=%s fixed=%d"), *MapName, Fixed);
+		};
+		FTimerHandle BlockoutSweepEarly;
+		FTimerHandle BlockoutSweepLate;
+		World->GetTimerManager().SetTimer(BlockoutSweepEarly, FTimerDelegate::CreateLambda([World, SweepBlockoutMaterials]() { SweepBlockoutMaterials(World); }), 1.0f, false);
+		World->GetTimerManager().SetTimer(BlockoutSweepLate, FTimerDelegate::CreateLambda([World, SweepBlockoutMaterials]() { SweepBlockoutMaterials(World); }), 4.0f, false);
 	}
 
 	if (ASkyburnProtocolGameState* GS = GetGameState<ASkyburnProtocolGameState>())

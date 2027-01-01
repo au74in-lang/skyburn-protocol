@@ -287,7 +287,10 @@ void AWorldLayoutActor::EnsureContractSites()
 		return;
 	}
 
-	if (Planet == ESkyburnProtocolPlanet::Homestead)
+	const FString MapName = World->GetMapName();
+	const bool bHomesteadMap = MapName.Contains(TEXT("Homestead")) || Planet == ESkyburnProtocolPlanet::Homestead;
+	const bool bAshwakeMap = MapName.Contains(TEXT("Ashwake")) || Planet == ESkyburnProtocolPlanet::Ashwake;
+	if (bHomesteadMap)
 	{
 		TArray<SkyburnProtocolWorld::FHomesteadPlotLayout> Plots;
 		SkyburnProtocolWorld::GetHomesteadPlots(Plots);
@@ -302,7 +305,7 @@ void AWorldLayoutActor::EnsureContractSites()
 			}
 		}
 	}
-	else if (Planet == ESkyburnProtocolPlanet::Ashwake)
+	else if (bAshwakeMap)
 	{
 		SpawnMarker(TEXT("Ashwake_Vault_Town"), ESkyburnProtocolWorldSiteKind::VaultSite, FVector(1400.f, 0.f, 70.f), FVector(3.2f, 3.2f, 0.4f), FLinearColor(0.35f, 0.28f, 0.16f));
 		SpawnMarker(TEXT("Ashwake_Vault_Docks"), ESkyburnProtocolWorldSiteKind::VaultSite, FVector(-400.f, -8400.f, 100.f), FVector(3.2f, 3.2f, 0.4f), FLinearColor(0.35f, 0.28f, 0.16f));
