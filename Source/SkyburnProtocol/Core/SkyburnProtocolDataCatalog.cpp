@@ -148,7 +148,7 @@ void USkyburnProtocolDataCatalog::LoadDefaults()
 
 	AddPlanet(ESkyburnProtocolPlanet::Haven, TEXT("Haven"), TEXT("Safe spawn. Casino, cosmetics, and quests. No combat."), TEXT("/Game/Maps/L_Haven"), true, false);
 	AddPlanet(ESkyburnProtocolPlanet::Homestead, TEXT("Homestead"), TEXT("Claim a plot, upgrade a home, research, and earn business income. Can be raided."), TEXT("/Game/Maps/L_Homestead"), false, false);
-	AddPlanet(ESkyburnProtocolPlanet::Ashwake, TEXT("Ashwake"), TEXT("Raid planet. Loot, fight raiders, hack vaults, and extract in your ship."), TEXT("/Game/Maps/L_Ashwake"), false, true);
+	AddPlanet(ESkyburnProtocolPlanet::Ashwake, TEXT("Ashwake"), TEXT("Raid planet. Loot, fight Skyburns, hack vaults, and extract in your ship."), TEXT("/Game/Maps/L_Ashwake"), false, true);
 }
 
 void USkyburnProtocolDataCatalog::TryLoadTables()

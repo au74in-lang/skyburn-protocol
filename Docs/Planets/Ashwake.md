@@ -46,7 +46,7 @@ Atmosphere shell: radius 86000 cm, ceiling 50800 cm, leave margin 23400 cm. Exit
 
 ## Greybox stand-in
 
-Until the landscape exists, Play mode builds height patches, a river slab, docks, alleys, cover, vault markers, and searchlight routes. Raids still spawn raiders, loot, a vault, and a searchlight.
+Until the landscape exists, Play mode builds height patches, a river slab, docks, alleys, cover, vault markers, and searchlight routes. Raids still spawn Skyburns, loot, a vault, and a searchlight.
 
 ## Layout drops
 

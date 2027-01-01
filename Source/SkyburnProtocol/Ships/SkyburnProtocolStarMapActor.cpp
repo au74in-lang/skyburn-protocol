@@ -227,7 +227,7 @@ FText ASkyburnProtocolStarMapActor::AvailabilityFor(ESkyburnProtocolPlanet Plane
 	case ESkyburnProtocolPlanet::Homestead:
 		return FText::FromString(TEXT("Plots, homes, research, and business. Can be raided."));
 	case ESkyburnProtocolPlanet::Ashwake:
-		return FText::FromString(TEXT("Raid instance. Loot, raiders, vaults, extract by ship."));
+		return FText::FromString(TEXT("Raid instance. Loot, Skyburns, vaults, extract by ship."));
 	default:
 		return FText::FromString(TEXT("Safe spawn. Casino, cosmetics, and quests. No combat."));
 	}

@@ -111,7 +111,7 @@ void UStarMapWidget::ShowPlanetDetail(ESkyburnProtocolPlanet Planet)
 		Detail = TEXT("Homestead\nOpen plots, homes, research, business income.\nCan be raided.");
 		break;
 	case ESkyburnProtocolPlanet::Ashwake:
-		Detail = TEXT("Ashwake\nRaid instance. Loot, raiders, vaults, extract by ship.");
+		Detail = TEXT("Ashwake\nRaid instance. Loot, Skyburns, vaults, extract by ship.");
 		break;
 	case ESkyburnProtocolPlanet::Haven:
 	default:

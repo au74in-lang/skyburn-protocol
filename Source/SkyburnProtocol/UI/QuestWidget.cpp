@@ -91,7 +91,7 @@ void UQuestWidget::Setup(ASkyburnProtocolPlayerController* PC, FName NPCId)
 		{
 			for (const FName& Id : VisibleQuests)
 			{
-				Text += Id.ToString();
+				Text += (Id == TEXT("raiders")) ? TEXT("Skyburns") : Id.ToString();
 				for (const FSkyburnProtocolQuestState& Q : PS->GetQuests())
 				{
 					if (Q.QuestId == Id)

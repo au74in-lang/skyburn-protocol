@@ -1,4 +1,4 @@
-# Loot / Economy team notes
+# Skyburns Loot and Economy
 
 Owned folders: `Source/SkyburnProtocol/Loot/`, `Content/Loot/`, `Content/Data/`.
 
@@ -7,10 +7,10 @@ This pass keeps every price, weight, and payout in data that matches `Docs/Desig
 ## What Play does now
 
 - Fresh characters still start at 0 scrip.
-- Raid containers, lockers, display cases, vault crates, raider drops, and death bags all look the same grey until opened.
+- Raid containers, lockers, display cases, vault crates, Skyburn drops, and death bags all look the same grey until opened.
 - Opening a container reveals loot only to the server transfer. Other players never receive backpack contents, rarity, or tiers.
 - Other players can still see the held weapon id and worn armor / backpack ids.
-- Hotbar slots 1–6 are backpack slots 1–6. Tab inventory does not pause the world; that flow stays on the Gameplay player controller.
+- Hotbar slots 1–6 are backpack slots 1–6. Tab inventory does not pause the world; that flow stays on the Skyburns Gameplay player controller.
 - Homestead has a stash, loot vendor, ship shop, home upgrade, research terminal, and three raidable businesses.
 - Haven has cosmetic counters using the blueprint prices.
 - Each spawned ship gets a cargo hatch that stows or withdraws the backpack.
@@ -36,10 +36,10 @@ Until `.uasset` tables exist, C++ reads the CSVs, then uses matching built-in de
 These cannot be finished from C++ alone.
 
 1. Import the DataTables listed in `Content/Data/README.md` if you want the numbers visible in the editor. Play does not require the import.
-2. Optional: replace greybox cubes on loot containers, stash, vendor, casino, and businesses with Models meshes. Keep the actor classes.
-3. Optional Gameplay UI follow-up: inventory widget can call `ServerMoveToHotbar`, `ServerEquipFromGrid`, `ServerUnequip`, and `ServerTransferTo` on `UInventoryComponent`. Opening Tab already does not pause.
-4. Optional Vehicles follow-up: set the ship cargo component owner to the pilot when boarding so cargo replication can follow the owning client. The hatch transfer itself is server-authoritative today.
-5. Optional Raids follow-up: `ADeathLootBag` and vault terminals already spawn `ALootContainer`. Death bags keep the dumped player items. Vault terminals still place their own crate; Ashwake also gets a rich vault container from the loot subsystem.
+2. Optional: replace greybox cubes on loot containers, stash, vendor, casino, and businesses with Skyburns Models meshes. Keep the actor classes.
+3. Optional Skyburns Gameplay UI follow-up: inventory widget can call `ServerMoveToHotbar`, `ServerEquipFromGrid`, `ServerUnequip`, and `ServerTransferTo` on `UInventoryComponent`. Opening Tab already does not pause.
+4. Optional Skyburns Vehicles follow-up: set the ship cargo component owner to the pilot when boarding so cargo replication can follow the owning client. The hatch transfer itself is server-authoritative today.
+5. Optional Skyburns Respawn and Raids follow-up: `ADeathLootBag` and vault terminals already spawn `ALootContainer`. Death bags keep the dumped player items. Vault terminals still place their own crate; Ashwake also gets a rich vault container from the loot subsystem.
 
 ## Anti-cheat basics
 

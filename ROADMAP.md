@@ -24,7 +24,7 @@ Austin still does this in the editor:
 
 ## Milestone 2 — Raid loop
 
-- Ashwake greybox raid, raiders that go down before they are out, loot, vault hack, extract by ship
+- Ashwake greybox raid, Skyburns that go down before they are out, loot, vault hack, extract by ship
 - Next: replace greybox with the World Partition landscape in `Docs/Planets/Ashwake.md`
 
 ## Milestone 3 — Star map

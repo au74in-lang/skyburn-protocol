@@ -32,4 +32,4 @@ Austin is the owner. This repo is the compiling C++ foundation plus editor scrip
 
 ## Repo layout
 
-Team folders are listed in `CONTRIBUTING-AGENTS.md`. Shared rules live in `Source/SkyburnProtocol/Core/`.
+Team folders are listed in `CONTRIBUTING-AGENTS.md`. The build teams are Skyburns World, Skyburns Gameplay, Skyburns Vehicles, Skyburns Art, Skyburns Models, Skyburns Loot and Economy, and Skyburns Respawn and Raids. Shared rules live in `Source/SkyburnProtocol/Core/`.

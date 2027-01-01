@@ -1,4 +1,4 @@
-# World team
+# Skyburns World
 
 Owns terrain, maps, World Partition, lighting volumes, greybox, and planet layout.
 
@@ -34,7 +34,7 @@ For each planet:
 4. Pick `Content/Planets/<Planet>/HM_<Planet>.r16` (or the `.png`).
 5. Resolution **505 × 505**, 16-bit.
 6. Scale: Haven `100, 100, 80`. Homestead `200, 200, 120`. Ashwake `400, 400, 180`.
-7. Assign a landscape material when Art delivers one. Until then the default landscape material is fine.
+7. Assign a landscape material when Skyburns Art delivers one. Until then the default landscape material is fine.
 8. If the fallback greybox tiles (`TerrainFallback_*`) are still in the level, delete them after the landscape imports.
 
 If heightmaps are missing, run `python3 Content/World/generate_heightmaps.py` from the repo root.
@@ -49,7 +49,7 @@ If heightmaps are missing, run `python3 Content/World/generate_heightmaps.py` fr
 
 ### PCG foliage and rocks
 
-1. Create PCG graphs (Art/World lookdev):
+1. Create PCG graphs (Skyburns Art/Skyburns World lookdev):
    - `/Game/Planets/Ashwake/PCG_Scrub`
    - `/Game/Planets/Ashwake/PCG_Rocks`
    - `/Game/Planets/Ashwake/PCG_DockWeeds`
@@ -75,23 +75,23 @@ If heightmaps are missing, run `python3 Content/World/generate_heightmaps.py` fr
 2. Walk Haven pads → hangar → Neon Wake interior → cosmetics → quest markers.
 3. Homestead: walk each hex pad, confirm prices 90 / 75 / 125 / 110 / 80.
 4. Ashwake: starter caches near Player Start, alleys, docks, vault markers, open sky over extract pads.
-5. Fly the ship up **or** out past the atmosphere shell in any direction. Vehicles still use a Z ceiling until they call the volume (see contracts).
+5. Fly the ship up **or** out past the atmosphere shell in any direction. Skyburns Vehicles still use a Z ceiling until they call the volume (see contracts).
 
 ## Contract changes other teams need
 
-World did **not** edit shared files. These callers should switch in their own PRs:
+Skyburns World did **not** edit shared files. These callers should switch in their own PRs:
 
 | Team | Change |
 | --- | --- |
-| **Vehicles** | `ASkyburnProtocolShipPawn::IsAboveAtmosphere` should call `AAtmosphereBoundaryVolume::FindInWorld` and `IsPastLeaveMargin`. Current code only tests `Z >= 18000`. |
-| **Respawn/Raids/Extraction** | Spawn vaults at `AWorldSiteMarker` ids `Ashwake_Vault_*`. Drive searchlights along `ASearchlightRoute`. Treat extract as leaving the atmosphere volume, including on Ashwake. |
-| **Loot/Economy** | Snap casino tables, cosmetics, and quest NPCs to Haven markers. Snap plot actors to `PlotPad_<PlotId>`. Attach T3/T4 stations to `AOrbitalStationAnchor`. Plot prices stay 90 / 75 / 125 / 110 / 80. |
-| **Gameplay** | No change required. Player Start is placed by World. |
-| **Art** | Landscape materials, water material, PCG meshes, per-planet grade. World loads `/Game/Materials/M_SkyburnProtocolPBR` when it exists and no-ops otherwise. |
-| **Models** | District meshes for hangar, casino interior, docks, alleys, hex pads. Pivot bottom center, `SM_Name_LOD0`. |
+| **Skyburns Vehicles** | `ASkyburnProtocolShipPawn::IsAboveAtmosphere` should call `AAtmosphereBoundaryVolume::FindInWorld` and `IsPastLeaveMargin`. Current code only tests `Z >= 18000`. |
+| **Skyburns Respawn and Raids** | Spawn vaults at `AWorldSiteMarker` ids `Ashwake_Vault_*`. Drive searchlights along `ASearchlightRoute`. Treat extract as leaving the atmosphere volume, including on Ashwake. |
+| **Skyburns Loot and Economy** | Snap casino tables, cosmetics, and quest NPCs to Haven markers. Snap plot actors to `PlotPad_<PlotId>`. Attach T3/T4 stations to `AOrbitalStationAnchor`. Plot prices stay 90 / 75 / 125 / 110 / 80. |
+| **Skyburns Gameplay** | No change required. Player Start is placed by Skyburns World. |
+| **Skyburns Art** | Landscape materials, water material, PCG meshes, per-planet grade. Skyburns World loads `/Game/Materials/M_SkyburnProtocolPBR` when it exists and no-ops otherwise. |
+| **Skyburns Models** | District meshes for hangar, casino interior, docks, alleys, hex pads. Pivot bottom center, `SM_Name_LOD0`. |
 | **Shared / Build.cs** | Optional later: add `Landscape`, `Water`, `PCG` to `SkyburnProtocol.Build.cs` if C++ needs those APIs. This PR stays on Engine modules only. |
 
-Design-blueprint zone numbers (`ZoneRadius` 132, `AtmosphereCeiling` 78, `LeaveMargin` 36) are web-prototype meters. World converts to centimeters and scales each planet so the shell covers the landscape. Other teams should query the volume instead of hard-coding those meters.
+Design-blueprint zone numbers (`ZoneRadius` 132, `AtmosphereCeiling` 78, `LeaveMargin` 36) are web-prototype meters. Skyburns World converts to centimeters and scales each planet so the shell covers the landscape. Other teams should query the volume instead of hard-coding those meters.
 
 ## Owned folders touched
 

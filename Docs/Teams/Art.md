@@ -1,6 +1,6 @@
-# Art team — manual editor steps
+# Skyburns Art — manual editor steps
 
-Art owns look, materials, post process, VFX assets, and visual reference. Unreal Engine 5.9.
+Skyburns Art owns look, materials, post process, VFX assets, and visual reference. Unreal Engine 5.9.
 
 Code and scripts cannot finish Niagara emitter graphs or the final material lookdev pass. Follow these clicks after the C++ build.
 
@@ -10,7 +10,7 @@ Code and scripts cannot finish Niagara emitter graphs or the final material look
 2. Open `SkyburnProtocol.uproject`.
 3. Enable **Python Editor Script Plugin** if asked.
 
-## 2. Run the Art bootstrap
+## 2. Run the Skyburns Art bootstrap
 
 1. Run `Content/Python/skyburnprotocol_bootstrap.py` first if maps are missing.
 2. **Tools → Execute Python Script**.
@@ -32,7 +32,7 @@ Project Settings → Engine → Rendering should already match `Config/DefaultEn
 
 On the RTX 5080, set viewport scalability to **Epic**. For weaker PCs use **Low**, **Medium**, or **High**.
 
-`Content/Art/Rendering/SkyburnProtocolScalability.ini` is the Art preset file. `Config/` is a shared contract. Copy it to `Config/DefaultScalability.ini` only in a named contract PR. Until then, Play applies quality CVars from `USkyburnProtocolLookLibrary`.
+`Content/Art/Rendering/SkyburnProtocolScalability.ini` is the Skyburns Art preset file. `Config/` is a shared contract. Copy it to `Config/DefaultScalability.ini` only in a named contract PR. Until then, Play applies quality CVars from `USkyburnProtocolLookLibrary`.
 
 Console:
 
@@ -41,7 +41,7 @@ Console:
 
 ## 4. Planet grade
 
-After the Art bootstrap, each map should have an unbound Post Process Volume labeled `PPV_SkyburnProtocolArt_Haven`, `_Homestead`, or `_Ashwake`.
+After the Skyburns Art bootstrap, each map should have an unbound Post Process Volume labeled `PPV_SkyburnProtocolArt_Haven`, `_Homestead`, or `_Ashwake`.
 
 - Haven: bright and welcoming, not blown out
 - Ashwake: hazy, scorched, hostile
@@ -49,7 +49,7 @@ After the Art bootstrap, each map should have an unbound Post Process Volume lab
 
 If a map was created later, run `Content/Art/Python/skyburnprotocol_postprocess.py`.
 
-World still owns sun, sky, fog, and lighting volumes. Do not add a second streaming or lighting system.
+Skyburns World still owns sun, sky, fog, and lighting volumes. Do not add a second streaming or lighting system.
 
 ## 5. Materials
 
@@ -65,7 +65,7 @@ Open each master under `/Game/Materials` and confirm it compiles:
 
 Assign Megascans or original maps to `BaseColor`, `Normal`, and `ORM` on instances. Keep loot crates on `MI_LootCrateNeutral`. No rarity color until the crate is opened.
 
-World assigns `M_SkyburnProtocolLandscape` to the landscape.
+Skyburns World assigns `M_SkyburnProtocolLandscape` to the landscape.
 
 ## 6. Niagara emitter graphs
 

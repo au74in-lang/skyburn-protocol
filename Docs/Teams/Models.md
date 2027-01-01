@@ -1,4 +1,4 @@
-# Models team
+# Skyburns Models
 
 Owns Blender source, mesh export, LOD naming, pivots, collision, and imported static and skeletal meshes.
 
@@ -15,7 +15,7 @@ This page is the manual checklist. Generators cannot finish the Unreal Animation
 - MakeHuman skin and cloth PNGs are stored in `Content/Models/Textures/` because root `.gitignore` skips `SourceArt/**/*.png`. Mesh sources stay in `SourceArt/ThirdParty/MakeHuman/`.
 - Editor Python: `Tools/Blender/unreal_import_models.py` and `Tools/Blender/unreal_setup_animbp.py`.
 
-Play still loads Manny/Quinn from `/Game/Characters/Mannequins/Meshes/` when those Epic assets exist. The generated pilots live under `/Game/Models/Characters/` until Gameplay switches the load path in a contract change.
+Play still loads Manny/Quinn from `/Game/Characters/Mannequins/Meshes/` when those Epic assets exist. The generated pilots live under `/Game/Models/Characters/` until Skyburns Gameplay switches the load path in a contract change.
 
 ## Rebuild sources
 
@@ -31,7 +31,7 @@ blender --background --python Tools/Blender/generate_all.py
 4. Confirm static meshes appear under `/Game/Models/Ships`, `/Game/Models/Props`, and `/Game/Models/Weapons`.
 5. Confirm skeletal meshes appear under `/Game/Models/Characters`.
 6. Import `T_*_BC` as sRGB, `T_*_N` as Normal, `T_*_ORM` as linear masks.
-7. After Art creates `/Game/Materials/M_SkyburnProtocolPBR`, assign BC / N / ORM on each mesh.
+7. After Skyburns Art creates `/Game/Materials/M_SkyburnProtocolPBR`, assign BC / N / ORM on each mesh.
 8. Drop a 1 m crate next to a mannequin. The crate side should read about 100 Unreal units. If it is 100 times off, re-export; do not scale the actor.
 
 FBX import defaults used by the Python importer: Convert Scene on, Convert Scene Unit on, Force Front X Axis off. After import, ships and guns should face +X.
@@ -113,7 +113,7 @@ UE 5.9 Python cannot add state-machine nodes, FBIK, or montage notifies. Do the 
 ### Assign the AnimBP
 
 1. Open the playable skeletal mesh component on the character, or set Anim Class on a Blueprint child if one is added later.
-2. Current C++ calls `SetAnimInstanceClass(USkyburnProtocolAnimInstance::StaticClass())`. After `ABP_SkyburnProtocol` exists, change that assignment in a Gameplay PR, or set Anim Class on the mesh in the editor and confirm Play uses the Blueprint.
+2. Current C++ calls `SetAnimInstanceClass(USkyburnProtocolAnimInstance::StaticClass())`. After `ABP_SkyburnProtocol` exists, change that assignment in a Skyburns Gameplay PR, or set Anim Class on the mesh in the editor and confirm Play uses the Blueprint.
 
 ## Ship animation sockets
 
@@ -125,7 +125,7 @@ Each hull FBX keeps separate canopy and gear meshes plus empties:
 - `SOCKET_Muzzle` / wing muzzles on armed ships
 - Holdfast also has `SOCKET_Cargo_L` and `SOCKET_Cargo_R`
 
-Vehicles owns the ship pawn. This team delivers the meshes. Collision boxes on the pawn still match the old greybox until Vehicles resizes them.
+Skyburns Vehicles owns the ship pawn. Skyburns Models delivers the meshes. Collision boxes on the pawn still match the old greybox until Skyburns Vehicles resizes them.
 
 ## Honest quality
 

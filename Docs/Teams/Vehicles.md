@@ -1,4 +1,4 @@
-# Vehicles team
+# Skyburns Vehicles
 
 Owns ships, ship flight, ship cargo, and the ship-side atmosphere / star-map transition.
 
@@ -27,7 +27,7 @@ Owns ships, ship flight, ship cargo, and the ship-side atmosphere / star-map tra
 
 Four progression tiers: Common, Uncommon, Epic, Legendary.
 
-Loot/Economy can call `ApplyResearchRanks` when research exists on the player. Until then ranks stay 0.
+Skyburns Loot and Economy can call `ApplyResearchRanks` when research exists on the player. Until then ranks stay 0.
 
 ## Contracts used, not rewritten
 
@@ -40,14 +40,14 @@ Loot/Economy can call `ApplyResearchRanks` when research exists on the player. U
 - `AAshwakeGameMode::NotifyPlayerExtracted`
 - Inventory stays on `ASkyburnProtocolPlayerState`. The ship reads the pilot inventory only to stow cargo.
 
-Respawn/Raids still owns `Source/SkyburnProtocol/Raids/` and `Content/StarMap/`. The existing 2D star map widget still opens through the atmosphere contract. Vehicles adds the 3D rotating-planet view from `ASkyburnProtocolStarMapActor`.
+Skyburns Respawn and Raids still owns `Source/SkyburnProtocol/Raids/` and `Content/StarMap/`. The existing 2D star map widget still opens through the atmosphere contract. Skyburns Vehicles adds the 3D rotating-planet view from `ASkyburnProtocolStarMapActor`.
 
-Gameplay owns input assets. Missing ship keys are bound on the pawn so flight still works before `IMC_Ship` is updated.
+Skyburns Gameplay owns input assets. Missing ship keys are bound on the pawn so flight still works before `IMC_Ship` is updated.
 
 ## Editor steps Austin still needs
 
-1. Import ship meshes to the paths in `Content/Ships/README.md` if Models has delivered them.
-2. Create Niagara `NS_EngineExhaust` if Art has not.
+1. Import ship meshes to the paths in `Content/Ships/README.md` if Skyburns Models has delivered them.
+2. Create Niagara `NS_EngineExhaust` if Skyburns Art has not.
 3. Create MetaSounds `MS_ShipEngine_T0_V1` through `T3_V3`.
 4. Optional: add **Ctrl**, **C**, **G**, **Tab**, **H**, and right mouse to `/Game/Input/IMC_Ship`. C++ already binds those keys on the ship pawn.
 5. After maps exist, confirm the starter ship still spawns beside Player Start.

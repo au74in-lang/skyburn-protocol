@@ -243,7 +243,7 @@ Research menu flavor text for gun damage does not match the gun table. Port the 
 
 - Arm up: weapon and armor kit from Ashwake, 40
 - Two nav wafers: extract 2, 70
-- Clear four raiders: 4 kills, 85
+- Clear four Skyburns: 4 kills, 85
 - Three hull plates: extract 3 plating, 65
 - Claim a plot, 55
 - A drift relic: extract 1, 120
@@ -266,9 +266,9 @@ Mira Quill gives the first five. Orrin Bell gives the last three.
 ## Raid rules
 
 - Crouch behind low cover to break line of sight.
-- Raiders have vision, hearing, last-known search, cover, and flanking.
-- Human raiders can be downed and crawl. A finishing shot is required before the bag drops.
-- Vault crack takes 3.4 s. Starting it trips an alarm. Alarm response is 8 s, then a dropship can add raiders.
+- Skyburns have vision, hearing, last-known search, cover, and flanking.
+- Human Skyburns can be downed and crawl. A finishing shot is required before the bag drops.
+- Vault crack takes 3.4 s. Starting it trips an alarm. Alarm response is 8 s, then a dropship can add Skyburns.
 - Display cases and lockers can be smashed.
 - Patrol craft use searchlights.
 - Inventory, loot, and the ship hold leave the player exposed.

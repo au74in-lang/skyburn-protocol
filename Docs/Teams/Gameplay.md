@@ -1,6 +1,6 @@
-# Gameplay team
+# Skyburns Gameplay
 
-On-foot character, combat, input, camera, HUD, Haven services UI, homestead menus, and raider brain hooks.
+On-foot character, combat, input, camera, HUD, Haven services UI, homestead menus, and Skyburn brain hooks.
 
 ## What Play already does from C++
 
@@ -18,7 +18,7 @@ On-foot character, combat, input, camera, HUD, Haven services UI, homestead menu
 - Male and female frames share capsule and hitboxes
 - Haven: casino tables open a scrip UI, Mira Quill, Orrin Bell, cosmetics vendor
 - Homestead: E on a plot, confirm lose/gain, instant claim. Owned plot opens home tiers 1–4 and research
-- Ashwake: Gameplay attaches a raider brain for patrol, hearing, search, cover, flank, downed crawl, alarm listen
+- Ashwake: Skyburns Gameplay attaches a Skyburn brain for patrol, hearing, search, cover, flank, downed crawl, alarm listen
 - Other players never see enemy shield bars, tiers, rarity, or backpack contents
 
 ## Editor steps Austin still clicks
@@ -32,15 +32,15 @@ On-foot character, combat, input, camera, HUD, Haven services UI, homestead menu
 5. MetaSounds: add `MS_Reload_T0_V1` through `V3` if reload audio should play. Missing sounds stay silent.
 6. Niagara muzzle path is unchanged: `/Game/FX/NS_Muzzle`.
 
-## Contracts Gameplay calls and does not rewrite
+## Contracts Skyburns Gameplay calls and does not rewrite
 
-- Loot: inventory, casino actors, homestead plots
-- Raids: raider pawns, vault terminals, respawn, death bags
-- Vehicles: ship enter
-- World: greybox, destructible props
-- Art: `USkyburnProtocolFXLibrary::SpawnFX`
+- Skyburns Loot and Economy: inventory, casino actors, homestead plots
+- Skyburns Respawn and Raids: Skyburn pawns, vault terminals, respawn, death bags
+- Skyburns Vehicles: ship enter
+- Skyburns World: greybox, destructible props
+- Skyburns Art: `USkyburnProtocolFXLibrary::SpawnFX`
 - Shared: `ISkyburnProtocolInteractable`, `SkyburnProtocolConstants`, catalog
 
-## Raider ownership
+## Skyburn ownership
 
-Raids still owns `ARaiderCharacter` and `ARaiderAIController`. Gameplay attaches `USkyburnProtocolRaiderBrainComponent` at runtime on Ashwake and reports gunshot noise. A finishing shot on a downed raider hides the pawn. If Raids later authors its own brain, remove the runtime attach in `ASkyburnProtocolGameMode::AttachRaiderBrains`.
+Skyburns Respawn and Raids still owns `ARaiderCharacter` and `ARaiderAIController`. Skyburns Gameplay attaches `USkyburnProtocolRaiderBrainComponent` at runtime on Ashwake and reports gunshot noise. A finishing shot on a downed Skyburn hides the pawn. If Skyburns Respawn and Raids later authors its own brain, remove the runtime attach in `ASkyburnProtocolGameMode::AttachRaiderBrains`.

@@ -15,7 +15,7 @@ enum class ESkyburnProtocolLootContainerType : uint8
 	Locker		UMETA(DisplayName = "Locker"),
 	DisplayCase	UMETA(DisplayName = "Display Case"),
 	Vault		UMETA(DisplayName = "Vault Terminal"),
-	RaiderDrop	UMETA(DisplayName = "Raider Drop"),
+	RaiderDrop	UMETA(DisplayName = "Skyburn Drop"),
 	DeathBag	UMETA(DisplayName = "Player Death Bag")
 };
 

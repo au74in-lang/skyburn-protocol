@@ -1,10 +1,10 @@
-# Respawn / Raids / Extraction
+# Skyburns Respawn and Raids
 
 Team folder ownership is listed in `CONTRIBUTING-AGENTS.md`. This page records the raid loop that C++ now runs and the editor clicks Austin still has to do.
 
 ## What this team owns
 
-- Ashwake instance loop, raiders, vaults, searchlights, death bags
+- Ashwake instance loop, Skyburns, vaults, searchlights, death bags
 - Respawn timer and destination choice
 - Star map travel, atmosphere extract, extraction pads
 - Raid event banners, supply drops, dropship reinforcements
@@ -14,7 +14,7 @@ Team folder ownership is listed in `CONTRIBUTING-AGENTS.md`. This page records t
 
 ## Raid loop
 
-1. Each trip to Ashwake starts a new instance with a new loot seed. Crates, raider count, vault placement, and starter-cache jitter roll from that seed.
+1. Each trip to Ashwake starts a new instance with a new loot seed. Crates, Skyburn count, vault placement, and starter-cache jitter roll from that seed.
 2. Every player enters equal: Loan Skiff, empty inventory, no armor, no gun, 100 HP.
 3. Death dumps carried items into a loot bag that despawns after 330 s. Only living players still in that instance can open it.
 4. Dying on Ashwake locks the player out of that instance. The next Ashwake trip is a new instance.
@@ -24,12 +24,12 @@ Team folder ownership is listed in `CONTRIBUTING-AGENTS.md`. This page records t
 8. Leaving the atmosphere alive in a ship extracts and keeps loot. Ground extraction pads still work.
 9. Raid clock is 360 s.
 
-## Atmosphere extract contract with Vehicles
+## Atmosphere extract contract with Skyburns Vehicles
 
-Vehicles already call two raid APIs. Do not add a second extract path on the ship.
+Skyburns Vehicles already call two raid APIs. Do not add a second extract path on the ship.
 
-- `AAshwakeGameMode::NotifyPlayerExtracted` — Vehicles call this while a piloted ship is above the atmosphere. Raids treat that as extract-ready only. The ship currently reports altitude every tick, so this call is idempotent and does not travel.
-- `ASkyburnProtocolPlayerController::ServerRequestAtmosphereExit` — Vehicles call this after the 2.8 s Leaving atmosphere hold. Raids complete the extract if the player is alive in a ship on Ashwake, bank the carried loot, then open the star map.
+- `AAshwakeGameMode::NotifyPlayerExtracted` — Skyburns Vehicles call this while a piloted ship is above the atmosphere. Skyburns Respawn and Raids treat that as extract-ready only. The ship currently reports altitude every tick, so this call is idempotent and does not travel.
+- `ASkyburnProtocolPlayerController::ServerRequestAtmosphereExit` — Skyburns Vehicles call this after the 2.8 s Leaving atmosphere hold. Skyburns Respawn and Raids complete the extract if the player is alive in a ship on Ashwake, bank the carried loot, then open the star map.
 
 Keep those two names and meanings stable.
 
@@ -41,18 +41,18 @@ Keep those two names and meanings stable.
 - Supply drops broadcast `Supply drop inbound`, fall, and become a neutral crate.
 - Banners are top-center.
 
-Gameplay still owns the interact key. Hold-E for vaults needs a held interact bind in `ASkyburnProtocolCharacter`. Until then, one E press starts the 3.4 s crack and the hack cancels if the player walks farther than 280 cm.
+Skyburns Gameplay still owns the interact key. Hold-E for vaults needs a held interact bind in `ASkyburnProtocolCharacter`. Until then, one E press starts the 3.4 s crack and the hack cancels if the player walks farther than 280 cm.
 
 ## Homestead raids
 
 Homestead combat stays on. A raid beacon on Homestead starts or ends a home raid.
 
-Defense contract for Loot/Economy:
+Defense contract for Skyburns Loot and Economy:
 
 - Walls max 3, locks max 3, turrets max 2
 - A defense level cannot exceed the defense research rank
 - Turret damage is `8 + defense research * 3.5`
-- Higher defense lowers the raider count
+- Higher defense lowers the Skyburn count
 - Call `UHomeRaidSubsystem::SetDefenseLevel` when plot defenses change
 
 Death on Homestead still drops a bag. Home respawn is allowed.
@@ -61,7 +61,7 @@ Death on Homestead still drops a bag. Home respawn is allowed.
 
 Haven is the only safe zone. `AHavenGameMode` already sets `bCombatEnabled = false` and `bSafeZone = true`. `UHavenSafeZoneSubsystem` restores health if anything still applies damage.
 
-Gameplay/Combat should also early-out `USkyburnProtocolCombatLibrary::ApplyZonedDamage` when `bSafeZone` is true. That header is a shared contract and was not changed here.
+Skyburns Gameplay/Combat should also early-out `USkyburnProtocolCombatLibrary::ApplyZonedDamage` when `bSafeZone` is true. That header is a shared contract and was not changed here.
 
 ## Session, travel, save
 
@@ -88,8 +88,8 @@ Persistence uses slot `skyburnprotocol-save-v1` for currency, owned ship, home t
 
 ## Cross-team leftovers
 
-- Gameplay: bind hold-E for vaults; have the HUD call `SetBanner` from `OnEventBanner` if the Gameplay banner should match the raid banner.
-- Vehicles: keep calling `NotifyPlayerExtracted` and `ServerRequestAtmosphereExit`. Do not extract on altitude alone.
-- Loot/Economy: push wall/lock/turret levels into `UHomeRaidSubsystem::SetDefenseLevel`.
-- World: keep Homestead and Ashwake maps assigned to the raid/home game modes.
-- Combat: honor `bSafeZone` inside `ApplyZonedDamage`.
+- Skyburns Gameplay: bind hold-E for vaults; have the HUD call `SetBanner` from `OnEventBanner` if the Skyburns Gameplay banner should match the raid banner.
+- Skyburns Vehicles: keep calling `NotifyPlayerExtracted` and `ServerRequestAtmosphereExit`. Do not extract on altitude alone.
+- Skyburns Loot and Economy: push wall/lock/turret levels into `UHomeRaidSubsystem::SetDefenseLevel`.
+- Skyburns World: keep Homestead and Ashwake maps assigned to the raid/home game modes.
+- Skyburns Gameplay Combat: honor `bSafeZone` inside `ApplyZonedDamage`.

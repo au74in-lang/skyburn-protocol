@@ -6,17 +6,17 @@ Skyburn Protocol is split so seven teams can work in parallel. Stay inside your 
 
 | Team | Owns |
 | --- | --- |
-| **World** | Terrain, maps, World Partition, lighting volumes, greybox, destructible world props, planet layout |
-| **Gameplay** | On-foot character, combat, input, camera, animation hooks, game feel, base framework, HUD |
-| **Vehicles** | Ships, ship data, ship input handling on the pawn, cargo hold on the ship |
-| **Art** | Materials, lookdev, post process, VFX assets and the VFX spawn library, visual reference |
-| **Models** | Blender source, mesh export, LOD naming, pivots, collision, imported static and skeletal meshes |
-| **Loot/Economy** | Items, rarity, inventory, loot containers, Haven casino, Homestead plots and currency sinks |
-| **Respawn/Raids/Extraction** | Ashwake raid loop, raiders, vaults, searchlights, death bags, respawn, star map, atmosphere extract |
+| **Skyburns World** | Terrain, maps, World Partition, lighting volumes, greybox, destructible world props, planet layout |
+| **Skyburns Gameplay** | On-foot character, combat, input, camera, animation hooks, game feel, base framework, HUD |
+| **Skyburns Vehicles** | Ships, ship data, ship input handling on the pawn, cargo hold on the ship |
+| **Skyburns Art** | Materials, lookdev, post process, VFX assets and the VFX spawn library, visual reference |
+| **Skyburns Models** | Blender source, mesh export, LOD naming, pivots, collision, imported static and skeletal meshes |
+| **Skyburns Loot and Economy** | Items, rarity, inventory, loot containers, Haven casino, Homestead plots and currency sinks |
+| **Skyburns Respawn and Raids** | Ashwake raid loop, Skyburns, vaults, searchlights, death bags, respawn, star map, atmosphere extract |
 
 ## Owned folders
 
-### World
+### Skyburns World
 - `Source/SkyburnProtocol/World/`
 - `Source/SkyburnProtocol/Planets/`
 - `Content/Maps/`
@@ -26,7 +26,7 @@ Skyburn Protocol is split so seven teams can work in parallel. Stay inside your 
 - `Docs/Planets/`
 - `Content/Python/skyburnprotocol_world.py`
 
-### Gameplay
+### Skyburns Gameplay
 - `Source/SkyburnProtocol/Characters/`
 - `Source/SkyburnProtocol/Combat/`
 - `Source/SkyburnProtocol/Input/`
@@ -39,29 +39,29 @@ Skyburn Protocol is split so seven teams can work in parallel. Stay inside your 
 - `Content/Audio/`
 - `Content/Animation/`
 
-### Vehicles
+### Skyburns Vehicles
 - `Source/SkyburnProtocol/Ships/`
 - `Content/Ships/`
 
-### Art
+### Skyburns Art
 - `Source/SkyburnProtocol/VFX/`
 - `Content/Art/`
 - `Content/Materials/`
 - `Content/VFX/`
 - `Docs/VisualReference/`
 
-### Models
+### Skyburns Models
 - `Tools/Blender/`
 - `Content/Models/`
 - `SourceArt/`
 - `Docs/BlenderToUnrealPBR.md`
 
-### Loot/Economy
+### Skyburns Loot and Economy
 - `Source/SkyburnProtocol/Loot/`
 - `Content/Loot/`
 - `Content/Data/`
 
-### Respawn/Raids/Extraction
+### Skyburns Respawn and Raids
 - `Source/SkyburnProtocol/Raids/`
 - `Content/Raids/`
 - `Content/StarMap/`
@@ -103,12 +103,12 @@ Keep these names and meanings stable.
 
 ### Interfaces teams call, and do not rewrite
 
-- Gameplay calls loot, ships, raids, and world props. It does not edit those folders.
-- Vehicles call raids only through extract and atmosphere APIs already on the ship and star map.
-- Loot/Economy places casino tables and homestead plots. World places the districts those actors sit in.
-- Respawn/Raids/Extraction spawns raid population on Ashwake. World owns the landscape those actors stand on.
-- Art and Models deliver assets into Content folders. Gameplay and World consume them by path.
-- World Partition streaming, PCG foliage, and Water rivers belong to World. Do not add a second streaming system.
+- Skyburns Gameplay calls loot, ships, raids, and world props. It does not edit those folders.
+- Skyburns Vehicles call raids only through extract and atmosphere APIs already on the ship and star map.
+- Skyburns Loot and Economy places casino tables and homestead plots. Skyburns World places the districts those actors sit in.
+- Skyburns Respawn and Raids spawns raid population on Ashwake. Skyburns World owns the landscape those actors stand on.
+- Skyburns Art and Skyburns Models deliver assets into Content folders. Skyburns Gameplay and Skyburns World consume them by path.
+- World Partition streaming, PCG foliage, and Water rivers belong to Skyburns World. Do not add a second streaming system.
 
 ## Merge rules
 

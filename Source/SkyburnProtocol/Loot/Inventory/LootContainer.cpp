@@ -216,7 +216,7 @@ FText ALootContainer::GetInteractPrompt() const
 	case ESkyburnProtocolLootContainerType::Locker: return FText::FromString(TEXT("Open locker"));
 	case ESkyburnProtocolLootContainerType::DisplayCase: return FText::FromString(TEXT("Open display case"));
 	case ESkyburnProtocolLootContainerType::Vault: return FText::FromString(TEXT("Loot vault"));
-	case ESkyburnProtocolLootContainerType::RaiderDrop: return FText::FromString(TEXT("Search raider"));
+	case ESkyburnProtocolLootContainerType::RaiderDrop: return FText::FromString(TEXT("Search Skyburn"));
 	case ESkyburnProtocolLootContainerType::DeathBag: return FText::FromString(TEXT("Search bag"));
 	default: return FText::FromString(TEXT("Open"));
 	}
