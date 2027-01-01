@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "Core/DriftwakeTypes.h"
+#include "Core/Interactable.h"
+#include "Ships/DriftwakeShipStats.h"
 #include "DriftwakeShipPawn.generated.h"
 
 class UBoxComponent;
@@ -13,11 +15,15 @@ class USpringArmComponent;
 class UCameraComponent;
 class UFloatingPawnMovement;
 class UInventoryComponent;
+class UDriftwakeShipCargoComponent;
+class UDriftwakeShipHUDWidget;
+class UDriftwakeShipTabletWidget;
 class ADriftwakeCharacter;
+class ADriftwakeStarMapActor;
 struct FInputActionValue;
 
 UCLASS()
-class DRIFTWAKE_API ADriftwakeShipPawn : public APawn
+class DRIFTWAKE_API ADriftwakeShipPawn : public APawn, public IDriftwakeInteractable
 {
 	GENERATED_BODY()
 
@@ -30,9 +36,17 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
+	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+	virtual bool CanInteract(const APawn* InstigatorPawn) const override;
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
 	void ApplyShipId(EDriftwakeShipId ShipId);
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	void ApplyResearchRanks(int32 Weapons, int32 Shields, int32 Engines, int32 Cargo);
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
 	void SetOwnerController(AController* InController);
@@ -50,7 +64,49 @@ public:
 	UInventoryComponent* GetCargo() const { return Cargo; }
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
+	UDriftwakeShipCargoComponent* GetShipCargo() const { return ShipCargo; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
 	float GetEngineStartupProgress() const { return EngineStartupProgress; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool AreEnginesReady() const { return bEnginesReady; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool IsEngineStarting() const { return bEngineStarting; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool IsLanded() const { return bLanded; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool IsGearDown() const { return bGearDown; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool IsExitHoldActive() const { return bExitHolding; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	float GetExitHoldProgress() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	float GetHullPercent() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	float GetShieldPercent() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	float GetMaxShield() const { return MaxShield; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	FText GetShipDisplayName() const { return RuntimeStats.DisplayName; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	FText GetFlightPrompt() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool HasPilot() const { return StoredPilot != nullptr; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool IsOutsideAtmosphere() const;
 
 protected:
 	void Move(const FInputActionValue& Value);
@@ -64,8 +120,45 @@ protected:
 	void Bail();
 	void TogglePerspective();
 	void FinishExit();
+	void ToggleGear();
+	void StartEngineHold();
+	void StopEngineHold();
+	void StartPrecision();
+	void StopPrecision();
+	void ToggleTablet();
+	void ToggleLandedHold();
+	void StowCargo();
+	void DivePressed();
+	void DiveReleased();
+
+	void RefreshRuntimeStats(bool bWarmRestart);
+	void ApplyHullVisuals();
+	void SimulateFlight(float DeltaSeconds);
+	void UpdateLandingAndTakeoff(float DeltaSeconds);
+	void UpdateEngineStartup(float DeltaSeconds);
 	void UpdateAtmosphereExit(float DeltaSeconds);
-	bool IsAboveAtmosphere() const;
+	void UpdateCombatRegen(float DeltaSeconds);
+	void UpdateGearAnimation(float DeltaSeconds);
+	void UpdatePresentation(float DeltaSeconds);
+	void UpdateLocalHud();
+	void SendLocalInput();
+	void PollFallbackKeys();
+	bool TraceLandingSurface(FHitResult& OutHit) const;
+	bool CanLandNow(const FHitResult& GroundHit) const;
+	void EnterLandedState(const FHitResult& GroundHit);
+	void BeginTakeoff();
+	void CompleteAtmosphereExit();
+	void OpenStarMapTransition();
+	bool IsBeingChased() const;
+	bool IsCombatAllowed() const;
+	void ApplyShipDamage(float Damage, AActor* InstigatorActor);
+	void SpawnManeuverFX();
+	void EnsureLocalWidgets();
+	void DestroyLocalWidgets();
+	FVector GetAtmosphereOrigin() const;
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetFlightInput(FVector2D InMove, float InLift, bool bInBoost, bool bInPrecision, bool bInEngineHold);
 
 	UFUNCTION(Server, Reliable)
 	void ServerFire();
@@ -76,11 +169,32 @@ protected:
 	UFUNCTION(Server, Reliable)
 	void ServerFinishExit();
 
+	UFUNCTION(Server, Reliable)
+	void ServerToggleGear();
+
+	UFUNCTION(Server, Reliable)
+	void ServerCompleteAtmosphereExit();
+
+	UFUNCTION(Server, Reliable)
+	void ServerStowCargo();
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastPlayShipFeel(uint8 AudioEvent, uint8 FX, FVector_NetQuantize Location);
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<UBoxComponent> Collision;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<UStaticMeshComponent> HullMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UStaticMeshComponent> GearNose;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UStaticMeshComponent> GearLeft;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UStaticMeshComponent> GearRight;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -97,7 +211,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<UInventoryComponent> Cargo;
 
-	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UDriftwakeShipCargoComponent> ShipCargo;
+
+	UPROPERTY(ReplicatedUsing = OnRep_ShipId, BlueprintReadOnly, Category = "Ship")
 	EDriftwakeShipId ShipId = EDriftwakeShipId::LoanSkiff;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
@@ -106,23 +223,73 @@ protected:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
 	bool bEnginesReady = false;
 
-	UPROPERTY()
-	TWeakObjectPtr<ADriftwakeCharacter> StoredPilot;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	bool bEngineStarting = false;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	bool bLanded = true;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	bool bGearDown = true;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	float Hull = 100.f;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	float MaxHull = 100.f;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	float Shield = 70.f;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	float MaxShield = 70.f;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Ship")
+	FDriftwakeShipResearchRanks ResearchRanks;
+
+	UPROPERTY(Replicated)
+	TObjectPtr<ADriftwakeCharacter> StoredPilot;
+
+	UPROPERTY(Replicated)
+	float LastCombatWorldTime = -1000.f;
 
 	UPROPERTY()
 	TWeakObjectPtr<AController> OwningController;
 
+	UPROPERTY()
+	TObjectPtr<UDriftwakeShipHUDWidget> ShipHud;
+
+	UPROPERTY()
+	TObjectPtr<UDriftwakeShipTabletWidget> TabletWidget;
+
+	UPROPERTY()
+	TObjectPtr<ADriftwakeStarMapActor> LocalStarMap;
+
+	UFUNCTION()
+	void OnRep_ShipId();
+
+	FDriftwakeShipRuntimeStats RuntimeStats;
+	FVector FlightVelocity = FVector::ZeroVector;
 	FVector2D MoveAxis = FVector2D::ZeroVector;
 	float LiftAxis = 0.f;
+	float DiveAxis = 0.f;
 	bool bBoost = false;
+	bool bPrecision = false;
+	bool bEngineHold = false;
 	bool bExitHolding = false;
-	float ExitHoldTime = 0.f;
+	bool bTabletOpen = false;
+	bool bHoldOpen = false;
 	bool bFirstPerson = false;
-	float AtmosphereAltitude = 18000.f;
-	float EngineStartupSeconds = 4.8f;
-	bool bHasWeapons = false;
-	float WeaponDamage = 0.f;
-	float CruiseSpeed = 5200.f;
-	float BoostSpeed = 10000.f;
+	bool bAtmosphereExitDone = false;
+	bool bExtractNotified = false;
+	float ExitHoldTime = 0.f;
+	float AtmosphereHoldTime = 0.f;
+	float TakeoffGraceRemaining = 0.f;
+	float TimeSinceCombat = 100.f;
+	float LastEngineStopTime = -1000.f;
+	float LastFireTime = -100.f;
+	float GearAlpha = 1.f;
 	float ExhaustTimer = 0.f;
+	float ManeuverTimer = 0.f;
+	float EngineAudioTimer = 0.f;
 };
