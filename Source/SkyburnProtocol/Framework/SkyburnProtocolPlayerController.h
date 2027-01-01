@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "Core/SkyburnProtocolTypes.h"
+#include "Loot/SkyburnProtocolLootTypes.h"
+#include "UI/InventorySlotWidget.h"
 #include "SkyburnProtocolPlayerController.generated.h"
 
 class USkyburnProtocolInputConfig;
@@ -21,6 +23,8 @@ class UQuestWidget;
 class UPauseMenuWidget;
 class UHomeMenuWidget;
 class ASkyburnProtocolShipPawn;
+class ALootContainer;
+class UInventoryComponent;
 
 UCLASS()
 class SKYBURNPROTOCOL_API ASkyburnProtocolPlayerController : public APlayerController
@@ -55,6 +59,22 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	void ToggleInventory();
+
+	void OpenInventory();
+	void CloseInventory();
+	void OpenLootInventory(ALootContainer* Container);
+	void OpenStashInventory();
+	bool IsInventoryOpen() const { return bInventoryOpen; }
+	bool ShouldShowInventoryLeftColumn() const;
+	FText GetInventoryLeftTitle() const;
+	ALootContainer* GetActiveLootContainer() const { return ActiveLootContainer.Get(); }
+	const TArray<FSkyburnProtocolItemStack>& GetRevealedLoot() const { return RevealedLoot; }
+	UInventoryComponent* GetOpenContainerInventory() const;
+
+	void RequestInventoryDrop(ESkyburnProtocolInvColumn FromColumn, int32 FromIndex, ESkyburnProtocolEquipSlot FromEquip, ESkyburnProtocolInvColumn ToColumn, int32 ToIndex, ESkyburnProtocolEquipSlot ToEquip);
+	void RequestInventoryQuickTransfer(ESkyburnProtocolInvColumn Column, int32 Index, ESkyburnProtocolEquipSlot EquipSlot);
+	void RequestInventoryTakeAll();
+	void RequestInventoryQuickTransferAll();
 
 	void TogglePlanetMap(const TCHAR* Source);
 
@@ -147,6 +167,27 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerBuyResearch(FName Tree);
 
+	UFUNCTION(Server, Reliable)
+	void ServerInventoryDrop(ESkyburnProtocolInvColumn FromColumn, int32 FromIndex, ESkyburnProtocolEquipSlot FromEquip, ESkyburnProtocolInvColumn ToColumn, int32 ToIndex, ESkyburnProtocolEquipSlot ToEquip);
+
+	UFUNCTION(Server, Reliable)
+	void ServerInventoryQuickTransfer(ESkyburnProtocolInvColumn Column, int32 Index, ESkyburnProtocolEquipSlot EquipSlot);
+
+	UFUNCTION(Server, Reliable)
+	void ServerInventoryTakeAll();
+
+	UFUNCTION(Server, Reliable)
+	void ServerInventoryQuickTransferAll();
+
+	UFUNCTION(Client, Reliable)
+	void ClientOpenLootInventory(ALootContainer* Container, const TArray<FSkyburnProtocolItemStack>& Contents);
+
+	UFUNCTION(Client, Reliable)
+	void ClientRefreshLootInventory(const TArray<FSkyburnProtocolItemStack>& Contents);
+
+	UFUNCTION(Client, Reliable)
+	void ClientOpenStashInventory();
+
 	USkyburnProtocolInputConfig* GetInputConfig() const { return InputConfig; }
 
 	bool IsAnyMenuOpen() const;
@@ -161,6 +202,10 @@ protected:
 	void RefreshCursorMode();
 
 	void OnInventoryPressed();
+	void CloseOtherMenusForInventory();
+	void RefreshLootFromContainer();
+	UInventoryComponent* GetPlayerInventory() const;
+	bool CanReachActor(const AActor* Actor) const;
 	void OnMapPressed();
 	void OnHotbarPressed(int32 Index);
 	void OnDebugOverlayPressed();
@@ -227,6 +272,9 @@ protected:
 	TObjectPtr<UHomeMenuWidget> HomeMenuWidget;
 
 	bool bInventoryOpen = false;
+	bool bStashColumnOpen = false;
+	TWeakObjectPtr<ALootContainer> ActiveLootContainer;
+	TArray<FSkyburnProtocolItemStack> RevealedLoot;
 	bool bPlanetMapOpen = false;
 	bool bHasWorldPing = false;
 	FVector WorldPing = FVector::ZeroVector;

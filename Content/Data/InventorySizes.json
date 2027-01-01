@@ -1,0 +1,33 @@
+{
+  "pockets": 8,
+  "backpackBonus": {
+    "Common": 12,
+    "Uncommon": 18,
+    "Epic": 24,
+    "Legendary": 30
+  },
+  "shipStorage": {
+    "Common": 10,
+    "Uncommon": 18,
+    "Epic": 28,
+    "Legendary": 40
+  },
+  "shipCargo": {
+    "Common": 2,
+    "Uncommon": 4,
+    "Epic": 6,
+    "Legendary": 8
+  },
+  "loanSkiff": {
+    "storage": 14,
+    "cargo": 2
+  },
+  "stash": {
+    "Common": 100,
+    "Uncommon": 150,
+    "Epic": 250,
+    "Legendary": 400
+  },
+  "lootSlots": 16,
+  "maxPlateSlots": 4
+}

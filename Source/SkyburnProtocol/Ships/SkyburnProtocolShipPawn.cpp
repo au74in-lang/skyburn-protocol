@@ -9,6 +9,7 @@
 #include "Ships/SkyburnProtocolStarMapActor.h"
 #include "Characters/SkyburnProtocolCharacter.h"
 #include "Loot/Inventory/InventoryComponent.h"
+#include "Loot/Inventory/SkyburnProtocolInventoryConfig.h"
 #include "Framework/SkyburnProtocolPlayerController.h"
 #include "Framework/SkyburnProtocolGameInstance.h"
 #include "Framework/SkyburnProtocolGameState.h"
@@ -242,7 +243,11 @@ void ASkyburnProtocolShipPawn::RefreshRuntimeStats(bool bWarmRestart)
 	}
 	if (ShipCargo)
 	{
-		ShipCargo->SetCargoCapacity(RuntimeStats.CargoSlots);
+		ShipCargo->SetCargoCapacity(USkyburnProtocolInventoryConfig::ShipCargoFor(ShipId, Row->Tier));
+	}
+	if (Cargo)
+	{
+		Cargo->SetCapacity(USkyburnProtocolInventoryConfig::ShipStorageFor(ShipId, Row->Tier));
 	}
 	if (Movement)
 	{

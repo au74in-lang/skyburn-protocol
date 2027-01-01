@@ -79,6 +79,19 @@ void USkyburnProtocolDataCatalog::LoadDefaults()
 	AddItem(TEXT("alloy"), TEXT("Refined alloy"), ESkyburnProtocolItemCategory::Material, ESkyburnProtocolRaidRarity::Uncommon, ESkyburnProtocolProgressionTier::Uncommon, 10, 58, 0.f, 0, false, 0, 0);
 	AddItem(TEXT("seal"), TEXT("Sealed plate"), ESkyburnProtocolItemCategory::Material, ESkyburnProtocolRaidRarity::Rare, ESkyburnProtocolProgressionTier::Uncommon, 10, 96, 0.f, 0, false, 0, 0);
 	AddItem(TEXT("core"), TEXT("Pulse core"), ESkyburnProtocolItemCategory::Material, ESkyburnProtocolRaidRarity::Epic, ESkyburnProtocolProgressionTier::Epic, 5, 150, 0.f, 0, false, 0, 0);
+	AddItem(TEXT("pack-1"), TEXT("Field pack"), ESkyburnProtocolItemCategory::Backpack, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 1, 26, 0.f, 0, true, 0, 0);
+	AddItem(TEXT("pack-2"), TEXT("Raid pack"), ESkyburnProtocolItemCategory::Backpack, ESkyburnProtocolRaidRarity::Uncommon, ESkyburnProtocolProgressionTier::Uncommon, 1, 48, 0.f, 0, true, 0, 0);
+	AddItem(TEXT("pack-3"), TEXT("Drop pack"), ESkyburnProtocolItemCategory::Backpack, ESkyburnProtocolRaidRarity::Epic, ESkyburnProtocolProgressionTier::Epic, 1, 90, 0.f, 0, true, 0, 0);
+	AddItem(TEXT("pack-4"), TEXT("Exfil pack"), ESkyburnProtocolItemCategory::Backpack, ESkyburnProtocolRaidRarity::Legendary, ESkyburnProtocolProgressionTier::Legendary, 1, 160, 0.f, 0, true, 0, 0);
+	AddItem(TEXT("helm-1"), TEXT("Field helmet"), ESkyburnProtocolItemCategory::Helmet, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 1, 24, 0.f, 0, true, 0, 0);
+	AddItem(TEXT("melee-1"), TEXT("Pry bar"), ESkyburnProtocolItemCategory::Melee, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 1, 16, 8.f, 0, true, 0, 0);
+	AddItem(TEXT("gadget-1"), TEXT("Signal flare"), ESkyburnProtocolItemCategory::Gadget, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 1, 14, 0.f, 0, true, 0, 0);
+	AddItem(TEXT("chip-1k"), TEXT("Casino chip 1K"), ESkyburnProtocolItemCategory::Currency, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 100, 1000, 0.f, 0, false, 0, 0);
+	AddItem(TEXT("chip-5k"), TEXT("Casino chip 5K"), ESkyburnProtocolItemCategory::Currency, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 100, 5000, 0.f, 0, false, 0, 0);
+	AddItem(TEXT("chip-10k"), TEXT("Casino chip 10K"), ESkyburnProtocolItemCategory::Currency, ESkyburnProtocolRaidRarity::Uncommon, ESkyburnProtocolProgressionTier::Common, 100, 10000, 0.f, 0, false, 0, 0);
+	AddItem(TEXT("chip-25k"), TEXT("Casino chip 25K"), ESkyburnProtocolItemCategory::Currency, ESkyburnProtocolRaidRarity::Uncommon, ESkyburnProtocolProgressionTier::Uncommon, 100, 25000, 0.f, 0, false, 0, 0);
+	AddItem(TEXT("chip-50k"), TEXT("Casino chip 50K"), ESkyburnProtocolItemCategory::Currency, ESkyburnProtocolRaidRarity::Rare, ESkyburnProtocolProgressionTier::Uncommon, 100, 50000, 0.f, 0, false, 0, 0);
+	AddItem(TEXT("chip-100k"), TEXT("Casino chip 100K"), ESkyburnProtocolItemCategory::Currency, ESkyburnProtocolRaidRarity::Epic, ESkyburnProtocolProgressionTier::Epic, 100, 100000, 0.f, 0, false, 0, 0);
 
 	auto AddShip = [this](ESkyburnProtocolShipId Id, const TCHAR* Name, ESkyburnProtocolProgressionTier Tier, float Speed, float Accel,
 		float Handling, float Hull, float Shield, int32 Cargo, bool bWeapons, float WeaponDamage, float Startup, int32 Price, float Boost)
@@ -215,6 +228,19 @@ void USkyburnProtocolDataCatalog::TryLoadTables()
 	EnsureItem(TEXT("rig-2"), TEXT("Field rig"), ESkyburnProtocolItemCategory::Rig, 1, 48, 2, 2);
 	EnsureItem(TEXT("rig-3"), TEXT("Raid rig"), ESkyburnProtocolItemCategory::Rig, 1, 72, 3, 3);
 	EnsureItem(TEXT("rig-4"), TEXT("Heavy rig"), ESkyburnProtocolItemCategory::Rig, 1, 110, 4, 4);
+	EnsureItem(TEXT("pack-1"), TEXT("Field pack"), ESkyburnProtocolItemCategory::Backpack, 1, 26, 0, 0);
+	EnsureItem(TEXT("pack-2"), TEXT("Raid pack"), ESkyburnProtocolItemCategory::Backpack, 1, 48, 0, 0);
+	EnsureItem(TEXT("pack-3"), TEXT("Drop pack"), ESkyburnProtocolItemCategory::Backpack, 1, 90, 0, 0);
+	EnsureItem(TEXT("pack-4"), TEXT("Exfil pack"), ESkyburnProtocolItemCategory::Backpack, 1, 160, 0, 0);
+	EnsureItem(TEXT("helm-1"), TEXT("Field helmet"), ESkyburnProtocolItemCategory::Helmet, 1, 24, 0, 0);
+	EnsureItem(TEXT("melee-1"), TEXT("Pry bar"), ESkyburnProtocolItemCategory::Melee, 1, 16, 0, 0);
+	EnsureItem(TEXT("gadget-1"), TEXT("Signal flare"), ESkyburnProtocolItemCategory::Gadget, 1, 14, 0, 0);
+	EnsureItem(TEXT("chip-1k"), TEXT("Casino chip 1K"), ESkyburnProtocolItemCategory::Currency, 100, 1000, 0, 0);
+	EnsureItem(TEXT("chip-5k"), TEXT("Casino chip 5K"), ESkyburnProtocolItemCategory::Currency, 100, 5000, 0, 0);
+	EnsureItem(TEXT("chip-10k"), TEXT("Casino chip 10K"), ESkyburnProtocolItemCategory::Currency, 100, 10000, 0, 0);
+	EnsureItem(TEXT("chip-25k"), TEXT("Casino chip 25K"), ESkyburnProtocolItemCategory::Currency, 100, 25000, 0, 0);
+	EnsureItem(TEXT("chip-50k"), TEXT("Casino chip 50K"), ESkyburnProtocolItemCategory::Currency, 100, 50000, 0, 0);
+	EnsureItem(TEXT("chip-100k"), TEXT("Casino chip 100K"), ESkyburnProtocolItemCategory::Currency, 100, 100000, 0, 0);
 
 	UE_LOG(LogSkyburnProtocol, Log, TEXT("Data catalog loaded: %d items, %d ships"), Items.Num(), Ships.Num());
 }

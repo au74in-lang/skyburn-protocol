@@ -95,6 +95,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	HotbarFrames.Reset();
 	HotbarIcons.Reset();
 	HotbarCounts.Reset();
+	HotbarLockMarks.Reset();
 	for (int32 i = 0; i < SkyburnProtocolConstants::HotbarSize; ++i)
 	{
 		UBorder* Frame = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), *FString::Printf(TEXT("HotbarFrame%d"), i + 1));
@@ -576,6 +577,14 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 						}
 					}
 					HotbarCounts[i]->SetText(CountText);
+				}
+				if (HotbarLockMarks.IsValidIndex(i) && HotbarLockMarks[i])
+				{
+					HotbarLockMarks[i]->SetVisibility(bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+				}
+				if (bLocked && HotbarIcons.IsValidIndex(i) && HotbarIcons[i])
+				{
+					HotbarIcons[i]->SetText(FText::GetEmpty());
 				}
 			}
 		}

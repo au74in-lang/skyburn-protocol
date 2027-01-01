@@ -2,6 +2,7 @@
 
 #include "Loot/Inventory/LootContainer.h"
 #include "Loot/Inventory/InventoryComponent.h"
+#include "Loot/Inventory/SkyburnProtocolInventoryConfig.h"
 #include "Loot/SkyburnProtocolLootLibrary.h"
 #include "Loot/SkyburnProtocolPlayerEconomyComponent.h"
 #include "Characters/SkyburnProtocolCharacter.h"
@@ -124,6 +125,86 @@ void ALootContainer::GenerateLootIfNeeded()
 	bContentsAssigned = true;
 }
 
+void ALootContainer::PrepareLootGrid()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	GenerateLootIfNeeded();
+	const int32 Slots = FMath::Max(USkyburnProtocolInventoryConfig::GetSizes().LootSlots, Contents.Num());
+	if (Contents.Num() == Slots && Contents.Num() > 0)
+	{
+		return;
+	}
+	TArray<FSkyburnProtocolItemStack> Compact;
+	for (const FSkyburnProtocolItemStack& Stack : Contents)
+	{
+		if (Stack.IsValid())
+		{
+			Compact.Add(Stack);
+		}
+	}
+	Contents.SetNum(Slots);
+	for (int32 i = 0; i < Slots; ++i)
+	{
+		Contents[i] = Compact.IsValidIndex(i) ? Compact[i] : FSkyburnProtocolItemStack();
+	}
+}
+
+FSkyburnProtocolItemStack ALootContainer::GetLootSlot(int32 Index) const
+{
+	return Contents.IsValidIndex(Index) ? Contents[Index] : FSkyburnProtocolItemStack();
+}
+
+bool ALootContainer::TakeLootSlot(int32 Index, int32 Quantity, FSkyburnProtocolItemStack& OutTaken)
+{
+	OutTaken = FSkyburnProtocolItemStack();
+	if (!HasAuthority() || !Contents.IsValidIndex(Index) || !Contents[Index].IsValid() || Quantity <= 0)
+	{
+		return false;
+	}
+	OutTaken = Contents[Index];
+	OutTaken.Quantity = FMath::Min(Quantity, Contents[Index].Quantity);
+	Contents[Index].Quantity -= OutTaken.Quantity;
+	if (Contents[Index].Quantity <= 0)
+	{
+		Contents[Index] = FSkyburnProtocolItemStack();
+	}
+	return OutTaken.IsValid();
+}
+
+bool ALootContainer::PutLootSlot(int32 Index, const FSkyburnProtocolItemStack& Stack)
+{
+	if (!HasAuthority() || !Stack.IsValid())
+	{
+		return false;
+	}
+	PrepareLootGrid();
+	if (!Contents.IsValidIndex(Index))
+	{
+		return false;
+	}
+	if (!Contents[Index].IsValid())
+	{
+		Contents[Index] = Stack;
+		return true;
+	}
+	if (Contents[Index].ItemId == Stack.ItemId && Contents[Index].RaidRarity == Stack.RaidRarity)
+	{
+		const int32 MaxStack = USkyburnProtocolLootLibrary::GetMaxStack(this, Stack.ItemId);
+		const int32 Space = FMath::Max(0, MaxStack - Contents[Index].Quantity);
+		if (Space <= 0)
+		{
+			return false;
+		}
+		const int32 Moved = FMath::Min(Space, Stack.Quantity);
+		Contents[Index].Quantity += Moved;
+		return Moved == Stack.Quantity;
+	}
+	return false;
+}
+
 void ALootContainer::Interact(APawn* InstigatorPawn)
 {
 	if (!HasAuthority() || !InstigatorPawn)
@@ -134,7 +215,15 @@ void ALootContainer::Interact(APawn* InstigatorPawn)
 	{
 		return;
 	}
-	TransferToPawn(InstigatorPawn);
+
+	PrepareLootGrid();
+	bOpened = true;
+	RevealContentsLook();
+
+	if (ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(InstigatorPawn->GetController()))
+	{
+		PC->OpenLootInventory(this);
+	}
 }
 
 void ALootContainer::TransferToPawn(APawn* InstigatorPawn)

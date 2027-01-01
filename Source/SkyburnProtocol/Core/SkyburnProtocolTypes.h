@@ -75,7 +75,12 @@ enum class ESkyburnProtocolItemCategory : uint8
 	Cosmetic	UMETA(DisplayName = "Cosmetic"),
 	Quest		UMETA(DisplayName = "Quest"),
 	ShipPart	UMETA(DisplayName = "Ship Part"),
-	Rig			UMETA(DisplayName = "Rig")
+	Rig			UMETA(DisplayName = "Rig"),
+	Backpack	UMETA(DisplayName = "Backpack"),
+	Helmet		UMETA(DisplayName = "Helmet"),
+	Melee		UMETA(DisplayName = "Melee"),
+	Gadget		UMETA(DisplayName = "Gadget"),
+	Currency	UMETA(DisplayName = "Currency")
 };
 
 UENUM(BlueprintType)

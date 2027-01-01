@@ -130,6 +130,10 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 	{
 		OnFootContext->MapKey(Ping, EKeys::MiddleMouseButton);
 	}
+	if (OnFootContext && Inventory && !HasKey(OnFootContext, Inventory, EKeys::I))
+	{
+		OnFootContext->MapKey(Inventory, EKeys::I);
+	}
 
 	bReady = true;
 }
@@ -193,6 +197,7 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 		BindKey(OnFootContext, SwapShoulder, EKeys::X);
 		BindKey(OnFootContext, Interact, EKeys::E);
 		BindKey(OnFootContext, Inventory, EKeys::Tab);
+		BindKey(OnFootContext, Inventory, EKeys::I);
 		BindKey(OnFootContext, Map, EKeys::M);
 		BindKey(OnFootContext, Fire, EKeys::LeftMouseButton);
 		BindKey(OnFootContext, Reload, EKeys::R);
@@ -245,6 +250,7 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 	if (MenuContext && MenuContext->GetMappings().Num() == 0)
 	{
 		BindKey(MenuContext, Inventory, EKeys::Tab);
+		BindKey(MenuContext, Inventory, EKeys::I);
 		BindKey(MenuContext, Map, EKeys::M);
 		BindKey(MenuContext, Pause, EKeys::Escape);
 		BindKey(MenuContext, DebugOverlay, EKeys::F3);

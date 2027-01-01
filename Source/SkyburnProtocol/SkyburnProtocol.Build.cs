@@ -31,7 +31,8 @@ public class SkyburnProtocol : ModuleRules
 			"AnimGraphRuntime",
 			"Niagara",
 			"MotionWarping",
-			"GeometryCollectionEngine"
+			"GeometryCollectionEngine",
+			"Json"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]

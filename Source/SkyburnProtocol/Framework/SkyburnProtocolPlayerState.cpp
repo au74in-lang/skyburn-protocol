@@ -4,6 +4,8 @@
 #include "Combat/SkyburnProtocolAbilitySystemComponent.h"
 #include "Combat/SkyburnProtocolAttributeSet.h"
 #include "Loot/Inventory/InventoryComponent.h"
+#include "Loot/SkyburnProtocolLootTypes.h"
+#include "Loot/SkyburnProtocolPlayerEconomyComponent.h"
 #include "Core/SkyburnProtocolDataCatalog.h"
 #include "Framework/SkyburnProtocolGameInstance.h"
 #include "Net/UnrealNetwork.h"
@@ -97,6 +99,10 @@ void ASkyburnProtocolPlayerState::SetHomeTier(ESkyburnProtocolHomeTier Tier)
 	if (HasAuthority())
 	{
 		HomeTier = Tier;
+		if (USkyburnProtocolPlayerEconomyComponent* Economy = FindComponentByClass<USkyburnProtocolPlayerEconomyComponent>())
+		{
+			Economy->RefreshStashCapacity();
+		}
 	}
 }
 
@@ -311,6 +317,10 @@ void ASkyburnProtocolPlayerState::EquipCosmetic(FName CosmeticId)
 
 bool ASkyburnProtocolPlayerState::HasHelmetEquipped() const
 {
+	if (Inventory && Inventory->GetEquipment(ESkyburnProtocolEquipSlot::Helmet).IsValid())
+	{
+		return true;
+	}
 	return !EquippedHelmet.IsNone();
 }
 

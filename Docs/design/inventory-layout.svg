@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="680" viewBox="0 0 1100 680">
+  <rect width="1100" height="680" fill="#1a1c20"/>
+  <circle cx="1020" cy="70" r="48" fill="none" stroke="#8a8d92" stroke-width="2"/>
+  <text x="1020" y="74" text-anchor="middle" fill="#c8c4b0" font-family="sans-serif" font-size="12">map</text>
+  <rect x="70" y="70" width="860" height="540" rx="12" fill="#0c0d10" fill-opacity="0.88" stroke="#8b8d90" stroke-opacity="0.45"/>
+  <text x="100" y="108" fill="#d8d6d0" font-family="sans-serif" font-size="16">LOOT / STASH</text>
+  <text x="360" y="108" fill="#d8d6d0" font-family="sans-serif" font-size="16">BAG</text>
+  <text x="700" y="108" fill="#d8d6d0" font-family="sans-serif" font-size="16">EQUIPMENT</text>
+  <g fill="#16171b" stroke="#6a6c70">
+    <rect x="100" y="124" width="52" height="42" rx="4"/><rect x="160" y="124" width="52" height="42" rx="4"/>
+    <rect x="220" y="124" width="52" height="42" rx="4"/><rect x="280" y="124" width="52" height="42" rx="4"/>
+    <rect x="100" y="174" width="52" height="42" rx="4"/><rect x="160" y="174" width="52" height="42" rx="4"/>
+    <rect x="220" y="174" width="52" height="42" rx="4"/><rect x="280" y="174" width="52" height="42" rx="4"/>
+    <rect x="360" y="124" width="52" height="42" rx="4"/><rect x="418" y="124" width="52" height="42" rx="4"/>
+    <rect x="476" y="124" width="52" height="42" rx="4"/><rect x="534" y="124" width="52" height="42" rx="4"/>
+    <rect x="592" y="124" width="52" height="42" rx="4"/><rect x="650" y="124" width="52" height="42" rx="4"/>
+    <rect x="360" y="174" width="52" height="42" rx="4"/><rect x="418" y="174" width="52" height="42" rx="4"/>
+    <rect x="476" y="174" width="52" height="42" rx="4"/><rect x="534" y="174" width="52" height="42" rx="4"/>
+    <rect x="592" y="174" width="52" height="42" rx="4"/><rect x="650" y="174" width="52" height="42" rx="4"/>
+    <rect x="700" y="124" width="190" height="36" rx="4"/>
+    <rect x="700" y="168" width="190" height="36" rx="4"/>
+    <rect x="700" y="248" width="190" height="36" rx="4"/>
+    <rect x="700" y="292" width="190" height="36" rx="4"/>
+    <rect x="700" y="336" width="190" height="36" rx="4"/>
+    <rect x="700" y="380" width="190" height="36" rx="4"/>
+    <rect x="700" y="424" width="190" height="36" rx="4"/>
+    <rect x="700" y="468" width="190" height="36" rx="4"/>
+  </g>
+  <g fill="#16171b" stroke="#6a6c70">
+    <rect x="700" y="212" width="40" height="26" rx="3"/>
+    <rect x="746" y="212" width="40" height="26" rx="3"/>
+    <rect x="792" y="212" width="40" height="26" rx="3"/>
+    <rect x="838" y="212" width="40" height="26" rx="3"/>
+  </g>
+  <text x="712" y="147" fill="#cfcbc2" font-family="sans-serif" font-size="12">Helmet</text>
+  <text x="712" y="191" fill="#cfcbc2" font-family="sans-serif" font-size="12">Vest</text>
+  <text x="712" y="271" fill="#cfcbc2" font-family="sans-serif" font-size="12">Rig</text>
+  <text x="712" y="315" fill="#cfcbc2" font-family="sans-serif" font-size="12">Backpack</text>
+  <text x="712" y="359" fill="#cfcbc2" font-family="sans-serif" font-size="12">Primary</text>
+  <text x="712" y="403" fill="#cfcbc2" font-family="sans-serif" font-size="12">Secondary</text>
+  <text x="712" y="447" fill="#cfcbc2" font-family="sans-serif" font-size="12">Melee</text>
+  <text x="712" y="491" fill="#cfcbc2" font-family="sans-serif" font-size="12">Gadget</text>
+  <rect x="250" y="560" width="110" height="32" rx="4" fill="#22242a" stroke="#8b8d90"/>
+  <rect x="380" y="560" width="140" height="32" rx="4" fill="#22242a" stroke="#8b8d90"/>
+  <rect x="540" y="560" width="110" height="32" rx="4" fill="#22242a" stroke="#8b8d90"/>
+  <text x="305" y="581" text-anchor="middle" fill="#e6e2d8" font-family="sans-serif" font-size="13">Take All</text>
+  <text x="450" y="581" text-anchor="middle" fill="#e6e2d8" font-family="sans-serif" font-size="13">Quick Transfer</text>
+  <text x="595" y="581" text-anchor="middle" fill="#e6e2d8" font-family="sans-serif" font-size="13">Esc Close</text>
+</svg>

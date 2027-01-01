@@ -41,8 +41,11 @@ public:
 
 	bool GrantVest(int32 Tier);
 	bool GrantRig(int32 Slots);
+	bool GrantBackpack(int32 Tier);
+	bool GrantHelmet();
 	bool RepairVestWithPlate();
 	void SyncArmorFromEquipment();
+	void RefreshCarryCapacity();
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	void SetActiveHotbarIndex(int32 Index);
@@ -76,6 +79,12 @@ public:
 	FSkyburnProtocolItemStack GetEquipment(ESkyburnProtocolEquipSlot Slot) const;
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	FSkyburnProtocolItemStack GetPlateSlot(int32 Index) const;
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	int32 GetVestPlateSlots() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	int32 CountItem(FName ItemId) const;
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
@@ -94,8 +103,16 @@ public:
 	bool TransferTo(UInventoryComponent* Target, int32 FromIndex, int32 Quantity);
 
 	bool EquipFromGrid(int32 GridIndex);
+	bool EquipFromGridToSlot(int32 GridIndex, ESkyburnProtocolEquipSlot Slot);
 	bool UnequipToGrid(ESkyburnProtocolEquipSlot Slot);
 	bool SwapGridSlots(int32 A, int32 B);
+	bool SetGridSlot(int32 Index, const FSkyburnProtocolItemStack& Stack);
+	bool MoveGridSlotTo(UInventoryComponent* Target, int32 FromIndex, int32 ToIndex);
+	bool QuickTransferSlot(UInventoryComponent* Target, int32 FromIndex);
+	int32 TakeAllFrom(UInventoryComponent* Source);
+	bool InsertPlateFromGrid(int32 GridIndex, int32 PlateIndex);
+	bool RemovePlateToGrid(int32 PlateIndex);
+	bool AssignHotbarFromGrid(int32 GridIndex, int32 HotbarIndex);
 
 	UFUNCTION(Server, Reliable, WithValidation)
 	void ServerMoveToHotbar(int32 BackpackIndex, int32 HotbarIndex);
@@ -114,6 +131,24 @@ public:
 
 	UFUNCTION(Server, Reliable, WithValidation)
 	void ServerSetActiveHotbarIndex(int32 Index);
+
+	UFUNCTION(Server, Reliable, WithValidation)
+	void ServerMoveGridSlotTo(UInventoryComponent* Target, int32 FromIndex, int32 ToIndex);
+
+	UFUNCTION(Server, Reliable, WithValidation)
+	void ServerQuickTransferSlot(UInventoryComponent* Target, int32 FromIndex);
+
+	UFUNCTION(Server, Reliable, WithValidation)
+	void ServerTakeAllFrom(UInventoryComponent* Source);
+
+	UFUNCTION(Server, Reliable, WithValidation)
+	void ServerEquipFromGridToSlot(int32 GridIndex, ESkyburnProtocolEquipSlot Slot);
+
+	UFUNCTION(Server, Reliable, WithValidation)
+	void ServerInsertPlateFromGrid(int32 GridIndex, int32 PlateIndex);
+
+	UFUNCTION(Server, Reliable, WithValidation)
+	void ServerRemovePlateToGrid(int32 PlateIndex);
 
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FSkyburnProtocolInventoryChanged OnInventoryChanged;
@@ -136,14 +171,21 @@ protected:
 	void NotifyChanged();
 	void EnsureLoadout();
 	void StowLockedGear();
+	void MigrateLegacyRigSlot();
+	void FillVestPlates();
 	bool PlaceInLoadout(const FSkyburnProtocolItemStack& Stack, const FSkyburnProtocolItemRow* Row);
 	bool HasOwnerAuthority() const;
 	bool ValidateClientPawnDistance(const AActor* Other) const;
 	int32 FindStackIndex(FName ItemId) const;
 	int32 FindEmptySlot() const;
 	int32 FindStackableSlot(const FSkyburnProtocolItemStack& Stack, int32 MaxStack) const;
+	int32 OccupiedSlotCount() const;
+	FSkyburnProtocolItemStack* MutableEquipment(ESkyburnProtocolEquipSlot Slot);
+	const FSkyburnProtocolItemStack* ConstEquipment(ESkyburnProtocolEquipSlot Slot) const;
+	bool CanPlaceInEquipSlot(const FSkyburnProtocolItemRow* Row, ESkyburnProtocolEquipSlot Slot) const;
+	ESkyburnProtocolProgressionTier BackpackTier() const;
 
-	/** Grid backpack. Slots 0-5 are the hotbar. Contents replicate to the owning client only. */
+	/** Grid backpack. Contents replicate to the owning client only. */
 	UPROPERTY(ReplicatedUsing = OnRep_Backpack, VisibleAnywhere, Category = "Inventory")
 	TArray<FSkyburnProtocolItemStack> Backpack;
 
@@ -151,7 +193,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Inventory")
 	TArray<FSkyburnProtocolItemStack> CompactBackpack;
 
-	/** Linked view of backpack slots 1-6. Owner-only. */
+	/** Linked view of hotbar slots. Owner-only. */
 	UPROPERTY(ReplicatedUsing = OnRep_Hotbar, VisibleAnywhere, Category = "Inventory")
 	TArray<FSkyburnProtocolItemStack> Hotbar;
 
@@ -167,6 +209,22 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
 	FSkyburnProtocolItemStack EquippedBackpack;
 
+	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
+	FSkyburnProtocolItemStack EquippedHelmet;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
+	FSkyburnProtocolItemStack EquippedRig;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
+	FSkyburnProtocolItemStack EquippedMelee;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
+	FSkyburnProtocolItemStack EquippedGadget;
+
+	/** Plates seated in the worn vest. Count follows vest bars. */
+	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
+	TArray<FSkyburnProtocolItemStack> VestPlates;
+
 	/** Utility slots unlocked by the equipped rig. Index 0 is hotbar slot 3. */
 	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
 	TArray<FSkyburnProtocolItemStack> GearSlots;
@@ -177,7 +235,7 @@ protected:
 	int32 ActiveHotbarIndex = 0;
 
 	UPROPERTY(Replicated, VisibleAnywhere, Category = "Inventory")
-	int32 Capacity = 20;
+	int32 Capacity = 8;
 
 	UPROPERTY(Replicated, VisibleAnywhere, Category = "Inventory")
 	ESkyburnProtocolInventoryKind InventoryKind = ESkyburnProtocolInventoryKind::Backpack;

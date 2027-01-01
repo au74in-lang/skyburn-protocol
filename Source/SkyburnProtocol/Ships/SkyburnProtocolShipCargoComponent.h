@@ -30,7 +30,7 @@ public:
 	int32 GetCargoCapacity() const { return CargoCapacity; }
 
 	UFUNCTION(BlueprintCallable, Category = "Ship|Cargo")
-	int32 GetStashCapacity() const { return SkyburnProtocolShipHoldCapacity(); }
+	int32 GetStashCapacity() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Ship|Cargo")
 	bool AddToCargo(const FSkyburnProtocolItemStack& Stack);

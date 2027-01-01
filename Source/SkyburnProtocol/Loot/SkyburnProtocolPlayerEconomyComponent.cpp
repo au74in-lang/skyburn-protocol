@@ -3,6 +3,7 @@
 #include "Loot/SkyburnProtocolPlayerEconomyComponent.h"
 #include "Loot/SkyburnProtocolEconomyCatalog.h"
 #include "Loot/Inventory/InventoryComponent.h"
+#include "Loot/Inventory/SkyburnProtocolInventoryConfig.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
 #include "Net/UnrealNetwork.h"
 
@@ -30,7 +31,9 @@ void USkyburnProtocolPlayerEconomyComponent::BeginPlay()
 		HomesteadStash->SetInventoryKind(ESkyburnProtocolInventoryKind::Homestead);
 		if (GetOwner() && GetOwner()->HasAuthority())
 		{
-			HomesteadStash->SetCapacity(SkyburnProtocolLootConstants::HomesteadStashSize);
+			const ASkyburnProtocolPlayerState* PS = Cast<ASkyburnProtocolPlayerState>(GetOwner());
+			const ESkyburnProtocolHomeTier Tier = PS ? PS->GetHomeTier() : ESkyburnProtocolHomeTier::None;
+			HomesteadStash->SetCapacity(USkyburnProtocolInventoryConfig::StashForHomeTier(Tier));
 		}
 	}
 }
@@ -71,7 +74,7 @@ USkyburnProtocolPlayerEconomyComponent* USkyburnProtocolPlayerEconomyComponent::
 	if (Created->HomesteadStash)
 	{
 		Created->HomesteadStash->SetInventoryKind(ESkyburnProtocolInventoryKind::Homestead);
-		Created->HomesteadStash->SetCapacity(SkyburnProtocolLootConstants::HomesteadStashSize);
+		Created->HomesteadStash->SetCapacity(USkyburnProtocolInventoryConfig::StashForHomeTier(PlayerState->GetHomeTier()));
 	}
 	return Created;
 }
@@ -79,6 +82,16 @@ USkyburnProtocolPlayerEconomyComponent* USkyburnProtocolPlayerEconomyComponent::
 ASkyburnProtocolPlayerState* USkyburnProtocolPlayerEconomyComponent::GetSkyburnProtocolPS() const
 {
 	return Cast<ASkyburnProtocolPlayerState>(GetOwner());
+}
+
+void USkyburnProtocolPlayerEconomyComponent::RefreshStashCapacity()
+{
+	if (!HomesteadStash || !GetOwner() || !GetOwner()->HasAuthority())
+	{
+		return;
+	}
+	const ASkyburnProtocolPlayerState* PS = GetSkyburnProtocolPS();
+	HomesteadStash->SetCapacity(USkyburnProtocolInventoryConfig::StashForHomeTier(PS ? PS->GetHomeTier() : ESkyburnProtocolHomeTier::None));
 }
 
 int32 USkyburnProtocolPlayerEconomyComponent::GetResearchRank(ESkyburnProtocolResearchNode Node) const

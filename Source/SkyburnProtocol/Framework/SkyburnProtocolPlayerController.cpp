@@ -257,6 +257,7 @@ void ASkyburnProtocolPlayerController::BindControllerInput()
 	{
 		InputComponent->BindKey(EKeys::LeftBracket, IE_Pressed, this, &ASkyburnProtocolPlayerController::DecreaseMouseSensitivity);
 		InputComponent->BindKey(EKeys::RightBracket, IE_Pressed, this, &ASkyburnProtocolPlayerController::IncreaseMouseSensitivity);
+		InputComponent->BindKey(EKeys::I, IE_Pressed, this, &ASkyburnProtocolPlayerController::OnInventoryPressed);
 	}
 }
 
@@ -358,6 +359,11 @@ void ASkyburnProtocolPlayerController::SetMenuCursorVisible(bool bVisible)
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		Mode.SetHideCursorDuringCapture(false);
 		SetInputMode(Mode);
+		if (bInventoryOpen)
+		{
+			SetIgnoreLookInput(true);
+			SetIgnoreMoveInput(true);
+		}
 	}
 	else
 	{
@@ -432,21 +438,15 @@ void ASkyburnProtocolPlayerController::OnMapPressed()
 
 void ASkyburnProtocolPlayerController::ToggleInventory()
 {
-	EnsureWidgets();
-	bInventoryOpen = !bInventoryOpen;
-	if (InventoryWidget)
+	if (bInventoryOpen)
 	{
-		if (bInventoryOpen)
-		{
-			InventoryWidget->AddToViewport(10);
-			InventoryWidget->RefreshFromController(this);
-		}
-		else
-		{
-			InventoryWidget->RemoveFromParent();
-		}
+		CloseInventory();
+		return;
 	}
-	RefreshCursorMode();
+	ActiveLootContainer.Reset();
+	RevealedLoot.Reset();
+	bStashColumnOpen = false;
+	OpenInventory();
 }
 
 void ASkyburnProtocolPlayerController::TogglePlanetMap(const TCHAR* Source)
@@ -606,8 +606,7 @@ void ASkyburnProtocolPlayerController::ClosePanelsAndShowPause()
 	EnsureWidgets();
 	if (bInventoryOpen)
 	{
-		bInventoryOpen = false;
-		if (InventoryWidget) { InventoryWidget->RemoveFromParent(); }
+		CloseInventory();
 	}
 	if (bPlanetMapOpen)
 	{
@@ -686,6 +685,10 @@ void ASkyburnProtocolPlayerController::SkyburnGivePlates(int32 Count)
 void ASkyburnProtocolPlayerController::TogglePauseMenu()
 {
 	EnsureWidgets();
+	if (!bPauseOpen && bInventoryOpen)
+	{
+		CloseInventory();
+	}
 	bPauseOpen = !bPauseOpen;
 	if (PauseMenuWidget)
 	{

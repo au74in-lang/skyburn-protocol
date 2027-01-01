@@ -25,7 +25,11 @@ enum class ESkyburnProtocolEquipSlot : uint8
 	Gun			UMETA(DisplayName = "Gun"),
 	Armor		UMETA(DisplayName = "Armor / Shield"),
 	Backpack	UMETA(DisplayName = "Backpack"),
-	Secondary	UMETA(DisplayName = "Secondary Gun")
+	Secondary	UMETA(DisplayName = "Secondary Gun"),
+	Helmet		UMETA(DisplayName = "Helmet"),
+	Rig			UMETA(DisplayName = "Rig"),
+	Melee		UMETA(DisplayName = "Melee"),
+	Gadget		UMETA(DisplayName = "Gadget")
 };
 
 UENUM(BlueprintType)
@@ -33,7 +37,8 @@ enum class ESkyburnProtocolInventoryKind : uint8
 {
 	Backpack	UMETA(DisplayName = "Backpack"),
 	ShipCargo	UMETA(DisplayName = "Ship Cargo"),
-	Homestead	UMETA(DisplayName = "Homestead Stash")
+	Homestead	UMETA(DisplayName = "Homestead Stash"),
+	Loot		UMETA(DisplayName = "Loot Container")
 };
 
 UENUM(BlueprintType)
@@ -302,8 +307,9 @@ struct SKYBURNPROTOCOL_API FSkyburnProtocolRichRarityRow : public FTableRowBase
 namespace SkyburnProtocolLootConstants
 {
 	constexpr int32 HomesteadStashSize = 40;
-	constexpr int32 MaxTransferQuantity = 99;
+	constexpr int32 MaxInventorySlots = 400;
+	constexpr int32 MaxTransferQuantity = 999;
 	constexpr float InteractRange = 320.f;
 	constexpr float TransferCooldownSeconds = 0.08f;
-	constexpr int32 MaxRpcQuantity = 99;
+	constexpr int32 MaxRpcQuantity = 999;
 }

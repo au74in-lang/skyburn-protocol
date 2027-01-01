@@ -45,6 +45,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Loot")
 	bool HasRemainingLoot() const;
 
+	void PrepareLootGrid();
+	const TArray<FSkyburnProtocolItemStack>& GetLootGrid() const { return Contents; }
+	FSkyburnProtocolItemStack GetLootSlot(int32 Index) const;
+	bool TakeLootSlot(int32 Index, int32 Quantity, FSkyburnProtocolItemStack& OutTaken);
+	bool PutLootSlot(int32 Index, const FSkyburnProtocolItemStack& Stack);
+	int32 GetLootSlotCount() const { return Contents.Num(); }
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Loot")
 	TObjectPtr<UStaticMeshComponent> Mesh;

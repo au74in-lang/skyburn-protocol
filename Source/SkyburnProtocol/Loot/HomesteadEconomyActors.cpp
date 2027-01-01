@@ -6,6 +6,7 @@
 #include "Loot/SkyburnProtocolPlayerEconomyComponent.h"
 #include "Loot/Inventory/InventoryComponent.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
+#include "Framework/SkyburnProtocolPlayerController.h"
 #include "Framework/SkyburnProtocolGameState.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -53,28 +54,15 @@ void AHomesteadStashActor::Interact(APawn* InstigatorPawn)
 	{
 		return;
 	}
-	USkyburnProtocolPlayerEconomyComponent* Economy = EconomyOf(InstigatorPawn);
-	UInventoryComponent* Stash = Economy ? Economy->GetHomesteadStash() : nullptr;
-	UInventoryComponent* Pack = USkyburnProtocolLootLibrary::GetPawnInventory(InstigatorPawn);
-	if (!Stash || !Pack)
+	if (ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(InstigatorPawn->GetController()))
 	{
-		return;
-	}
-
-	// Deposit carried raid loot into the homestead stash. Leftovers stay in the backpack.
-	const TArray<FSkyburnProtocolItemStack> Carried = Pack->DumpAllItems();
-	for (const FSkyburnProtocolItemStack& Stack : Carried)
-	{
-		if (Stash->AddItem(Stack))
-		{
-			Pack->RemoveItem(Stack.ItemId, Stack.Quantity);
-		}
+		PC->OpenStashInventory();
 	}
 }
 
 FText AHomesteadStashActor::GetInteractPrompt() const
 {
-	return FText::FromString(TEXT("Deposit to homestead stash"));
+	return FText::FromString(TEXT("Open homestead stash"));
 }
 
 bool AHomesteadStashActor::CanInteract(const APawn* InstigatorPawn) const

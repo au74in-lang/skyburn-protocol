@@ -1,7 +1,9 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Ships/SkyburnProtocolShipCargoComponent.h"
+#include "Ships/SkyburnProtocolShipPawn.h"
 #include "Ships/SkyburnProtocolShipStats.h"
+#include "Loot/Inventory/SkyburnProtocolInventoryConfig.h"
 #include "Net/UnrealNetwork.h"
 
 USkyburnProtocolShipCargoComponent::USkyburnProtocolShipCargoComponent()
@@ -21,6 +23,23 @@ void USkyburnProtocolShipCargoComponent::GetLifetimeReplicatedProps(TArray<FLife
 int32 USkyburnProtocolShipCargoComponent::SkyburnProtocolShipHoldCapacity()
 {
 	return SkyburnProtocolShipTuning::LandedStashSlots;
+}
+
+int32 USkyburnProtocolShipCargoComponent::GetStashCapacity() const
+{
+	if (const ASkyburnProtocolShipPawn* Ship = Cast<ASkyburnProtocolShipPawn>(GetOwner()))
+	{
+		ESkyburnProtocolProgressionTier Tier = ESkyburnProtocolProgressionTier::Common;
+		switch (Ship->GetShipId())
+		{
+		case ESkyburnProtocolShipId::Needlewake: Tier = ESkyburnProtocolProgressionTier::Uncommon; break;
+		case ESkyburnProtocolShipId::Keelrunner: Tier = ESkyburnProtocolProgressionTier::Epic; break;
+		case ESkyburnProtocolShipId::Holdfast: Tier = ESkyburnProtocolProgressionTier::Legendary; break;
+		default: break;
+		}
+		return USkyburnProtocolInventoryConfig::ShipStorageFor(Ship->GetShipId(), Tier);
+	}
+	return SkyburnProtocolShipHoldCapacity();
 }
 
 void USkyburnProtocolShipCargoComponent::SetCargoCapacity(int32 NewCapacity)
