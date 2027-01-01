@@ -13,6 +13,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Core/DriftwakeTypes.h"
 #include "Characters/Animation/DriftwakeAnimInstance.h"
+#include "Characters/AI/DriftwakeRaiderBrainComponent.h"
 #include "Engine/SkeletalMesh.h"
 
 ARaiderCharacter::ARaiderCharacter()
@@ -58,6 +59,13 @@ void ARaiderCharacter::BeginPlay()
 		AttributeSet->SetMaxShield(DriftwakeConstants::ShieldPerBar);
 		AttributeSet->SetShield(DriftwakeConstants::ShieldPerBar);
 	}
+
+	if (HasAuthority() && !FindComponentByClass<UDriftwakeRaiderBrainComponent>())
+	{
+		UDriftwakeRaiderBrainComponent* Brain = NewObject<UDriftwakeRaiderBrainComponent>(this, TEXT("RaiderBrain"));
+		AddInstanceComponent(Brain);
+		Brain->RegisterComponent();
+	}
 }
 
 void ARaiderCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -97,7 +105,11 @@ void ARaiderCharacter::Tick(float DeltaSeconds)
 		return;
 	}
 
-	UpdateCombat(DeltaSeconds);
+	// Gameplay brain owns patrol, search, cover, and shooting. Pawn keeps health and downed state.
+	if (!FindComponentByClass<UDriftwakeRaiderBrainComponent>())
+	{
+		UpdateCombat(DeltaSeconds);
+	}
 }
 
 void ARaiderCharacter::UpdateCombat(float DeltaSeconds)

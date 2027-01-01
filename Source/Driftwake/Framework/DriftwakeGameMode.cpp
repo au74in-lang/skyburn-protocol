@@ -12,6 +12,7 @@
 #include "Characters/NPC/DriftwakeCosmeticsVendor.h"
 #include "Characters/AI/DriftwakeRaiderBrainComponent.h"
 #include "Raids/AI/RaiderCharacter.h"
+#include "World/WorldSiteMarker.h"
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
@@ -74,22 +75,26 @@ void ADriftwakeGameMode::SpawnHavenServices()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	if (ADriftwakeQuestNPC* Mira = GetWorld()->SpawnActor<ADriftwakeQuestNPC>(ADriftwakeQuestNPC::StaticClass(), FVector(-200.f, 500.f, 96.f), FRotator(0.f, 180.f, 0.f), Params))
+	const FVector MiraLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_MiraQuill"), FVector(-1800.f, 200.f, 90.f), 6.f);
+	const FVector OrrinLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_OrrinBell"), FVector(1800.f, -400.f, 90.f), 6.f);
+	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(2200.f, 400.f, 180.f), -84.f);
+
+	if (ADriftwakeQuestNPC* Mira = GetWorld()->SpawnActor<ADriftwakeQuestNPC>(ADriftwakeQuestNPC::StaticClass(), MiraLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{
 		Mira->NPCId = TEXT("mira");
 		Mira->DisplayName = FText::FromString(TEXT("Mira Quill"));
 	}
-	if (ADriftwakeQuestNPC* Orrin = GetWorld()->SpawnActor<ADriftwakeQuestNPC>(ADriftwakeQuestNPC::StaticClass(), FVector(-80.f, 500.f, 96.f), FRotator(0.f, 180.f, 0.f), Params))
+	if (ADriftwakeQuestNPC* Orrin = GetWorld()->SpawnActor<ADriftwakeQuestNPC>(ADriftwakeQuestNPC::StaticClass(), OrrinLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{
 		Orrin->NPCId = TEXT("orrin");
 		Orrin->DisplayName = FText::FromString(TEXT("Orrin Bell"));
 	}
-	GetWorld()->SpawnActor<ADriftwakeCosmeticsVendor>(ADriftwakeCosmeticsVendor::StaticClass(), FVector(40.f, 500.f, 96.f), FRotator(0.f, 180.f, 0.f), Params);
+	GetWorld()->SpawnActor<ADriftwakeCosmeticsVendor>(ADriftwakeCosmeticsVendor::StaticClass(), ShopLoc, FRotator(0.f, 180.f, 0.f), Params);
 }
 
 void ADriftwakeGameMode::AttachRaiderBrains()
 {
-	if (Planet != EDriftwakePlanet::Ashwake || !HasAuthority() || !GetWorld())
+	if ((Planet != EDriftwakePlanet::Ashwake && Planet != EDriftwakePlanet::Homestead) || !HasAuthority() || !GetWorld())
 	{
 		return;
 	}

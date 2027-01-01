@@ -12,6 +12,8 @@
 #include "Loot/Inventory/LootContainer.h"
 #include "Raids/VaultTerminal.h"
 #include "Raids/SearchlightPatrol.h"
+#include "World/WorldSiteMarker.h"
+#include "World/SearchlightRoute.h"
 #include "Combat/DriftwakeAttributeSet.h"
 #include "Loot/Inventory/InventoryComponent.h"
 #include "Ships/DriftwakeShipPawn.h"
@@ -170,10 +172,61 @@ void AAshwakeGameMode::SpawnRaidPopulation()
 		}
 	}
 
-	World->SpawnActor<AVaultTerminal>(AVaultTerminal::StaticClass(), FVector(1400.f, Stream.FRandRange(-200.f, 200.f), 60.f), FRotator::ZeroRotator, Params);
-	World->SpawnActor<ASearchlightPatrol>(ASearchlightPatrol::StaticClass(), FVector(600.f, 0.f, 400.f), FRotator::ZeroRotator, Params);
-	World->SpawnActor<AExtractionPoint>(AExtractionPoint::StaticClass(), FVector(-200.f, -1600.f, 40.f), FRotator::ZeroRotator, Params);
-	World->SpawnActor<AExtractionPoint>(AExtractionPoint::StaticClass(), FVector(2200.f, 1800.f, 40.f), FRotator::ZeroRotator, Params);
+	TArray<AWorldSiteMarker*> VaultSites;
+	AWorldSiteMarker::FindByKind(this, EDriftwakeWorldSiteKind::VaultSite, VaultSites);
+	if (VaultSites.Num() == 0)
+	{
+		const FName VaultIds[] = { TEXT("Ashwake_Vault_Town"), TEXT("Ashwake_Vault_Docks"), TEXT("Ashwake_Vault_Ridge") };
+		for (const FName& VaultId : VaultIds)
+		{
+			if (AWorldSiteMarker* Marker = AWorldSiteMarker::FindById(this, VaultId))
+			{
+				VaultSites.Add(Marker);
+			}
+		}
+	}
+	if (VaultSites.Num() > 0)
+	{
+		for (AWorldSiteMarker* Site : VaultSites)
+		{
+			if (!Site)
+			{
+				continue;
+			}
+			const FVector Loc = Site->GetActorLocation() + FVector(0.f, 0.f, 20.f);
+			World->SpawnActor<AVaultTerminal>(AVaultTerminal::StaticClass(), Loc, FRotator::ZeroRotator, Params);
+		}
+	}
+	else
+	{
+		World->SpawnActor<AVaultTerminal>(AVaultTerminal::StaticClass(), FVector(1400.f, Stream.FRandRange(-200.f, 200.f), 60.f), FRotator::ZeroRotator, Params);
+	}
+
+	TArray<ASearchlightRoute*> Routes;
+	ASearchlightRoute::FindAll(this, Routes);
+	if (Routes.Num() > 0)
+	{
+		for (ASearchlightRoute* Route : Routes)
+		{
+			if (!Route)
+			{
+				continue;
+			}
+			if (ASearchlightPatrol* Light = World->SpawnActor<ASearchlightPatrol>(ASearchlightPatrol::StaticClass(), Route->GetLocationAlongRoute(0.f), FRotator::ZeroRotator, Params))
+			{
+				Light->BindRoute(Route);
+			}
+		}
+	}
+	else
+	{
+		World->SpawnActor<ASearchlightPatrol>(ASearchlightPatrol::StaticClass(), FVector(600.f, 0.f, 400.f), FRotator::ZeroRotator, Params);
+	}
+
+	const FVector ExtractWest = AWorldSiteMarker::LocationOr(this, TEXT("Ashwake_ExtractPad_West"), FVector(-2800.f, -8000.f, 90.f), 20.f);
+	const FVector ExtractEast = AWorldSiteMarker::LocationOr(this, TEXT("Ashwake_ExtractPad_East"), FVector(2800.f, -8000.f, 90.f), 20.f);
+	World->SpawnActor<AExtractionPoint>(AExtractionPoint::StaticClass(), ExtractWest, FRotator::ZeroRotator, Params);
+	World->SpawnActor<AExtractionPoint>(AExtractionPoint::StaticClass(), ExtractEast, FRotator::ZeroRotator, Params);
 }
 
 void AAshwakeGameMode::ScheduleSupplyDrop()

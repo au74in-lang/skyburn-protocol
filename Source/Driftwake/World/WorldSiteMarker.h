@@ -45,6 +45,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "World")
 	static void FindByKind(const UObject* WorldContext, EDriftwakeWorldSiteKind Kind, TArray<AWorldSiteMarker*>& OutMarkers);
 
+	/** World marker location, or Fallback when that marker is not in the level yet. */
+	UFUNCTION(BlueprintCallable, Category = "World")
+	static FVector LocationOr(const UObject* WorldContext, FName MarkerId, const FVector& Fallback, float ZOffset = 0.f);
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World")
 	FName MarkerId = NAME_None;
 

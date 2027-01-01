@@ -109,6 +109,7 @@ protected:
 	void TogglePerspective();
 	void SwapShoulder();
 	void Interact();
+	void StopInteract();
 	void Fire();
 	void Reload();
 	void SelectHotbar(const FInputActionValue& Value, int32 Index);
@@ -116,6 +117,9 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void ServerInteract();
+
+	UFUNCTION(Server, Reliable)
+	void ServerStopInteract();
 
 	UFUNCTION(Server, Reliable)
 	void ServerSelectHotbar(int32 Index);
@@ -212,6 +216,7 @@ protected:
 	float LastFallSpeed = 0.f;
 	bool bWasInAir = false;
 	bool bAbilitiesGranted = false;
+	bool bInteractHeld = false;
 	FText CachedInteractPrompt;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Driftwake")

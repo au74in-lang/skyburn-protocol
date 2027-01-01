@@ -9,6 +9,6 @@
 struct DRIFTWAKE_API FDriftwakeWeaponCatalog
 {
 	static FDriftwakeWeaponStats GetStats(FName ItemId, int32 GunsResearchRank, int32 ShipWeaponResearchRank);
-	static FDriftwakeCasinoPayoutRow GetCasinoPayouts(EDriftwakeCasinoGame Game);
+	static FDriftwakeCasinoPayoutRow GetCasinoPayouts(EDriftwakeCasinoGame Game, const UObject* WorldContext = nullptr);
 	static float FootFireDelay(int32 ShipWeaponResearchRank);
 };

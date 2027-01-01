@@ -87,7 +87,12 @@ void ADriftwakePlayerController::PlayerTick(float DeltaTime)
 	Super::PlayerTick(DeltaTime);
 	if (HUDWidget)
 	{
-		HUDWidget->RefreshFromPawn(GetPawn());
+		const bool bInShip = Cast<ADriftwakeShipPawn>(GetPawn()) != nullptr;
+		HUDWidget->SetVisibility(bInShip ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+		if (!bInShip)
+		{
+			HUDWidget->RefreshFromPawn(GetPawn());
+		}
 	}
 }
 
@@ -784,7 +789,7 @@ void ADriftwakePlayerController::ResolveBlackjack(bool bStand)
 		BlackjackDealer.Add(DrawCard());
 	}
 
-	const FDriftwakeCasinoPayoutRow Pay = FDriftwakeWeaponCatalog::GetCasinoPayouts(EDriftwakeCasinoGame::Blackjack);
+	const FDriftwakeCasinoPayoutRow Pay = FDriftwakeWeaponCatalog::GetCasinoPayouts(EDriftwakeCasinoGame::Blackjack, this);
 	const int32 PlayerValue = HandValue(BlackjackPlayer);
 	const int32 DealerValue = HandValue(BlackjackDealer);
 	bBlackjackLive = false;
@@ -797,7 +802,7 @@ void ADriftwakePlayerController::ResolveBlackjack(bool bStand)
 	if (DealerValue > 21 || PlayerValue > DealerValue)
 	{
 		const bool bNatural = PlayerValue == 21 && BlackjackPlayer.Num() == 2;
-		const int32 Won = FMath::RoundToInt(PendingCasinoBet * (bNatural ? Pay.BlackjackNatural : Pay.BlackjackWin));
+		const int32 Won = FMath::RoundToInt(PendingCasinoBet * (bNatural ? Pay.SecondaryPayout : Pay.PrimaryPayout));
 		PS->AddCurrency(Won);
 		ClientCasinoStatus(FText::FromString(FString::Printf(TEXT("Win %d. You %d dealer %d."), Won, PlayerValue, DealerValue)));
 	}
@@ -823,7 +828,7 @@ void ADriftwakePlayerController::ServerCasinoBet_Implementation(EDriftwakeCasino
 	const int32 Bet = (Amount >= 25) ? 25 : 10;
 	PendingCasinoBet = Bet;
 	PendingCasinoGame = Game;
-	const FDriftwakeCasinoPayoutRow Pay = FDriftwakeWeaponCatalog::GetCasinoPayouts(Game);
+	const FDriftwakeCasinoPayoutRow Pay = FDriftwakeWeaponCatalog::GetCasinoPayouts(Game, this);
 
 	if (Game == EDriftwakeCasinoGame::Blackjack && (Choice == TEXT("hit") || Choice == TEXT("stand")))
 	{
@@ -848,12 +853,12 @@ void ADriftwakePlayerController::ServerCasinoBet_Implementation(EDriftwakeCasino
 		const bool bRed = !bGreen && !bBlack;
 		if ((Choice == TEXT("red") && bRed) || (Choice == TEXT("black") && bBlack))
 		{
-			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.ColorPayout));
+			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.PrimaryPayout));
 			ClientCasinoStatus(FText::FromString(TEXT("Color hits. Paid 2x.")));
 		}
 		else if (Choice == TEXT("green") && bGreen)
 		{
-			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.GreenPayout));
+			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.SecondaryPayout));
 			ClientCasinoStatus(FText::FromString(TEXT("Green. Paid 14x.")));
 		}
 		else
@@ -870,13 +875,13 @@ void ADriftwakePlayerController::ServerCasinoBet_Implementation(EDriftwakeCasino
 		const int32 C = FMath::RandRange(0, 4);
 		if (A == B && B == C)
 		{
-			const float Mult = (A == 3) ? Pay.RelicThreePayout : Pay.ThreeKindPayout;
+			const float Mult = (A == 3) ? Pay.SecondaryPayout : Pay.PrimaryPayout;
 			PS->AddCurrency(FMath::RoundToInt(Bet * Mult));
 			ClientCasinoStatus(FText::FromString(TEXT("Three of a kind.")));
 		}
 		else if (A == B || B == C || A == C)
 		{
-			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.TwoKindPayout));
+			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.TertiaryPayout));
 			ClientCasinoStatus(FText::FromString(TEXT("Two matching.")));
 		}
 		else
@@ -898,12 +903,12 @@ void ADriftwakePlayerController::ServerCasinoBet_Implementation(EDriftwakeCasino
 		}
 		if ((Choice == TEXT("low") && Total <= 6) || (Choice == TEXT("high") && Total >= 8))
 		{
-			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.DiceHighLow));
+			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.PrimaryPayout));
 			ClientCasinoStatus(FText::FromString(FString::Printf(TEXT("Rolled %d. Paid 2x."), Total)));
 		}
 		else if (bSevenBet && Total == 7)
 		{
-			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.DiceSeven));
+			PS->AddCurrency(FMath::RoundToInt(Bet * Pay.SecondaryPayout));
 			ClientCasinoStatus(FText::FromString(TEXT("Seven. Paid 4x.")));
 		}
 		else

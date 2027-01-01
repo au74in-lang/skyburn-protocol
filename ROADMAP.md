@@ -65,7 +65,7 @@ Austin still does this in the editor:
 3. Chromatic aberration is a subtle post-process fringe. Raise `Scene Fringe Intensity` only if the shot needs it.
 
 ### Niagara
-1. Create GPU systems at `/Game/FX/NS_Muzzle`, `NS_Dust`, `NS_Sparks`, `NS_Smoke`, `NS_EngineExhaust`.
+1. Finish GPU systems at `/Game/VFX/NS_Muzzle`, `NS_Dust`, `NS_Sparks`, `NS_Smoke`, `NS_EngineExhaust`. `/Game/FX` remains a fallback.
 2. Use soft particles and a short lifetime.
 3. C++ already spawns those paths when the assets exist.
 

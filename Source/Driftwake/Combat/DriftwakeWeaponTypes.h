@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Core/DriftwakeTypes.h"
+#include "Loot/DriftwakeLootTypes.h"
 #include "DriftwakeWeaponTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -54,46 +55,4 @@ struct DRIFTWAKE_API FDriftwakeWeaponStats
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	float NoiseRange = 4200.f;
-};
-
-USTRUCT(BlueprintType)
-struct DRIFTWAKE_API FDriftwakeCasinoPayoutRow
-{
-	GENERATED_BODY()
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	FName GameId = NAME_None;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	int32 BetSmall = 10;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	int32 BetLarge = 25;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float ColorPayout = 2.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float GreenPayout = 14.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float ThreeKindPayout = 8.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float RelicThreePayout = 16.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float TwoKindPayout = 1.5f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float BlackjackWin = 2.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float BlackjackNatural = 2.5f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float DiceHighLow = 2.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
-	float DiceSeven = 4.f;
 };

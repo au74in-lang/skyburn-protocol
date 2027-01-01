@@ -2,8 +2,10 @@
 
 #include "Raids/ExtractionPoint.h"
 #include "Raids/RaidInstanceSubsystem.h"
+#include "Raids/StarMapSubsystem.h"
 #include "Characters/DriftwakeCharacter.h"
 #include "Ships/DriftwakeShipPawn.h"
+#include "Engine/GameInstance.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -80,5 +82,13 @@ void AExtractionPoint::TryExtract(AActor* OtherActor)
 	if (URaidInstanceSubsystem* Raid = GetWorld()->GetSubsystem<URaidInstanceSubsystem>())
 	{
 		Raid->CompleteExtraction(PC);
+	}
+
+	if (UGameInstance* GI = GetWorld()->GetGameInstance())
+	{
+		if (UStarMapSubsystem* StarMap = GI->GetSubsystem<UStarMapSubsystem>())
+		{
+			StarMap->BeginAtmosphereExit(PC);
+		}
 	}
 }

@@ -302,6 +302,7 @@ void ADriftwakeCharacter::BindInput(UInputComponent* PlayerInputComponent)
 		EIC->BindAction(Config->TogglePerspective, ETriggerEvent::Started, this, &ADriftwakeCharacter::TogglePerspective);
 		EIC->BindAction(Config->SwapShoulder, ETriggerEvent::Started, this, &ADriftwakeCharacter::SwapShoulder);
 		EIC->BindAction(Config->Interact, ETriggerEvent::Started, this, &ADriftwakeCharacter::Interact);
+		EIC->BindAction(Config->Interact, ETriggerEvent::Completed, this, &ADriftwakeCharacter::StopInteract);
 		EIC->BindAction(Config->Fire, ETriggerEvent::Started, this, &ADriftwakeCharacter::Fire);
 		EIC->BindAction(Config->Reload, ETriggerEvent::Started, this, &ADriftwakeCharacter::Reload);
 		EIC->BindAction(Config->HotbarScroll, ETriggerEvent::Triggered, this, &ADriftwakeCharacter::CycleHotbar);
@@ -795,7 +796,14 @@ void ADriftwakeCharacter::TickVitals(float DeltaSeconds)
 
 void ADriftwakeCharacter::Interact()
 {
+	bInteractHeld = true;
 	ServerInteract();
+}
+
+void ADriftwakeCharacter::StopInteract()
+{
+	bInteractHeld = false;
+	ServerStopInteract();
 }
 
 void ADriftwakeCharacter::ServerInteract_Implementation()
@@ -899,6 +907,19 @@ void ADriftwakeCharacter::ServerInteract_Implementation()
 					}
 				}
 			}
+		}
+	}
+}
+
+void ADriftwakeCharacter::ServerStopInteract_Implementation()
+{
+	TArray<AActor*> Vaults;
+	UGameplayStatics::GetAllActorsOfClass(this, AVaultTerminal::StaticClass(), Vaults);
+	for (AActor* Actor : Vaults)
+	{
+		if (AVaultTerminal* Vault = Cast<AVaultTerminal>(Actor))
+		{
+			Vault->CancelHack(this);
 		}
 	}
 }

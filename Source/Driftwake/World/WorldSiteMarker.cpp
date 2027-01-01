@@ -79,6 +79,15 @@ AWorldSiteMarker* AWorldSiteMarker::FindById(const UObject* WorldContext, FName 
 	return nullptr;
 }
 
+FVector AWorldSiteMarker::LocationOr(const UObject* WorldContext, FName MarkerId, const FVector& Fallback, float ZOffset)
+{
+	if (AWorldSiteMarker* Marker = FindById(WorldContext, MarkerId))
+	{
+		return Marker->GetActorLocation() + FVector(0.f, 0.f, ZOffset);
+	}
+	return Fallback;
+}
+
 void AWorldSiteMarker::FindByKind(const UObject* WorldContext, EDriftwakeWorldSiteKind Kind, TArray<AWorldSiteMarker*>& OutMarkers)
 {
 	OutMarkers.Reset();

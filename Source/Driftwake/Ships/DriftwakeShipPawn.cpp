@@ -34,6 +34,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "VFX/DriftwakeFXLibrary.h"
 #include "Audio/DriftwakeAudioLibrary.h"
+#include "World/AtmosphereBoundaryVolume.h"
 #include "CollisionQueryParams.h"
 #include "Engine/DamageEvents.h"
 #include "Blueprint/UserWidget.h"
@@ -830,6 +831,11 @@ FVector ADriftwakeShipPawn::GetAtmosphereOrigin() const
 
 bool ADriftwakeShipPawn::IsOutsideAtmosphere() const
 {
+	if (const AAtmosphereBoundaryVolume* Volume = AAtmosphereBoundaryVolume::FindInWorld(this))
+	{
+		return Volume->IsPastLeaveMargin(GetActorLocation());
+	}
+
 	const FVector Loc = GetActorLocation();
 	const FVector Origin = GetAtmosphereOrigin();
 	const float Horizontal = FVector::Dist2D(Loc, Origin);

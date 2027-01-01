@@ -58,6 +58,21 @@ void AVaultTerminal::Interact(APawn* InstigatorPawn)
 	BeginAlarm();
 }
 
+void AVaultTerminal::CancelHack(APawn* InstigatorPawn)
+{
+	if (!HasAuthority() || bLootReleased)
+	{
+		return;
+	}
+	if (InstigatorPawn && CurrentHacker.Get() && CurrentHacker.Get() != InstigatorPawn)
+	{
+		return;
+	}
+	bHacking = false;
+	HackProgress = 0.f;
+	CurrentHacker.Reset();
+}
+
 FText AVaultTerminal::GetInteractPrompt() const
 {
 	if (bLootReleased)

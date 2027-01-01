@@ -77,9 +77,7 @@ The Python scaffold creates empty or default Niagara systems. Finish each one in
 4. Keep lifetimes short, as listed in the spec.
 5. Save.
 
-Existing C++ still looks for `/Game/FX/NS_Muzzle`, `NS_Dust`, `NS_Sparks`, `NS_Smoke`, and `NS_EngineExhaust`. If you also create those `/Game/FX` assets, they win. `/Game/VFX` is the Art fallback. Missing systems stay silent.
-
-Optional later copies at `/Game/FX` are a contract-path convenience, not a second VFX library.
+C++ `SpawnFX` loads `/Game/VFX/NS_Muzzle`, `NS_Dust`, `NS_Sparks`, `NS_Smoke`, and `NS_EngineExhaust` first. If those are missing, it falls back to `/Game/FX`. Missing systems stay silent.
 
 ## 7. LUT import check
 

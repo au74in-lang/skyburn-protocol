@@ -12,9 +12,12 @@
 #include "Ships/DriftwakeShipPawn.h"
 #include "Framework/DriftwakeGameState.h"
 #include "Framework/DriftwakePlayerState.h"
+#include "World/WorldSiteMarker.h"
+#include "World/OrbitalStationAnchor.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerState.h"
+#include "GameFramework/PlayerController.h"
 #include "Stats/Stats.h"
 
 void UDriftwakeLootWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -46,6 +49,7 @@ void UDriftwakeLootWorldSubsystem::Tick(float DeltaTime)
 	SpawnPlanetServices();
 	BindShipCargo();
 	TagDeathBags();
+	EnsureOrbitalStations();
 
 	ScanTimer += DeltaTime;
 	if (ScanTimer >= 0.25f)
@@ -109,9 +113,10 @@ void UDriftwakeLootWorldSubsystem::SpawnPlanetServices()
 			TEXT("scarf"), TEXT("visor"), TEXT("skin-ember"), TEXT("skin-bloom"), TEXT("skin-moss"),
 			TEXT("skin-frost"), TEXT("skin-nightwake")
 		};
+		const FVector Shop = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(2200.f, 400.f, 180.f), -140.f);
 		for (int32 i = 0; i < UE_ARRAY_COUNT(CosmeticIds); ++i)
 		{
-			const FVector Loc(-200.f + i * 90.f, 980.f, 40.f);
+			const FVector Loc = Shop + FVector(-240.f + i * 44.f, 80.f, 0.f);
 			if (AHavenCosmeticVendorActor* Vendor = World->SpawnActor<AHavenCosmeticVendorActor>(AHavenCosmeticVendorActor::StaticClass(), Loc, FRotator::ZeroRotator, Params))
 			{
 				Vendor->CosmeticId = CosmeticIds[i];
@@ -120,15 +125,16 @@ void UDriftwakeLootWorldSubsystem::SpawnPlanetServices()
 	}
 	else if (Planet == EDriftwakePlanet::Homestead)
 	{
-		World->SpawnActor<AHomesteadStashActor>(AHomesteadStashActor::StaticClass(), FVector(200.f, -200.f, 40.f), FRotator::ZeroRotator, Params);
-		World->SpawnActor<AHomesteadVendorActor>(AHomesteadVendorActor::StaticClass(), FVector(350.f, -200.f, 40.f), FRotator::ZeroRotator, Params);
-		World->SpawnActor<AHomesteadHomeUpgradeActor>(AHomesteadHomeUpgradeActor::StaticClass(), FVector(500.f, -200.f, 40.f), FRotator::ZeroRotator, Params);
-		World->SpawnActor<AHomesteadResearchActor>(AHomesteadResearchActor::StaticClass(), FVector(650.f, -200.f, 40.f), FRotator::ZeroRotator, Params);
+		const FVector HomePad = AWorldSiteMarker::LocationOr(this, TEXT("PlotPad_plot-local-1"), FVector(0.f, 0.f, 20.f), 20.f);
+		World->SpawnActor<AHomesteadStashActor>(AHomesteadStashActor::StaticClass(), HomePad + FVector(200.f, -200.f, 20.f), FRotator::ZeroRotator, Params);
+		World->SpawnActor<AHomesteadVendorActor>(AHomesteadVendorActor::StaticClass(), HomePad + FVector(350.f, -200.f, 20.f), FRotator::ZeroRotator, Params);
+		World->SpawnActor<AHomesteadHomeUpgradeActor>(AHomesteadHomeUpgradeActor::StaticClass(), HomePad + FVector(500.f, -200.f, 20.f), FRotator::ZeroRotator, Params);
+		World->SpawnActor<AHomesteadResearchActor>(AHomesteadResearchActor::StaticClass(), HomePad + FVector(650.f, -200.f, 20.f), FRotator::ZeroRotator, Params);
 
 		const EDriftwakeShipId Ships[] = { EDriftwakeShipId::Needlewake, EDriftwakeShipId::Keelrunner, EDriftwakeShipId::Holdfast };
 		for (int32 i = 0; i < 3; ++i)
 		{
-			if (AHomesteadShipShopActor* Shop = World->SpawnActor<AHomesteadShipShopActor>(AHomesteadShipShopActor::StaticClass(), FVector(200.f + i * 160.f, -360.f, 40.f), FRotator::ZeroRotator, Params))
+			if (AHomesteadShipShopActor* Shop = World->SpawnActor<AHomesteadShipShopActor>(AHomesteadShipShopActor::StaticClass(), HomePad + FVector(200.f + i * 160.f, -360.f, 20.f), FRotator::ZeroRotator, Params))
 			{
 				Shop->ShipForSale = Ships[i];
 			}
@@ -137,7 +143,7 @@ void UDriftwakeLootWorldSubsystem::SpawnPlanetServices()
 		const EDriftwakeBusinessKind Kinds[] = { EDriftwakeBusinessKind::Shipping, EDriftwakeBusinessKind::Refinery, EDriftwakeBusinessKind::YardShop };
 		for (int32 i = 0; i < 3; ++i)
 		{
-			if (AHomesteadBusinessActor* Business = World->SpawnActor<AHomesteadBusinessActor>(AHomesteadBusinessActor::StaticClass(), FVector(200.f + i * 180.f, -520.f, 40.f), FRotator::ZeroRotator, Params))
+			if (AHomesteadBusinessActor* Business = World->SpawnActor<AHomesteadBusinessActor>(AHomesteadBusinessActor::StaticClass(), HomePad + FVector(200.f + i * 180.f, -520.f, 20.f), FRotator::ZeroRotator, Params))
 			{
 				Business->Kind = Kinds[i];
 			}
@@ -170,7 +176,8 @@ void UDriftwakeLootWorldSubsystem::SpawnAshwakeContainers()
 	SpawnTyped(EDriftwakeLootContainerType::DisplayCase, FVector(1500.f, 180.f, 50.f));
 	SpawnTyped(EDriftwakeLootContainerType::DisplayCase, FVector(1500.f, -180.f, 50.f));
 	SpawnTyped(EDriftwakeLootContainerType::Crate, FVector(-400.f, 800.f, 50.f));
-	SpawnTyped(EDriftwakeLootContainerType::Vault, FVector(1480.f, 0.f, 50.f));
+	const FVector VaultTown = AWorldSiteMarker::LocationOr(this, TEXT("Ashwake_Vault_Town"), FVector(1400.f, 0.f, 70.f), -20.f);
+	SpawnTyped(EDriftwakeLootContainerType::Vault, VaultTown + FVector(80.f, 0.f, 0.f));
 }
 
 void UDriftwakeLootWorldSubsystem::BindShipCargo()
@@ -241,6 +248,74 @@ void UDriftwakeLootWorldSubsystem::CollectRaiderDrops()
 			Drop->SetContainerType(EDriftwakeLootContainerType::RaiderDrop);
 		}
 		DroppedRaiders.Add(Raider);
+	}
+}
+
+void UDriftwakeLootWorldSubsystem::EnsureOrbitalStations()
+{
+	UWorld* World = GetWorld();
+	ADriftwakeGameState* GS = World ? World->GetGameState<ADriftwakeGameState>() : nullptr;
+	if (!World || !GS || GS->GetCurrentPlanet() != EDriftwakePlanet::Homestead)
+	{
+		return;
+	}
+
+	TArray<AActor*> Existing;
+	UGameplayStatics::GetAllActorsOfClass(World, AHomesteadOrbitalStationActor::StaticClass(), Existing);
+
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* PC = It->Get();
+		ADriftwakePlayerState* PS = PC ? PC->GetPlayerState<ADriftwakePlayerState>() : nullptr;
+		if (!PS || !PS->IsHomeowner())
+		{
+			continue;
+		}
+
+		const EDriftwakeHomeTier Tier = PS->GetHomeTier();
+		if (Tier != EDriftwakeHomeTier::T3 && Tier != EDriftwakeHomeTier::T4)
+		{
+			continue;
+		}
+
+		AOrbitalStationAnchor* Anchor = AOrbitalStationAnchor::FindForPlot(this, PS->GetHomePlotId());
+		if (!Anchor)
+		{
+			continue;
+		}
+		if (Tier == EDriftwakeHomeTier::T3 && Anchor->MinHomeTier == EDriftwakeHomeTier::T4)
+		{
+			continue;
+		}
+
+		AHomesteadOrbitalStationActor* Station = nullptr;
+		for (AActor* Actor : Existing)
+		{
+			if (AHomesteadOrbitalStationActor* Candidate = Cast<AHomesteadOrbitalStationActor>(Actor))
+			{
+				if (Candidate->PlotId == PS->GetHomePlotId())
+				{
+					Station = Candidate;
+					break;
+				}
+			}
+		}
+
+		if (!Station)
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			Station = World->SpawnActor<AHomesteadOrbitalStationActor>(AHomesteadOrbitalStationActor::StaticClass(), Anchor->GetActorLocation(), FRotator::ZeroRotator, Params);
+			if (Station)
+			{
+				Station->PlotId = PS->GetHomePlotId();
+				Existing.Add(Station);
+			}
+		}
+		if (Station)
+		{
+			Station->AttachToAnchor(Anchor, Tier);
+		}
 	}
 }
 

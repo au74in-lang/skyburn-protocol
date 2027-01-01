@@ -8,6 +8,7 @@
 
 class USpotLightComponent;
 class UStaticMeshComponent;
+class ASearchlightRoute;
 
 UCLASS()
 class DRIFTWAKE_API ASearchlightPatrol : public AActor
@@ -19,6 +20,9 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	UFUNCTION(BlueprintCallable, Category = "Patrol")
+	void BindRoute(ASearchlightRoute* InRoute);
 
 protected:
 	void CheckCaughtPlayer();
@@ -37,6 +41,12 @@ protected:
 
 	UPROPERTY(Replicated)
 	float PatrolAngle = 0.f;
+
+	UPROPERTY(Replicated)
+	TObjectPtr<ASearchlightRoute> Route;
+
+	UPROPERTY(Replicated)
+	float RouteAlpha = 0.f;
 
 	FVector Origin = FVector::ZeroVector;
 	float CatchBannerCooldown = 0.f;

@@ -13,6 +13,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
+#include "World/OrbitalStationAnchor.h"
 
 namespace
 {
@@ -418,6 +419,30 @@ void AShipCargoAccessActor::Interact(APawn* InstigatorPawn)
 				Cargo->RemoveItem(Stack.ItemId, Stack.Quantity);
 			}
 		}
+	}
+}
+
+AHomesteadOrbitalStationActor::AHomesteadOrbitalStationActor()
+{
+	bReplicates = true;
+	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	SetRootComponent(Mesh);
+	SetupGreyboxMesh(Mesh, FVector(8.f, 8.f, 3.f));
+}
+
+void AHomesteadOrbitalStationActor::AttachToAnchor(AActor* Anchor, EDriftwakeHomeTier Tier)
+{
+	StationTier = Tier;
+	if (!Anchor)
+	{
+		return;
+	}
+	SetActorLocation(Anchor->GetActorLocation());
+	AttachToActor(Anchor, FAttachmentTransformRules::KeepWorldTransform);
+	if (Mesh)
+	{
+		const float Scale = (Tier == EDriftwakeHomeTier::T4) ? 12.f : 8.f;
+		Mesh->SetWorldScale3D(FVector(Scale, Scale, Scale * 0.35f));
 	}
 }
 

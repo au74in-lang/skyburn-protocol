@@ -150,6 +150,28 @@ protected:
 	TObjectPtr<UStaticMeshComponent> Mesh;
 };
 
+/** T3/T4 orbital station. Loot/Economy attaches this to World's AOrbitalStationAnchor. */
+UCLASS()
+class DRIFTWAKE_API AHomesteadOrbitalStationActor : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AHomesteadOrbitalStationActor();
+
+	void AttachToAnchor(AActor* Anchor, EDriftwakeHomeTier Tier);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Homestead")
+	FName PlotId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Homestead")
+	EDriftwakeHomeTier StationTier = EDriftwakeHomeTier::T3;
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
 UCLASS()
 class DRIFTWAKE_API AShipCargoAccessActor : public AActor, public IDriftwakeInteractable
 {

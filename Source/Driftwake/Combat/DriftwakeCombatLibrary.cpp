@@ -12,6 +12,7 @@
 #include "Framework/DriftwakePlayerState.h"
 #include "Loot/Inventory/InventoryComponent.h"
 #include "Raids/AI/RaiderCharacter.h"
+#include "Framework/DriftwakeGameState.h"
 #include "Engine/World.h"
 
 UAbilitySystemComponent* UDriftwakeCombatLibrary::GetASC(AActor* Actor)
@@ -76,6 +77,17 @@ float UDriftwakeCombatLibrary::ApplyZonedDamage(AActor* Target, float BaseDamage
 	if (!ASC || !Target || !Target->HasAuthority())
 	{
 		return 0.f;
+	}
+
+	if (const UWorld* World = Target->GetWorld())
+	{
+		if (const ADriftwakeGameState* GS = World->GetGameState<ADriftwakeGameState>())
+		{
+			if (GS->bSafeZone || !GS->bCombatEnabled)
+			{
+				return 0.f;
+			}
+		}
 	}
 
 	UDriftwakeAttributeSet* Attr = const_cast<UDriftwakeAttributeSet*>(ASC->GetSet<UDriftwakeAttributeSet>());

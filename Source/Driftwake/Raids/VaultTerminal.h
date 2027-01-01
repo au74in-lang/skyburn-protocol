@@ -30,6 +30,9 @@ public:
 	virtual FText GetInteractPrompt() const override;
 
 	UFUNCTION(BlueprintCallable, Category = "Vault")
+	void CancelHack(APawn* InstigatorPawn);
+
+	UFUNCTION(BlueprintCallable, Category = "Vault")
 	float GetHackProgress() const { return HackProgress; }
 
 	UFUNCTION(BlueprintCallable, Category = "Vault")

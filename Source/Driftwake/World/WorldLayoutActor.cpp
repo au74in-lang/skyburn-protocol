@@ -455,12 +455,29 @@ void AWorldLayoutActor::BuildHaven()
 
 	TArray<AActor*> ExistingTables;
 	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AHavenCasinoActor::StaticClass(), ExistingTables);
+	const FVector CasinoOrigin = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Casino"), FVector(0.f, 1800.f, 40.f), 10.f);
 	if (ExistingTables.Num() == 0)
 	{
-		SpawnCasinoTable(EDriftwakeCasinoGame::Roulette, FVector(-450.f, 1700.f, 50.f));
-		SpawnCasinoTable(EDriftwakeCasinoGame::Slots, FVector(-150.f, 1700.f, 50.f));
-		SpawnCasinoTable(EDriftwakeCasinoGame::Blackjack, FVector(150.f, 1700.f, 50.f));
-		SpawnCasinoTable(EDriftwakeCasinoGame::Dice, FVector(450.f, 1700.f, 50.f));
+		SpawnCasinoTable(EDriftwakeCasinoGame::Roulette, CasinoOrigin + FVector(-450.f, -100.f, 0.f));
+		SpawnCasinoTable(EDriftwakeCasinoGame::Slots, CasinoOrigin + FVector(-150.f, -100.f, 0.f));
+		SpawnCasinoTable(EDriftwakeCasinoGame::Blackjack, CasinoOrigin + FVector(150.f, -100.f, 0.f));
+		SpawnCasinoTable(EDriftwakeCasinoGame::Dice, CasinoOrigin + FVector(450.f, -100.f, 0.f));
+	}
+	else
+	{
+		int32 Index = 0;
+		const FVector Offsets[] = {
+			FVector(-450.f, -100.f, 0.f), FVector(-150.f, -100.f, 0.f),
+			FVector(150.f, -100.f, 0.f), FVector(450.f, -100.f, 0.f)
+		};
+		for (AActor* Actor : ExistingTables)
+		{
+			if (Actor)
+			{
+				Actor->SetActorLocation(CasinoOrigin + Offsets[Index % 4]);
+				++Index;
+			}
+		}
 	}
 
 	SpawnMarker(TEXT("Haven_CosmeticsShop"), EDriftwakeWorldSiteKind::CosmeticsShop, FVector(2200.f, 400.f, 180.f), FVector(8.f, 7.f, 3.6f), Shop);

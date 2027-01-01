@@ -257,8 +257,6 @@ void URaidInstanceSubsystem::CompleteExtraction(APlayerController* Controller)
 		GS->BroadcastEvent(FText::FromString(TEXT("Extracted")));
 	}
 
-	if (UStarMapSubsystem* StarMap = World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UStarMapSubsystem>() : nullptr)
-	{
-		StarMap->BeginAtmosphereExit(Controller);
-	}
+	// Star map opens from ServerRequestAtmosphereExit / pad extract callers.
+	// Do not recurse into BeginAtmosphereExit here.
 }

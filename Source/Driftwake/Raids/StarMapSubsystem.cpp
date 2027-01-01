@@ -86,13 +86,22 @@ void UStarMapSubsystem::BeginAtmosphereExit(APlayerController* Controller)
 				if (!Raid->HasExtracted(Controller) && !Raid->IsPlayerLockedOut(Controller))
 				{
 					Raid->CompleteExtraction(Controller);
-					return;
 				}
 			}
 		}
 	}
 
 	bStarMapOpen = true;
+
+	const bool bShipStarMap = Controller && Cast<ADriftwakeShipPawn>(Controller->GetPawn()) != nullptr;
+	if (bShipStarMap)
+	{
+		if (ADriftwakePlayerController* DPC = Cast<ADriftwakePlayerController>(Controller))
+		{
+			DPC->HideStarMap();
+		}
+		return;
+	}
 
 	if (ADriftwakePlayerController* DPC = Cast<ADriftwakePlayerController>(Controller))
 	{

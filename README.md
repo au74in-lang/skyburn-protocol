@@ -16,10 +16,11 @@ Austin is the owner. This repo is the compiling C++ foundation plus editor scrip
 
 ## Start here
 
-1. Read `SETUP.md` if you have never built an Unreal C++ project.
-2. Read `CONTRIBUTING-AGENTS.md` before any later team work.
-3. Read `Docs/DesignBlueprint.md` for the version-3-stable rules, prices, timers, and tiers.
-4. Drop hand-drawn planet layouts in `Docs/MapLayouts/`.
+1. Read `Docs/FIRST_PLAY.md` for the clone-to-Play checklist.
+2. Read `SETUP.md` if you have never built an Unreal C++ project.
+3. Read `CONTRIBUTING-AGENTS.md` before any later team work.
+4. Read `Docs/DesignBlueprint.md` for the version-3-stable rules, prices, timers, and tiers.
+5. Drop hand-drawn planet layouts in `Docs/MapLayouts/`.
 
 ## Planets
 

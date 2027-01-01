@@ -131,7 +131,7 @@ Vehicles owns the ship pawn. This team delivers the meshes. Collision boxes on t
 
 Procedural ships, props, and guns are readable blockouts with panel textures, sockets, and LODs. They are not hero hard-surface. Needlewake reads as a winged fighter, Holdfast as a four-engine hauler, Loan Skiff as a yellow rental brick. Panel lines are mostly texture, not modeled grooves.
 
-MakeHuman bodies are realistic humans at shared height. Auto-weights and clothing fit are unfinished: suits clip, female sportsuit does not cover the torso, helmets are simple shells. Locomotion clips are keyframed blocking.
+MakeHuman bodies are realistic humans at shared height. The female pilot now wears a full covering flight suit generated from the body, and clothing is inflated to reduce clipping. Helmets are still simple shells. Auto-weights and locomotion clips remain unfinished.
 
 Hand-modeled or Fab / Megascans / MetaHuman work still needed:
 

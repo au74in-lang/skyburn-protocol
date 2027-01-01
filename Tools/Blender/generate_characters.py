@@ -116,6 +116,59 @@ def fit_clothing(cloth, body, floor=False, top=False):
     return cloth
 
 
+def inflate_mesh(obj, offset):
+    import bmesh
+
+    mesh = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.normal_update()
+    for vert in bm.verts:
+        vert.co += vert.normal.normalized() * offset
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    return obj
+
+
+def delete_verts(obj, predicate):
+    import bmesh
+
+    mesh = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.verts.ensure_lookup_table()
+    doomed = [vert for vert in bm.verts if predicate(obj.matrix_world @ vert.co)]
+    if doomed:
+        bmesh.ops.delete(bm, geom=doomed, context="VERTS")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    return obj
+
+
+def make_covering_suit(body, name):
+    suit = dw.duplicate(body, name)
+    inflate_mesh(suit, 0.020)
+    delete_verts(
+        suit,
+        lambda p: p.z > 1.53 or p.z < 0.07 or (abs(p.x) > 0.48 and 0.92 < p.z < 1.30),
+    )
+    inflate_mesh(suit, 0.004)
+    return suit
+
+
+def mask_body_under_clothes(body):
+    def uncovered(point):
+        hand = abs(point.x) > 0.46 and 0.90 < point.z < 1.32
+        head = point.z >= 1.48
+        foot = point.z <= 0.10
+        return not (hand or head or foot)
+
+    delete_verts(body, uncovered)
+    return body
+
+
 def image_material(name, path, roughness=0.55, metallic=0.0):
     mat = dw.make_material(name, (0.7, 0.6, 0.55), roughness, metallic)
     if os.path.isfile(path):
@@ -166,7 +219,7 @@ def make_helmet(name):
 
 def copy_tex(src, dest_name):
     dest = os.path.join(dw.TEX_DIR, dest_name)
-    if os.path.isfile(src):
+    if os.path.isfile(src) and os.path.abspath(src) != os.path.abspath(dest):
         shutil.copy2(src, dest)
     elif not os.path.isfile(dest):
         print("Missing texture", src, "and", dest)
@@ -282,16 +335,24 @@ def build_pilot(kind):
     dw.assign_material(body, image_material(f"M_Pilot{kind}Skin", skin_tex, 0.48, 0.0))
     dw.shade_smooth(body)
 
-    suit = import_obj(suit_path, mesh_name + "_Suit")
-    apply_uniform_scale(suit, unit_scale)
-    fit_clothing(suit, body)
-    suit_tex = copy_tex(suit_src, f"T_Pilot{kind}_Suit_BC.png")
-    dw.assign_material(suit, image_material(f"M_Pilot{kind}Suit", suit_tex, 0.62, 0.05))
+    if kind == "Female":
+        # Sportsuit is a crop top. Build a full flight suit from the body so the torso stays covered.
+        suit = make_covering_suit(body, mesh_name + "_Suit")
+        dw.assign_material(suit, dw.make_material(f"M_Pilot{kind}Suit", (0.16, 0.22, 0.30), 0.62, 0.05))
+        mask_body_under_clothes(body)
+    else:
+        suit = import_obj(suit_path, mesh_name + "_Suit")
+        apply_uniform_scale(suit, unit_scale)
+        fit_clothing(suit, body)
+        inflate_mesh(suit, 0.006)
+        suit_tex = copy_tex(suit_src, f"T_Pilot{kind}_Suit_BC.png")
+        dw.assign_material(suit, image_material(f"M_Pilot{kind}Suit", suit_tex, 0.62, 0.05))
     dw.shade_smooth(suit)
 
     shoes = import_obj(os.path.join(MH, "clothes/shoes01/shoes01.obj"), mesh_name + "_Shoes")
     apply_uniform_scale(shoes, unit_scale)
     fit_clothing(shoes, body, floor=True)
+    inflate_mesh(shoes, 0.003)
     shoe_src = os.path.join(MH, "clothes/shoes01/shoes01_diffuse.png")
     if not os.path.isfile(shoe_src):
         shoe_src = os.path.join(dw.TEX_DIR, "T_PilotShoes_BC.png")

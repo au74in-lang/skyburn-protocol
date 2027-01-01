@@ -40,11 +40,11 @@ FString UDriftwakeFXLibrary::SystemPathFor(EDriftwakeFX FX)
 {
 	switch (FX)
 	{
-	case EDriftwakeFX::Muzzle: return DriftwakeFXPrivate::LegacyPath(TEXT("NS_Muzzle"));
-	case EDriftwakeFX::Dust: return DriftwakeFXPrivate::LegacyPath(TEXT("NS_Dust"));
-	case EDriftwakeFX::Sparks: return DriftwakeFXPrivate::LegacyPath(TEXT("NS_Sparks"));
-	case EDriftwakeFX::Smoke: return DriftwakeFXPrivate::LegacyPath(TEXT("NS_Smoke"));
-	case EDriftwakeFX::EngineExhaust: return DriftwakeFXPrivate::LegacyPath(TEXT("NS_EngineExhaust"));
+	case EDriftwakeFX::Muzzle: return DriftwakeFXPrivate::ArtPath(TEXT("NS_Muzzle"));
+	case EDriftwakeFX::Dust: return DriftwakeFXPrivate::ArtPath(TEXT("NS_Dust"));
+	case EDriftwakeFX::Sparks: return DriftwakeFXPrivate::ArtPath(TEXT("NS_Sparks"));
+	case EDriftwakeFX::Smoke: return DriftwakeFXPrivate::ArtPath(TEXT("NS_Smoke"));
+	case EDriftwakeFX::EngineExhaust: return DriftwakeFXPrivate::ArtPath(TEXT("NS_EngineExhaust"));
 	default: return FString();
 	}
 }
@@ -113,17 +113,20 @@ void UDriftwakeFXLibrary::SpawnFX(UObject* WorldContext, EDriftwakeFX FX, const 
 	UNiagaraSystem* System = DriftwakeFXPrivate::LoadSystem(SystemPathFor(FX));
 	if (!System)
 	{
-		FName ArtName = NAME_None;
+		const TCHAR* LegacyName = nullptr;
 		switch (FX)
 		{
-		case EDriftwakeFX::Muzzle: ArtName = TEXT("NS_Muzzle"); break;
-		case EDriftwakeFX::Dust: ArtName = TEXT("NS_Dust"); break;
-		case EDriftwakeFX::Sparks: ArtName = TEXT("NS_Sparks"); break;
-		case EDriftwakeFX::Smoke: ArtName = TEXT("NS_Smoke"); break;
-		case EDriftwakeFX::EngineExhaust: ArtName = TEXT("NS_EngineExhaust"); break;
+		case EDriftwakeFX::Muzzle: LegacyName = TEXT("NS_Muzzle"); break;
+		case EDriftwakeFX::Dust: LegacyName = TEXT("NS_Dust"); break;
+		case EDriftwakeFX::Sparks: LegacyName = TEXT("NS_Sparks"); break;
+		case EDriftwakeFX::Smoke: LegacyName = TEXT("NS_Smoke"); break;
+		case EDriftwakeFX::EngineExhaust: LegacyName = TEXT("NS_EngineExhaust"); break;
 		default: break;
 		}
-		System = DriftwakeFXPrivate::LoadSystem(NamedSystemPathFor(ArtName));
+		if (LegacyName)
+		{
+			System = DriftwakeFXPrivate::LoadSystem(DriftwakeFXPrivate::LegacyPath(LegacyName));
+		}
 	}
 
 	DriftwakeFXPrivate::SpawnLoaded(WorldContext, System, Location, Rotation);

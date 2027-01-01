@@ -1,6 +1,7 @@
 // Copyright Driftwake. All Rights Reserved.
 
 #include "Raids/SearchlightPatrol.h"
+#include "World/SearchlightRoute.h"
 #include "Framework/DriftwakeGameState.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -39,6 +40,18 @@ void ASearchlightPatrol::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ASearchlightPatrol, PatrolAngle);
+	DOREPLIFETIME(ASearchlightPatrol, Route);
+	DOREPLIFETIME(ASearchlightPatrol, RouteAlpha);
+}
+
+void ASearchlightPatrol::BindRoute(ASearchlightRoute* InRoute)
+{
+	Route = InRoute;
+	RouteAlpha = 0.f;
+	if (Route)
+	{
+		SetActorLocation(Route->GetLocationAlongRoute(0.f));
+	}
 }
 
 void ASearchlightPatrol::Tick(float DeltaSeconds)
@@ -53,11 +66,29 @@ void ASearchlightPatrol::Tick(float DeltaSeconds)
 	if (HasAuthority())
 	{
 		PatrolAngle += PatrolSpeed * DeltaSeconds;
+		if (Route)
+		{
+			RouteAlpha = FMath::Fmod(RouteAlpha + PatrolSpeed * DeltaSeconds * 0.12f, 1.f);
+		}
 	}
 
-	const FVector Offset(FMath::Cos(PatrolAngle) * PatrolRadius, FMath::Sin(PatrolAngle) * PatrolRadius, 0.f);
-	SetActorLocation(Origin + Offset);
-	SpotLight->SetWorldRotation(FRotator(-75.f, FMath::RadiansToDegrees(PatrolAngle) + 90.f, 0.f));
+	if (Route)
+	{
+		const FVector Here = Route->GetLocationAlongRoute(RouteAlpha);
+		const FVector Next = Route->GetLocationAlongRoute(FMath::Fmod(RouteAlpha + 0.01f, 1.f));
+		SetActorLocation(Here);
+		const FVector Dir = (Next - Here).GetSafeNormal();
+		if (!Dir.IsNearlyZero())
+		{
+			SpotLight->SetWorldRotation(FRotator(-75.f, Dir.Rotation().Yaw, 0.f));
+		}
+	}
+	else
+	{
+		const FVector Offset(FMath::Cos(PatrolAngle) * PatrolRadius, FMath::Sin(PatrolAngle) * PatrolRadius, 0.f);
+		SetActorLocation(Origin + Offset);
+		SpotLight->SetWorldRotation(FRotator(-75.f, FMath::RadiansToDegrees(PatrolAngle) + 90.f, 0.f));
+	}
 
 	if (CatchBannerCooldown > 0.f)
 	{

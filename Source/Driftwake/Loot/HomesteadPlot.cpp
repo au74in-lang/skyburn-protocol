@@ -10,6 +10,7 @@
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/Pawn.h"
+#include "World/WorldSiteMarker.h"
 
 AHomesteadPlot::AHomesteadPlot()
 {
@@ -39,6 +40,12 @@ void AHomesteadPlot::BeginPlay()
 		{
 			ClaimCost = Row->Price;
 		}
+	}
+
+	const FName PadId(*FString::Printf(TEXT("PlotPad_%s"), *PlotId.ToString()));
+	if (AWorldSiteMarker* Pad = AWorldSiteMarker::FindById(this, PadId))
+	{
+		SetActorLocation(Pad->GetActorLocation() + FVector(0.f, 0.f, 20.f));
 	}
 }
 

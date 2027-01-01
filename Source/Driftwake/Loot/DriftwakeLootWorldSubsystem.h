@@ -30,6 +30,7 @@ protected:
 	void BindShipCargo();
 	void CollectRaiderDrops();
 	void TagDeathBags();
+	void EnsureOrbitalStations();
 
 	bool bSpawnedServices = false;
 	float ScanTimer = 0.f;

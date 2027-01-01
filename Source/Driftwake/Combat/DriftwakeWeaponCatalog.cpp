@@ -1,6 +1,7 @@
 // Copyright Driftwake. All Rights Reserved.
 
 #include "Combat/DriftwakeWeaponCatalog.h"
+#include "Loot/DriftwakeEconomyCatalog.h"
 #include "Engine/DataTable.h"
 
 namespace
@@ -74,30 +75,41 @@ FDriftwakeWeaponStats FDriftwakeWeaponCatalog::GetStats(FName ItemId, int32 Guns
 	return Stats;
 }
 
-FDriftwakeCasinoPayoutRow FDriftwakeWeaponCatalog::GetCasinoPayouts(EDriftwakeCasinoGame Game)
+FDriftwakeCasinoPayoutRow FDriftwakeWeaponCatalog::GetCasinoPayouts(EDriftwakeCasinoGame Game, const UObject* WorldContext)
 {
-	FDriftwakeCasinoPayoutRow Row;
-	switch (Game)
+	if (UDriftwakeEconomyCatalog* Catalog = UDriftwakeEconomyCatalog::Get(WorldContext))
 	{
-	case EDriftwakeCasinoGame::Slots: Row.GameId = TEXT("slots"); break;
-	case EDriftwakeCasinoGame::Blackjack: Row.GameId = TEXT("blackjack"); break;
-	case EDriftwakeCasinoGame::Dice: Row.GameId = TEXT("dice"); break;
-	case EDriftwakeCasinoGame::Roulette:
-	default: Row.GameId = TEXT("roulette"); break;
-	}
-
-	if (UDataTable* Table = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_CasinoPayouts.DT_CasinoPayouts")))
-	{
-		TArray<FDriftwakeCasinoPayoutRow*> Rows;
-		Table->GetAllRows<FDriftwakeCasinoPayoutRow>(TEXT("DriftwakeCasino"), Rows);
-		for (FDriftwakeCasinoPayoutRow* Found : Rows)
+		if (const FDriftwakeCasinoPayoutRow* Found = Catalog->FindCasino(Game))
 		{
-			if (Found && Found->GameId == Row.GameId)
-			{
-				return *Found;
-			}
+			return *Found;
 		}
 	}
 
+	FDriftwakeCasinoPayoutRow Row;
+	Row.Game = Game;
+	Row.BetLow = 10;
+	Row.BetHigh = 25;
+	switch (Game)
+	{
+	case EDriftwakeCasinoGame::Slots:
+		Row.PrimaryPayout = 8.f;
+		Row.SecondaryPayout = 16.f;
+		Row.TertiaryPayout = 1.5f;
+		break;
+	case EDriftwakeCasinoGame::Blackjack:
+		Row.PrimaryPayout = 2.f;
+		Row.SecondaryPayout = 2.5f;
+		Row.TertiaryPayout = 1.f;
+		break;
+	case EDriftwakeCasinoGame::Dice:
+		Row.PrimaryPayout = 2.f;
+		Row.SecondaryPayout = 4.f;
+		break;
+	case EDriftwakeCasinoGame::Roulette:
+	default:
+		Row.PrimaryPayout = 2.f;
+		Row.SecondaryPayout = 14.f;
+		break;
+	}
 	return Row;
 }
