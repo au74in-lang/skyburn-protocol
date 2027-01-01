@@ -397,27 +397,27 @@ def spawn_marker(label, location, scale):
 def build_haven_districts():
     spawn_marker("Haven_LandingPad_A", unreal.Vector(1600.0, -2800.0, 20.0), unreal.Vector(8.0, 8.0, 0.25))
     spawn_marker("Haven_LandingPad_B", unreal.Vector(1600.0, -1600.0, 20.0), unreal.Vector(8.0, 8.0, 0.25))
-    spawn_marker("Haven_Hangar", unreal.Vector(2200.0, -2200.0, 180.0), unreal.Vector(12.0, 10.0, 4.0))
-    spawn_mesh(unreal.Vector(2200.0, -2800.0, 180.0), unreal.Vector(2.0, 8.0, 4.0), "Haven_HangarWall_L")
-    spawn_mesh(unreal.Vector(2200.0, -1600.0, 180.0), unreal.Vector(2.0, 8.0, 4.0), "Haven_HangarWall_R")
-    spawn_marker("Haven_Casino", unreal.Vector(3400.0, -2200.0, 40.0), unreal.Vector(12.0, 10.0, 0.2))
-    spawn_mesh(unreal.Vector(3400.0, -2200.0, 420.0), unreal.Vector(12.0, 10.0, 0.3), "Haven_CasinoRoof")
-    spawn_mesh(unreal.Vector(3400.0, -2800.0, 180.0), unreal.Vector(8.0, 0.4, 4.0), "Haven_CasinoWall_L")
-    spawn_mesh(unreal.Vector(3400.0, -1600.0, 180.0), unreal.Vector(8.0, 0.4, 4.0), "Haven_CasinoWall_R")
-    spawn_mesh(unreal.Vector(4000.0, -2200.0, 180.0), unreal.Vector(0.4, 10.0, 4.0), "Haven_CasinoWall_Back")
-    spawn_mesh(unreal.Vector(3000.0, -2600.0, 180.0), unreal.Vector(0.4, 4.0, 4.0), "Haven_CasinoWall_FrontL")
-    spawn_mesh(unreal.Vector(3000.0, -1800.0, 180.0), unreal.Vector(0.4, 4.0, 4.0), "Haven_CasinoWall_FrontR")
-    spawn_marker("Haven_CosmeticsShop", unreal.Vector(2000.0, -1200.0, 90.0), unreal.Vector(6.0, 5.0, 3.0))
-    spawn_marker("Haven_Quest_MiraQuill", unreal.Vector(1800.0, -3000.0, 90.0), unreal.Vector(1.2, 1.2, 1.8))
-    spawn_marker("Haven_Quest_OrrinBell", unreal.Vector(2800.0, -3000.0, 90.0), unreal.Vector(1.2, 1.2, 1.8))
+    spawn_marker("Haven_Hangar", unreal.Vector(2400.0, -2200.0, 180.0), unreal.Vector(12.0, 10.0, 4.0))
+    spawn_mesh(unreal.Vector(2400.0, -2900.0, 220.0), unreal.Vector(16.0, 0.4, 4.4), "Haven_HangarWall_L")
+    spawn_mesh(unreal.Vector(2400.0, -1500.0, 220.0), unreal.Vector(16.0, 0.4, 4.4), "Haven_HangarWall_R")
+    spawn_marker("Haven_Casino", unreal.Vector(2800.0, -600.0, 40.0), unreal.Vector(12.0, 10.0, 0.2))
+    spawn_mesh(unreal.Vector(2800.0, -600.0, 460.0), unreal.Vector(12.0, 10.0, 0.25), "Haven_CasinoRoof")
+    spawn_mesh(unreal.Vector(2800.0, -100.0, 220.0), unreal.Vector(12.0, 0.4, 4.4), "Haven_CasinoWall_L")
+    spawn_mesh(unreal.Vector(2800.0, -1100.0, 220.0), unreal.Vector(12.0, 0.4, 4.4), "Haven_CasinoWall_R")
+    spawn_mesh(unreal.Vector(3400.0, -600.0, 220.0), unreal.Vector(0.4, 10.0, 4.4), "Haven_CasinoWall_Back")
+    spawn_mesh(unreal.Vector(2200.0, -200.0, 220.0), unreal.Vector(0.4, 3.0, 4.4), "Haven_CasinoWall_FrontL")
+    spawn_mesh(unreal.Vector(2200.0, -1000.0, 220.0), unreal.Vector(0.4, 3.0, 4.4), "Haven_CasinoWall_FrontR")
+    spawn_marker("Haven_CosmeticsShop", unreal.Vector(2200.0, -3600.0, 90.0), unreal.Vector(6.0, 5.0, 3.0))
+    spawn_marker("Haven_Quest_MiraQuill", unreal.Vector(1600.0, -1400.0, 90.0), unreal.Vector(1.2, 1.2, 1.8))
+    spawn_marker("Haven_Quest_OrrinBell", unreal.Vector(1600.0, -3000.0, 90.0), unreal.Vector(1.2, 1.2, 1.8))
 
     casino_cls = load_class("/Script/SkyburnProtocol.HavenCasinoActor")
     if casino_cls:
         tables = (
-            ("Roulette", unreal.Vector(3300.0, -2500.0, 50.0), 0),
-            ("Slots", unreal.Vector(3300.0, -2300.0, 50.0), 1),
-            ("Blackjack", unreal.Vector(3500.0, -2100.0, 50.0), 2),
-            ("Dice", unreal.Vector(3500.0, -1900.0, 50.0), 3),
+            ("Roulette", unreal.Vector(2700.0, -400.0, 50.0), 0),
+            ("Slots", unreal.Vector(2700.0, -600.0, 50.0), 1),
+            ("Blackjack", unreal.Vector(2900.0, -500.0, 50.0), 2),
+            ("Dice", unreal.Vector(2900.0, -750.0, 50.0), 3),
         )
         for name, loc, game in tables:
             table = find_by_label("Casino_" + name)

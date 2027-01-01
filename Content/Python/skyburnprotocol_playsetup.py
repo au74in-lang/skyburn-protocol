@@ -222,6 +222,18 @@ def ensure_post_process(planet):
 def apply_surface(comp, texture_name, tint):
     if not comp:
         return
+    instance_name = "MI_StationDeck" if "Floor" in texture_name or "Deck" in texture_name else "MI_StationWall"
+    if "Ceiling" in texture_name:
+        instance_name = "MI_StationCeiling"
+    instance_path = "/Game/Materials/" + instance_name
+    if unreal.EditorAssetLibrary.does_asset_exist(instance_path):
+        inst = unreal.EditorAssetLibrary.load_asset(instance_path)
+        try:
+            comp.set_material(0, inst)
+            log("MAT assigned " + instance_name)
+            return
+        except Exception:
+            pass
     parent_path = "/Game/Materials/M_SkyburnProtocolPBR"
     parent = unreal.EditorAssetLibrary.load_asset(parent_path) if unreal.EditorAssetLibrary.does_asset_exist(parent_path) else None
     if not parent:
@@ -296,29 +308,28 @@ def ensure_ground(planet):
     spawn_mesh(unreal.Vector(start.x + 2000.0, start.y, -20.0), unreal.Vector(120.0, 120.0, 0.4), planet + "_PlayGround", texture_name="T_StationFloor_BC")
     remove_hub_terrain(start)
     if planet == "Haven":
-        # Spawn faces +X (yaw 0). Hub sits 18-36 m ahead, clear of the PlayerStart capsule.
-        spawn_mesh(unreal.Vector(2200.0, -2200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
-        spawn_mesh(unreal.Vector(2200.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
-        spawn_mesh(unreal.Vector(2200.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
-        # Open bay facing spawn. Side walls only, no slab across the view axis.
-        spawn_mesh(unreal.Vector(2600.0, -2200.0, 220.0), unreal.Vector(0.4, 10.0, 4.4), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(2200.0, -2200.0, 460.0), unreal.Vector(12.0, 10.0, 0.3), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
-        spawn_mesh(unreal.Vector(1800.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_L", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
-        spawn_mesh(unreal.Vector(1800.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_R", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
-        spawn_mesh(unreal.Vector(2500.0, -2200.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", 180.0)
-        spawn_mesh(unreal.Vector(3400.0, -2200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
-        spawn_mesh(unreal.Vector(3400.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
-        spawn_mesh(unreal.Vector(3400.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
-        spawn_mesh(unreal.Vector(4000.0, -2200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_Back", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
-        spawn_mesh(unreal.Vector(3000.0, -2600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_FrontL", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
-        spawn_mesh(unreal.Vector(3000.0, -1800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_FrontR", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
-        spawn_mesh(unreal.Vector(3400.0, -2200.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
-        spawn_mesh(unreal.Vector(3300.0, -2500.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Roulette", "/Game/Models/Props/SM_CasinoRoulette.SM_CasinoRoulette", "T_CasinoRoulette_BC")
-        spawn_mesh(unreal.Vector(3300.0, -2300.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Slots", "/Game/Models/Props/SM_CasinoSlots.SM_CasinoSlots", "T_CasinoSlots_BC")
-        spawn_mesh(unreal.Vector(3500.0, -2100.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Blackjack", "/Game/Models/Props/SM_CasinoBlackjack.SM_CasinoBlackjack", "T_CasinoBlackjack_BC")
-        spawn_mesh(unreal.Vector(3500.0, -1900.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Dice", "/Game/Models/Props/SM_CasinoDice.SM_CasinoDice", "T_CasinoDice_BC")
-        spawn_mesh(unreal.Vector(2000.0, -1200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
-        spawn_mesh(unreal.Vector(2000.0, -1200.0, 80.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopCase", "/Game/Models/Props/SM_DisplayCase.SM_DisplayCase", "T_DisplayCase_BC", 180.0)
+        # Open hangar facing spawn. Back wall sits behind the ship, off the near view.
+        spawn_mesh(unreal.Vector(2400.0, -2200.0, 8.0), unreal.Vector(16.0, 12.0, 0.2), "Haven_HangarFloor", texture_name="T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(2400.0, -2900.0, 220.0), unreal.Vector(16.0, 0.4, 4.4), "Haven_HangarWall_L", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -1500.0, 220.0), unreal.Vector(16.0, 0.4, 4.4), "Haven_HangarWall_R", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(4800.0, -2200.0, 220.0), unreal.Vector(0.4, 12.0, 4.4), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -2200.0, 460.0), unreal.Vector(16.0, 12.0, 0.25), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
+        spawn_mesh(unreal.Vector(1700.0, -2900.0, 220.0), unreal.Vector(0.5, 0.5, 4.4), "Haven_HangarPillar_L", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(1700.0, -1500.0, 220.0), unreal.Vector(0.5, 0.5, 4.4), "Haven_HangarPillar_R", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(1800.0, -2200.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", 180.0)
+        spawn_mesh(unreal.Vector(2800.0, -600.0, 8.0), unreal.Vector(12.0, 10.0, 0.2), "Haven_CasinoFloor", texture_name="T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(2800.0, -100.0, 220.0), unreal.Vector(12.0, 0.4, 4.4), "Haven_CasinoWall_L", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2800.0, -1100.0, 220.0), unreal.Vector(12.0, 0.4, 4.4), "Haven_CasinoWall_R", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(3400.0, -600.0, 220.0), unreal.Vector(0.4, 10.0, 4.4), "Haven_CasinoWall_Back", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2200.0, -200.0, 220.0), unreal.Vector(0.4, 3.0, 4.4), "Haven_CasinoWall_FrontL", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2200.0, -1000.0, 220.0), unreal.Vector(0.4, 3.0, 4.4), "Haven_CasinoWall_FrontR", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2800.0, -600.0, 460.0), unreal.Vector(12.0, 10.0, 0.25), "Haven_CasinoRoof", texture_name="T_StationCeiling_BC")
+        spawn_mesh(unreal.Vector(2700.0, -400.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Roulette", "/Game/Models/Props/SM_CasinoRoulette.SM_CasinoRoulette", "T_CasinoRoulette_BC")
+        spawn_mesh(unreal.Vector(2700.0, -600.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Slots", "/Game/Models/Props/SM_CasinoSlots.SM_CasinoSlots", "T_CasinoSlots_BC")
+        spawn_mesh(unreal.Vector(2900.0, -500.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Blackjack", "/Game/Models/Props/SM_CasinoBlackjack.SM_CasinoBlackjack", "T_CasinoBlackjack_BC")
+        spawn_mesh(unreal.Vector(2900.0, -750.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Dice", "/Game/Models/Props/SM_CasinoDice.SM_CasinoDice", "T_CasinoDice_BC")
+        spawn_mesh(unreal.Vector(2200.0, -3600.0, 8.0), unreal.Vector(8.0, 6.0, 0.2), "Haven_ShopFloor", texture_name="T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(2200.0, -3600.0, 80.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopCase", "/Game/Models/Props/SM_DisplayCase.SM_DisplayCase", "T_DisplayCase_BC", 0.0)
         clear_spawn_overlaps(start)
 
 

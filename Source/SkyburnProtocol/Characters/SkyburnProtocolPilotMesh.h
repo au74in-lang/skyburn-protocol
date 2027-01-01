@@ -72,10 +72,15 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 		{
 			continue;
 		}
-		const TCHAR* Path = Maps[FMath::Clamp(Index, 0, 3)];
+		const bool bSkinSlot = Count > 1 && Index == 0;
+		const TCHAR* Path = bSkinSlot ? Maps[0] : Maps[1];
 		if (UTexture* Texture = Cast<UTexture>(SkyburnProtocolQuietLoad(UTexture::StaticClass(), Path)))
 		{
 			MID->SetTextureParameterValue(TEXT("BaseColor"), Texture);
+		}
+		if (!bSkinSlot)
+		{
+			MID->SetVectorParameterValue(TEXT("BaseColorTint"), FLinearColor(0.22f, 0.26f, 0.30f));
 		}
 		MID->SetScalarParameterValue(TEXT("Roughness"), Index == 0 ? 0.55f : 0.72f);
 		MID->SetScalarParameterValue(TEXT("Metallic"), 0.02f);
@@ -134,6 +139,11 @@ inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale)
 		if (UAnimSequence* Idle = SkyburnProtocolFindPilotAnim(TEXT("Idle")))
 		{
 			Character->GetMesh()->PlayAnimation(Idle, true);
+			UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), *Idle->GetName());
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("ANIM playing=none"));
 		}
 		return;
 	}

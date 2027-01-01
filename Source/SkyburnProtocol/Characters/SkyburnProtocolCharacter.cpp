@@ -131,6 +131,7 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 			if (MeshComp->AnimationData.AnimToPlay != Clip)
 			{
 				MeshComp->PlayAnimation(Clip, true);
+				UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), *Clip->GetName());
 			}
 		}
 	}

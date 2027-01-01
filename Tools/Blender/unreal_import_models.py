@@ -83,7 +83,14 @@ def _promote_locomotion_anims(dest):
             if unreal.EditorAssetLibrary.does_asset_exist(target):
                 continue
             unreal.EditorAssetLibrary.duplicate_asset(asset_path, target)
-            log("Promoted " + dest_name)
+            unreal.EditorAssetLibrary.save_asset(target)
+            saved = unreal.EditorAssetLibrary.load_asset(target)
+            skeleton_ok = False
+            try:
+                skeleton_ok = saved and saved.get_editor_property("skeleton") is not None
+            except Exception:
+                skeleton_ok = saved is not None
+            log("ANIM saved %s skeleton=%s" % (dest_name, "ok" if skeleton_ok else "missing"))
 
 
 def import_textures():

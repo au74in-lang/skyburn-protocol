@@ -35,7 +35,7 @@ protected:
 	void RunSpawnCheck();
 	void KeepSingleEnvironmentActors();
 	void PrepareHavenView();
-	bool TraceWalkableFloor(const FVector& From, FHitResult& OutHit) const;
+	bool TraceWalkableFloor(const FVector& From, float MaxZ, FHitResult& OutHit) const;
 	void SpawnStarterShipFor(APlayerController* Player);
 	void SpawnHavenServices();
 	void AttachRaiderBrains();

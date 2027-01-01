@@ -29,6 +29,8 @@
 #include "Engine/PostProcessVolume.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/UObjectGlobals.h"
 #include "Engine/StaticMeshActor.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -122,9 +124,9 @@ void ASkyburnProtocolGameMode::SpawnHavenServices()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	const FVector MiraLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_MiraQuill"), FVector(1800.f, -3000.f, 90.f), 6.f);
-	const FVector OrrinLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_OrrinBell"), FVector(2800.f, -3000.f, 90.f), 6.f);
-	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(2000.f, -1200.f, 90.f), -84.f);
+	const FVector MiraLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_MiraQuill"), FVector(1600.f, -1400.f, 90.f), 6.f);
+	const FVector OrrinLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_OrrinBell"), FVector(1600.f, -3000.f, 90.f), 6.f);
+	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(2200.f, -3600.f, 90.f), -84.f);
 
 	if (ASkyburnProtocolQuestNPC* Mira = GetWorld()->SpawnActor<ASkyburnProtocolQuestNPC>(ASkyburnProtocolQuestNPC::StaticClass(), MiraLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{
@@ -217,7 +219,7 @@ APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(ACon
 		const FVector Probe = ClearTransform.GetLocation();
 		FHitResult FloorHit;
 		FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(SkyburnProtocolSpawnFloor), false);
-		if (TraceWalkableFloor(Probe + FVector(0.f, 0.f, 400.f), FloorHit))
+		if (TraceWalkableFloor(Probe + FVector(0.f, 0.f, 400.f), Probe.Z + 400.f, FloorHit))
 		{
 			ClearTransform.SetLocation(FVector(Probe.X, Probe.Y, FloorHit.ImpactPoint.Z + 89.f + 5.f));
 		}
@@ -307,7 +309,8 @@ void ASkyburnProtocolGameMode::RunSpawnCheck()
 	const float CapsuleBottom = Loc.Z - HalfHeight;
 	FHitResult FloorHit;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolSpawnCheck), false, Pawn);
-	const bool bHit = TraceWalkableFloor(Loc + FVector(0.f, 0.f, 40.f), FloorHit);
+	const bool bHit = TraceWalkableFloor(FVector(Loc.X, Loc.Y, CapsuleBottom + 5.f), CapsuleBottom + 1.f, FloorHit);
+	const FString HitActor = (bHit && FloorHit.GetActor()) ? FloorHit.GetActor()->GetName() : TEXT("none");
 	const float Gap = bHit ? (CapsuleBottom - FloorHit.ImpactPoint.Z) : -1.f;
 
 	bool bCameraBlocked = false;
@@ -326,16 +329,16 @@ void ASkyburnProtocolGameMode::RunSpawnCheck()
 
 	if (bHit && Gap >= -2.f && Gap <= 10.f && !bCameraBlocked)
 	{
-		UE_LOG(LogSkyburnProtocol, Log, TEXT("SPAWNCHECK ok gap=%.1f camera=%s"), Gap, *CameraDetail);
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("SPAWNCHECK ok gap=%.1f camera=%s hitActor=%s"), Gap, *CameraDetail, *HitActor);
 	}
 	else
 	{
-		UE_LOG(LogSkyburnProtocol, Error, TEXT("SPAWNCHECK fail hit=%d gap=%.1f bottom=%.1f floor=%.1f camera=%s pawn=%s"),
-			bHit ? 1 : 0, Gap, CapsuleBottom, bHit ? FloorHit.ImpactPoint.Z : 0.f, *CameraDetail, *Loc.ToCompactString());
+		UE_LOG(LogSkyburnProtocol, Error, TEXT("SPAWNCHECK fail hit=%d gap=%.1f bottom=%.1f floor=%.1f camera=%s pawn=%s hitActor=%s"),
+			bHit ? 1 : 0, Gap, CapsuleBottom, bHit ? FloorHit.ImpactPoint.Z : 0.f, *CameraDetail, *Loc.ToCompactString(), *HitActor);
 	}
 }
 
-bool ASkyburnProtocolGameMode::TraceWalkableFloor(const FVector& From, FHitResult& OutHit) const
+bool ASkyburnProtocolGameMode::TraceWalkableFloor(const FVector& From, float MaxZ, FHitResult& OutHit) const
 {
 	UWorld* World = GetWorld();
 	if (!World)
@@ -344,6 +347,13 @@ bool ASkyburnProtocolGameMode::TraceWalkableFloor(const FVector& From, FHitResul
 	}
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolWalkableFloor), false);
+	for (TActorIterator<ACharacter> It(World); It; ++It)
+	{
+		if (*It)
+		{
+			Params.AddIgnoredActor(*It);
+		}
+	}
 	const FVector End = From - FVector(0.f, 0.f, 5000.f);
 	TArray<FHitResult> Hits;
 	World->LineTraceMultiByChannel(Hits, From, End, ECC_Visibility, Params);
@@ -360,6 +370,10 @@ bool ASkyburnProtocolGameMode::TraceWalkableFloor(const FVector& From, FHitResul
 			continue;
 		}
 		if (Hit.ImpactNormal.Z < 0.45f)
+		{
+			continue;
+		}
+		if (Hit.ImpactPoint.Z > MaxZ)
 		{
 			continue;
 		}
@@ -404,13 +418,26 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 		}
 
 		const bool bOnViewAxis = FMath::Abs(Center.Y - Spawn.Y) < 700.f && Center.X > Spawn.X + 400.f && Center.X < Spawn.X + 4000.f;
-		const bool bHuge = Extent.X > 1800.f || Extent.Y > 1800.f || Extent.Z > 900.f;
-		const bool bPlaza = Actor->GetActorNameOrLabel().Contains(TEXT("PlayGround")) || Actor->GetActorNameOrLabel().Contains(TEXT("TerrainOuter"));
-		if (bOnViewAxis && bHuge && !bPlaza && Extent.Z > 250.f)
+		const bool bWide = Extent.Y > 300.f && Extent.Z > 150.f;
+		const bool bPlaza = Actor->GetActorNameOrLabel().Contains(TEXT("PlayGround")) || Actor->GetActorNameOrLabel().Contains(TEXT("TerrainOuter")) || Actor->GetActorNameOrLabel().Contains(TEXT("HangarFloor"));
+		if (bOnViewAxis && bWide && !bPlaza)
 		{
-			UE_LOG(LogSkyburnProtocol, Warning, TEXT("HAVENVIEW hiding oversized blocker %s"), *Actor->GetName());
+			UE_LOG(LogSkyburnProtocol, Warning, TEXT("HAVENVIEW hiding view blocker %s width=%.0f"), *Actor->GetName(), Extent.Y * 2.f);
 			Actor->SetActorHiddenInGame(true);
 			Actor->SetActorEnableCollision(false);
+		}
+
+		if (Actor->GetActorNameOrLabel().Contains(TEXT("PlayGround")))
+		{
+			if (UMaterialInterface* Deck = Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, TEXT("/Game/Materials/MI_StationDeck.MI_StationDeck"), nullptr, LOAD_NoWarn | LOAD_Quiet)))
+			{
+				Mesh->SetMaterial(0, Deck);
+				UE_LOG(LogSkyburnProtocol, Log, TEXT("MAT plaza=%s"), *Deck->GetName());
+			}
+			else
+			{
+				UE_LOG(LogSkyburnProtocol, Warning, TEXT("MAT plaza=missing MI_StationDeck"));
+			}
 		}
 	}
 }
@@ -453,7 +480,7 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 	APawn* Pawn = Player->GetPawn();
 	const FVector Base = Pawn ? Pawn->GetActorLocation() : FVector(0.f, 0.f, 120.f);
 	const FVector ShipLoc = (Planet == ESkyburnProtocolPlanet::Haven)
-		? FVector(2500.f, -2200.f, 80.f)
+		? FVector(1800.f, -2200.f, 80.f)
 		: Base + FVector(400.f, 0.f, 80.f);
 
 	FActorSpawnParameters Params;
