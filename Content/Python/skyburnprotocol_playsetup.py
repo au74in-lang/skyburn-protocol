@@ -4,7 +4,7 @@
 import unreal
 
 STARTS = {
-    "Haven": unreal.Vector(0.0, -2200.0, 220.0),
+    "Haven": unreal.Vector(0.0, -2200.0, 140.0),
     "Homestead": unreal.Vector(0.0, -6200.0, 240.0),
     "Ashwake": unreal.Vector(0.0, 4200.0, 260.0),
 }
@@ -279,30 +279,46 @@ def remove_empty_landscapes():
 
 def ensure_ground(planet):
     start = STARTS[planet]
-    spawn_mesh(unreal.Vector(start.x, start.y, -50.0), unreal.Vector(90.0, 90.0, 1.0), planet + "_PlayGround", texture_name="T_StationFloor_BC")
+    spawn_mesh(unreal.Vector(start.x, start.y, -50.0), unreal.Vector(40.0, 40.0, 0.4), planet + "_PlayGround", texture_name="T_StationFloor_BC")
     if planet == "Haven":
-        # Hub sits within about 30 m of PlayerStart at (0, -2200), facing the start.
-        spawn_mesh(unreal.Vector(0.0, -3000.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
-        spawn_mesh(unreal.Vector(-700.0, -3000.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
-        spawn_mesh(unreal.Vector(700.0, -3000.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
-        spawn_mesh(unreal.Vector(0.0, -3400.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_Back", "/Game/Models/Props/SM_StationWallDoor.SM_StationWallDoor", "T_StationWallDoor_BC")
-        spawn_mesh(unreal.Vector(0.0, -3000.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
-        spawn_mesh(unreal.Vector(-700.0, -2600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_L", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
-        spawn_mesh(unreal.Vector(700.0, -2600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_R", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
-        spawn_mesh(unreal.Vector(900.0, -2800.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", -90.0)
-        spawn_mesh(unreal.Vector(0.0, -700.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
-        spawn_mesh(unreal.Vector(-800.0, -700.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
-        spawn_mesh(unreal.Vector(800.0, -700.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
-        spawn_mesh(unreal.Vector(0.0, -200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_Back", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
-        spawn_mesh(unreal.Vector(-450.0, -1200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_FrontL", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
-        spawn_mesh(unreal.Vector(450.0, -1200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_FrontR", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
-        spawn_mesh(unreal.Vector(0.0, -700.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
-        spawn_mesh(unreal.Vector(-360.0, -700.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Roulette", "/Game/Models/Props/SM_CasinoRoulette.SM_CasinoRoulette", "T_CasinoRoulette_BC")
-        spawn_mesh(unreal.Vector(-120.0, -700.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Slots", "/Game/Models/Props/SM_CasinoSlots.SM_CasinoSlots", "T_CasinoSlots_BC")
-        spawn_mesh(unreal.Vector(120.0, -700.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Blackjack", "/Game/Models/Props/SM_CasinoBlackjack.SM_CasinoBlackjack", "T_CasinoBlackjack_BC")
-        spawn_mesh(unreal.Vector(360.0, -700.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Dice", "/Game/Models/Props/SM_CasinoDice.SM_CasinoDice", "T_CasinoDice_BC")
-        spawn_mesh(unreal.Vector(1400.0, -1800.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
-        spawn_mesh(unreal.Vector(1400.0, -1500.0, 120.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopCase", "/Game/Models/Props/SM_DisplayCase.SM_DisplayCase", "T_DisplayCase_BC", 180.0)
+        # Spawn faces +X (yaw 0). Hub sits 18-36 m ahead, clear of the PlayerStart capsule.
+        spawn_mesh(unreal.Vector(2200.0, -2200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(2200.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2200.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2800.0, -2200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_Back", "/Game/Models/Props/SM_StationWallDoor.SM_StationWallDoor", "T_StationWallDoor_BC", 90.0)
+        spawn_mesh(unreal.Vector(2200.0, -2200.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
+        spawn_mesh(unreal.Vector(1800.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_L", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
+        spawn_mesh(unreal.Vector(1800.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_R", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
+        spawn_mesh(unreal.Vector(2500.0, -1600.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", 180.0)
+        spawn_mesh(unreal.Vector(3400.0, -2200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(3400.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
+        spawn_mesh(unreal.Vector(3400.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
+        spawn_mesh(unreal.Vector(4000.0, -2200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_Back", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
+        spawn_mesh(unreal.Vector(3000.0, -2600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_FrontL", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
+        spawn_mesh(unreal.Vector(3000.0, -1800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_FrontR", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
+        spawn_mesh(unreal.Vector(3400.0, -2200.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
+        spawn_mesh(unreal.Vector(3300.0, -2500.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Roulette", "/Game/Models/Props/SM_CasinoRoulette.SM_CasinoRoulette", "T_CasinoRoulette_BC")
+        spawn_mesh(unreal.Vector(3300.0, -2300.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Slots", "/Game/Models/Props/SM_CasinoSlots.SM_CasinoSlots", "T_CasinoSlots_BC")
+        spawn_mesh(unreal.Vector(3500.0, -2100.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Blackjack", "/Game/Models/Props/SM_CasinoBlackjack.SM_CasinoBlackjack", "T_CasinoBlackjack_BC")
+        spawn_mesh(unreal.Vector(3500.0, -1900.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Dice", "/Game/Models/Props/SM_CasinoDice.SM_CasinoDice", "T_CasinoDice_BC")
+        spawn_mesh(unreal.Vector(2000.0, -1200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(2000.0, -1200.0, 80.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopCase", "/Game/Models/Props/SM_DisplayCase.SM_DisplayCase", "T_DisplayCase_BC", 180.0)
+        clear_spawn_overlaps(start)
+
+
+def clear_spawn_overlaps(start):
+    for actor in list(all_actors()):
+        if not actor or isinstance(actor, unreal.PlayerStart):
+            continue
+        label = actor.get_actor_label()
+        if label.endswith("_PlayGround") or label.startswith("Sun_") or label.startswith("Sky"):
+            continue
+        loc = actor.get_actor_location()
+        dx = loc.x - start.x
+        dy = loc.y - start.y
+        if (dx * dx + dy * dy) < (800.0 * 800.0) and loc.z > -20.0:
+            log("Moving " + label + " off the PlayerStart")
+            actor.set_actor_location(unreal.Vector(start.x + 2200.0, start.y + dy, loc.z), False, False)
 
 
 def ensure_player_start(planet):
@@ -320,10 +336,12 @@ def ensure_player_start(planet):
     x = loc.x if abs(loc.x) + abs(loc.y) > 50.0 else start.x
     y = loc.y if abs(loc.x) + abs(loc.y) > 50.0 else start.y
     z = max(loc.z, start.z)
-    keep.set_actor_location(unreal.Vector(x, y, z), False, False)
+    # Always park Haven on the authored clear plaza. Other planets keep a sane height.
     if planet == "Haven":
-        # Face +Y so the casino sits in front of spawn and the hangar sits behind.
-        keep.set_actor_rotation(unreal.Rotator(0.0, 90.0, 0.0), False)
+        keep.set_actor_location(start, False, False)
+        keep.set_actor_rotation(unreal.Rotator(0.0, 0.0, 0.0), False)
+    else:
+        keep.set_actor_location(unreal.Vector(x, y, z), False, False)
     return keep
 
 

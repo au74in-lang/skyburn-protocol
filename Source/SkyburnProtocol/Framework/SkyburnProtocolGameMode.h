@@ -20,6 +20,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void PostLogin(APlayerController* NewPlayer) override;
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+	virtual APawn* SpawnDefaultPawnAtTransform_Implementation(AController* NewPlayer, const FTransform& SpawnTransform) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	virtual ESkyburnProtocolPlanet GetPlanet() const { return Planet; }
@@ -30,6 +31,7 @@ public:
 protected:
 	virtual void ConfigurePlanetRules();
 	void EnsureGreybox();
+	void LogHavenActors();
 	void SpawnStarterShipFor(APlayerController* Player);
 	void SpawnHavenServices();
 	void AttachRaiderBrains();

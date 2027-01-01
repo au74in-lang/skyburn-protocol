@@ -100,8 +100,8 @@ namespace SkyburnProtocolWorld
 			Spec.AtmosphereRadiusCm = 21000.f;
 			Spec.AtmosphereCeilingCm = 12400.f;
 			Spec.LeaveMarginCm = 5700.f;
-			Spec.PlayerStart = FVector(0.f, -2200.f, 220.f);
-			Spec.PlayerStartZCm = 220.f;
+			Spec.PlayerStart = FVector(0.f, -2200.f, 140.f);
+			Spec.PlayerStartZCm = 140.f;
 			Spec.GroundColor = FLinearColor(0.42f, 0.40f, 0.36f);
 			Spec.SunColor = FLinearColor(1.f, 0.93f, 0.82f);
 			Spec.SunRotation = FRotator(-42.f, 35.f, 0.f);

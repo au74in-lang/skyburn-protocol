@@ -376,19 +376,7 @@ void AGreyboxBootstrap::EnsureWalkableStart(ESkyburnProtocolPlanet Planet)
 	{
 		Start = World->SpawnActor<APlayerStart>(APlayerStart::StaticClass(), SafeStart, FRotator::ZeroRotator);
 	}
-	if (Start)
-	{
-		FVector Loc = Start->GetActorLocation();
-		if (Loc.Z < 180.f || Loc.SizeSquared2D() < 50.f)
-		{
-			Loc = SafeStart;
-		}
-		else
-		{
-			Loc.Z = FMath::Max(Loc.Z, SafeStart.Z);
-		}
-		Start->SetActorLocation(Loc);
-	}
+	// Leave an authored PlayerStart where the map placed it.
 
 	const FVector TraceStart = (Start ? Start->GetActorLocation() : SafeStart) + FVector(0.f, 0.f, 80.f);
 	const FVector TraceEnd = TraceStart - FVector(0.f, 0.f, 4000.f);

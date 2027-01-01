@@ -79,11 +79,11 @@ void UPlanetMapWidget::RebuildPois()
 
 	if (Planet == ESkyburnProtocolPlanet::Haven)
 	{
-		Add(Marker(TEXT("Haven_Hangar"), FVector(0.f, -3000.f, 0.f)), TEXT("Hangar"), FLinearColor(0.75f, 0.78f, 0.82f));
-		Add(Marker(TEXT("Haven_Casino"), FVector(0.f, -700.f, 0.f)), TEXT("Neon Wake"), FLinearColor(0.35f, 0.72f, 0.88f));
-		Add(Marker(TEXT("Haven_CosmeticsShop"), FVector(1400.f, -1800.f, 0.f)), TEXT("Cosmetics"), FLinearColor(0.86f, 0.62f, 0.42f));
-		Add(Marker(TEXT("Haven_Quest_MiraQuill"), FVector(-1400.f, -2000.f, 0.f)), TEXT("Mira Quill"), FLinearColor(0.92f, 0.82f, 0.45f));
-		Add(Marker(TEXT("Haven_Quest_OrrinBell"), FVector(1200.f, -2500.f, 0.f)), TEXT("Orrin Bell"), FLinearColor(0.62f, 0.72f, 0.86f));
+		Add(Marker(TEXT("Haven_Hangar"), FVector(2200.f, -2200.f, 0.f)), TEXT("Hangar"), FLinearColor(0.75f, 0.78f, 0.82f));
+		Add(Marker(TEXT("Haven_Casino"), FVector(3400.f, -2200.f, 0.f)), TEXT("Neon Wake"), FLinearColor(0.35f, 0.72f, 0.88f));
+		Add(Marker(TEXT("Haven_CosmeticsShop"), FVector(2000.f, -1200.f, 0.f)), TEXT("Cosmetics"), FLinearColor(0.86f, 0.62f, 0.42f));
+		Add(Marker(TEXT("Haven_Quest_MiraQuill"), FVector(1800.f, -3000.f, 0.f)), TEXT("Mira Quill"), FLinearColor(0.92f, 0.82f, 0.45f));
+		Add(Marker(TEXT("Haven_Quest_OrrinBell"), FVector(2800.f, -3000.f, 0.f)), TEXT("Orrin Bell"), FLinearColor(0.62f, 0.72f, 0.86f));
 	}
 	else if (Planet == ESkyburnProtocolPlanet::Homestead)
 	{

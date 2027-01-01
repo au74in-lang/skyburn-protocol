@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "EngineUtils.h"
+#include "SkyburnProtocol.h"
 
 APlanetSkyRig::APlanetSkyRig()
 {
@@ -96,6 +97,7 @@ void APlanetSkyRig::SpawnIfMissing(ESkyburnProtocolPlanet InPlanet)
 			Dir->SetAtmosphereSunLightIndex(0);
 			Dir->ForwardShadingPriority = 1;
 			Dir->MarkRenderStateDirty();
+			UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENACTORS sky sun pitch=%.1f atmosphere=%d"), Dir->GetComponentRotation().Pitch, Dir->IsUsedAsAtmosphereSunLight() ? 1 : 0);
 		}
 	}
 

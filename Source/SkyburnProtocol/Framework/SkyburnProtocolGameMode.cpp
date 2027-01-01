@@ -16,6 +16,38 @@
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
+#include "SkyburnProtocol.h"
+#include "EngineUtils.h"
+#include "World/PlanetSkyRig.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/Character.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+
+static FAutoConsoleCommandWithWorld GListHavenActorsCommand(
+	TEXT("ListHavenActors"),
+	TEXT("Log every actor class, name, and location with the HAVENACTORS prefix."),
+	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENACTORS begin map=%s"), *World->GetMapName());
+		int32 Count = 0;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (AActor* Actor = *It)
+			{
+				const FVector Loc = Actor->GetActorLocation();
+				UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENACTORS %s %s (%.0f, %.0f, %.0f)"),
+					*Actor->GetClass()->GetName(), *Actor->GetName(), Loc.X, Loc.Y, Loc.Z);
+				++Count;
+			}
+		}
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENACTORS end count=%d"), Count);
+	}));
 
 ASkyburnProtocolGameMode::ASkyburnProtocolGameMode()
 {
@@ -41,6 +73,8 @@ void ASkyburnProtocolGameMode::StartPlay()
 {
 	// PlayerStart must exist before GameMode restarts players.
 	EnsureGreybox();
+	APlanetSkyRig::EnsureInWorld(GetWorld(), Planet);
+	LogHavenActors();
 	Super::StartPlay();
 	SpawnHavenServices();
 
@@ -76,9 +110,9 @@ void ASkyburnProtocolGameMode::SpawnHavenServices()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	const FVector MiraLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_MiraQuill"), FVector(-1400.f, -2000.f, 90.f), 6.f);
-	const FVector OrrinLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_OrrinBell"), FVector(1200.f, -2500.f, 90.f), 6.f);
-	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(1400.f, -1800.f, 120.f), -84.f);
+	const FVector MiraLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_MiraQuill"), FVector(1800.f, -3000.f, 90.f), 6.f);
+	const FVector OrrinLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_OrrinBell"), FVector(2800.f, -3000.f, 90.f), 6.f);
+	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(2000.f, -1200.f, 90.f), -84.f);
 
 	if (ASkyburnProtocolQuestNPC* Mira = GetWorld()->SpawnActor<ASkyburnProtocolQuestNPC>(ASkyburnProtocolQuestNPC::StaticClass(), MiraLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{
@@ -155,6 +189,86 @@ AActor* ASkyburnProtocolGameMode::ChoosePlayerStart_Implementation(AController* 
 	TArray<AActor*> Starts;
 	UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), Starts);
 	return Starts.Num() > 0 ? Starts[0] : nullptr;
+}
+
+APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(AController* NewPlayer, const FTransform& SpawnTransform)
+{
+	UWorld* World = GetWorld();
+	UClass* PawnClass = GetDefaultPawnClassForController(NewPlayer);
+	if (!World || !PawnClass)
+	{
+		return nullptr;
+	}
+
+	FTransform ClearTransform = SpawnTransform;
+	const float Radius = 42.f;
+	const float HalfHeight = 92.f;
+	auto Blocked = [&](const FVector& Location) -> bool
+	{
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolSpawnSweep), false);
+		return World->OverlapBlockingTestByChannel(Location, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
+	};
+
+	if (Blocked(ClearTransform.GetLocation()))
+	{
+		const FVector Origin = ClearTransform.GetLocation();
+		bool bFound = false;
+		for (int32 Ring = 1; Ring <= 8 && !bFound; ++Ring)
+		{
+			const float Dist = 150.f * Ring;
+			for (int32 Step = 0; Step < 8; ++Step)
+			{
+				const float Angle = Step * 45.f;
+				FVector Candidate = Origin + FVector(FMath::Cos(FMath::DegreesToRadians(Angle)) * Dist, FMath::Sin(FMath::DegreesToRadians(Angle)) * Dist, 20.f);
+				if (!Blocked(Candidate))
+				{
+					ClearTransform.SetLocation(Candidate);
+					bFound = true;
+					UE_LOG(LogSkyburnProtocol, Warning, TEXT("Spawn sweep moved pawn clear of collision to %s"), *Candidate.ToCompactString());
+					break;
+				}
+			}
+		}
+	}
+
+	FActorSpawnParameters Params;
+	Params.Instigator = GetInstigator();
+	Params.ObjectFlags |= RF_Transient;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	APawn* Spawned = World->SpawnActor<APawn>(PawnClass, ClearTransform, Params);
+	if (!Spawned)
+	{
+		UE_LOG(LogSkyburnProtocol, Error, TEXT("SpawnDefaultPawnAtTransform still failed at %s"), *ClearTransform.GetLocation().ToCompactString());
+	}
+	return Spawned;
+}
+
+void ASkyburnProtocolGameMode::LogHavenActors()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	const bool bRequested = FParse::Param(FCommandLine::Get(), TEXT("ListHavenActors"));
+	UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENACTORS begin map=%s requested=%d"), *World->GetMapName(), bRequested ? 1 : 0);
+	int32 Count = 0;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor)
+		{
+			continue;
+		}
+		const FVector Loc = Actor->GetActorLocation();
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENACTORS %s %s (%.0f, %.0f, %.0f)"),
+			*Actor->GetClass()->GetName(),
+			*Actor->GetName(),
+			Loc.X, Loc.Y, Loc.Z);
+		++Count;
+	}
+	UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENACTORS end count=%d"), Count);
 }
 
 void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
