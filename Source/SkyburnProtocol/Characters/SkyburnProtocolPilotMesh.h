@@ -12,6 +12,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/UObjectGlobals.h"
+#include "Characters/Animation/SkyburnProtocolPilotAnimInstance.h"
+#include "Animation/Skeleton.h"
 
 inline UObject* SkyburnProtocolQuietLoad(UClass* Class, const TCHAR* Path)
 {
@@ -65,7 +67,7 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 	};
 
 	const int32 Count = FMath::Max(MeshComp->GetNumMaterials(), 1);
-	UTexture* SuitTexture = Cast<UTexture>(SkyburnProtocolQuietLoad(UTexture::StaticClass(), Suit));
+	const TArray<FName> SlotNames = MeshComp->GetMaterialSlotNames();
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		UMaterialInstanceDynamic* MID = MeshComp->CreateDynamicMaterialInstance(Index, Master);
@@ -73,17 +75,51 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 		{
 			continue;
 		}
-		if (SuitTexture)
+
+		const FString Slot = SlotNames.IsValidIndex(Index) ? SlotNames[Index].ToString() : FString::Printf(TEXT("Slot%d"), Index);
+		const FString SlotLower = Slot.ToLower();
+		const TCHAR* Path = Suit;
+		FLinearColor Tint(0.22f, 0.26f, 0.30f);
+		float Roughness = 0.62f;
+		float Metallic = 0.08f;
+		if (SlotLower.Contains(TEXT("skin")))
 		{
-			MID->SetTextureParameterValue(TEXT("BaseColor"), SuitTexture);
+			Path = Skin;
+			Tint = FLinearColor(1.f, 1.f, 1.f);
+			Roughness = 0.55f;
+			Metallic = 0.02f;
 		}
-		MID->SetVectorParameterValue(TEXT("BaseColorTint"), FLinearColor(0.18f, 0.22f, 0.26f));
-		MID->SetScalarParameterValue(TEXT("Roughness"), 0.62f);
-		MID->SetScalarParameterValue(TEXT("Metallic"), 0.08f);
-		const FName SlotName = MeshComp->GetMaterialSlotNames().IsValidIndex(Index) ? MeshComp->GetMaterialSlotNames()[Index] : FName(*FString::Printf(TEXT("Slot%d"), Index));
-		UE_LOG(LogTemp, Log, TEXT("PILOTMAT slot=%s material=%s suit=%d"), *SlotName.ToString(), *MID->GetName(), SuitTexture ? 1 : 0);
+		else if (SlotLower.Contains(TEXT("hair")))
+		{
+			Path = Maps[2];
+			Tint = FLinearColor(0.12f, 0.09f, 0.07f);
+			Roughness = 0.7f;
+			Metallic = 0.02f;
+		}
+		else if (SlotLower.Contains(TEXT("helmet")))
+		{
+			Path = Suit;
+			Tint = FLinearColor(0.08f, 0.09f, 0.10f);
+			Roughness = 0.28f;
+			Metallic = 0.45f;
+		}
+		else if (SlotLower.Contains(TEXT("shoe")))
+		{
+			Path = Maps[3];
+			Tint = FLinearColor(0.08f, 0.08f, 0.09f);
+			Roughness = 0.75f;
+			Metallic = 0.04f;
+		}
+
+		if (UTexture* Texture = Cast<UTexture>(SkyburnProtocolQuietLoad(UTexture::StaticClass(), Path)))
+		{
+			MID->SetTextureParameterValue(TEXT("BaseColor"), Texture);
+		}
+		MID->SetVectorParameterValue(TEXT("BaseColorTint"), Tint);
+		MID->SetScalarParameterValue(TEXT("Roughness"), Roughness);
+		MID->SetScalarParameterValue(TEXT("Metallic"), Metallic);
+		UE_LOG(LogTemp, Log, TEXT("PILOTMAT slot=%s material=%s map=%s"), *Slot, *MID->GetName(), Path);
 	}
-	(void)Maps;
 }
 
 inline UAnimSequence* SkyburnProtocolFindPilotAnim(const TCHAR* Token)
@@ -133,19 +169,21 @@ inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale)
 
 	if (USkeletalMesh* Pilot = SkyburnProtocolLoadPilotMesh(bFemale))
 	{
-		Character->GetMesh()->SetSkeletalMesh(Pilot);
-		Character->GetMesh()->SetVisibility(true);
+		USkeletalMeshComponent* MeshComp = Character->GetMesh();
+		MeshComp->SetSkeletalMesh(Pilot);
+		MeshComp->SetVisibility(true);
 		Character->GetCapsuleComponent()->SetHiddenInGame(true);
-		SkyburnProtocolApplyPilotMaterials(Character->GetMesh(), bFemale);
-		if (UAnimSequence* Idle = SkyburnProtocolFindPilotAnim(TEXT("Idle")))
+		SkyburnProtocolApplyPilotMaterials(MeshComp, bFemale);
+		MeshComp->SetAnimInstanceClass(USkyburnProtocolPilotAnimInstance::StaticClass());
+		MeshComp->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+		MeshComp->InitAnim(true);
+		UAnimSequence* Idle = SkyburnProtocolFindPilotAnim(TEXT("Idle"));
+		if (USkyburnProtocolPilotAnimInstance* PilotAnim = Cast<USkyburnProtocolPilotAnimInstance>(MeshComp->GetAnimInstance()))
 		{
-			Character->GetMesh()->PlayAnimation(Idle, true);
-			UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), *Idle->GetName());
+			PilotAnim->SetLocomotion(Idle, 0.f);
+			PilotAnim->LogClipState(MeshComp, Idle);
 		}
-		else
-		{
-			UE_LOG(LogTemp, Warning, TEXT("ANIM playing=none"));
-		}
+		UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), Idle ? *Idle->GetName() : TEXT("procedural"));
 		return;
 	}
 

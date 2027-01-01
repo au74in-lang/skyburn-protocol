@@ -700,8 +700,31 @@ def build_all():
     create_instance(
         "MI_ShipPaint_LoanSkiff",
         ship,
-        scalars={"Roughness": 0.52, "Metallic": 0.48, "WearAmount": 0.5, "DirtAmount": 0.35, "DecalAmount": 0.0},
-        vectors={"PaintColor": unreal.LinearColor(0.34, 0.33, 0.30, 1)},
+        scalars={"Roughness": 0.38, "Metallic": 0.62, "WearAmount": 0.28, "DirtAmount": 0.16, "DecalAmount": 0.0},
+        vectors={"PaintColor": unreal.LinearColor(0.74, 0.76, 0.78, 1), "BaseColorTint": unreal.LinearColor(0.9, 0.91, 0.92, 1)},
+    )
+    loan_path = "/Game/Models/Textures/T_LoanSkiff_BC"
+    if unreal.EditorAssetLibrary.does_asset_exist("/Game/Materials/MI_ShipPaint_LoanSkiff") and unreal.EditorAssetLibrary.does_asset_exist(loan_path):
+        loan = unreal.EditorAssetLibrary.load_asset("/Game/Materials/MI_ShipPaint_LoanSkiff")
+        try:
+            unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(
+                loan, "BaseColor", unreal.EditorAssetLibrary.load_asset(loan_path)
+            )
+            unreal.EditorAssetLibrary.save_asset("/Game/Materials/MI_ShipPaint_LoanSkiff")
+            log("MAT bound MI_ShipPaint_LoanSkiff BaseColor")
+        except Exception as exc:
+            warn("Could not bind Loan Skiff paint: " + str(exc))
+    create_instance(
+        "MI_HangarMetal",
+        pbr,
+        scalars={"Roughness": 0.42, "Metallic": 0.78, "WearAmount": 0.18, "DirtAmount": 0.1},
+        vectors={"BaseColorTint": unreal.LinearColor(0.07, 0.08, 0.09, 1), "Color": unreal.LinearColor(1, 1, 1, 1)},
+    )
+    create_instance(
+        "MI_CasinoNeon",
+        pbr,
+        scalars={"Roughness": 0.25, "Metallic": 0.1, "EmissiveIntensity": 8.0},
+        vectors={"BaseColorTint": unreal.LinearColor(0.15, 0.85, 1.0, 1), "EmissiveColor": unreal.LinearColor(0.2, 0.9, 1.0, 1), "Color": unreal.LinearColor(1, 1, 1, 1)},
     )
     log("Material library ready")
     return {

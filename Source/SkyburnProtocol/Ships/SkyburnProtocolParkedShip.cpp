@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/UObjectGlobals.h"
+#include "Ships/SkyburnProtocolShipVisual.h"
 
 ASkyburnProtocolParkedShip::ASkyburnProtocolParkedShip()
 {
@@ -65,14 +66,10 @@ void ASkyburnProtocolParkedShip::BeginPlay()
 	Assign(EngineL, TEXT("EngineL"));
 	Assign(EngineR, TEXT("EngineR"));
 	Assign(Gear, TEXT("Gear"));
-
-	if (Hull && Hull->GetStaticMesh())
-	{
-		const float Length = Hull->GetStaticMesh()->GetBounds().BoxExtent.X * 2.f;
-		if (Length > 1.f && Length < 80.f)
-		{
-			SetActorScale3D(FVector(100.f));
-			UE_LOG(LogTemp, Log, TEXT("SHIPMESH scaled x100 length=%.1f"), Length);
-		}
-	}
+	SkyburnProtocolPaintLoanSkiff(Hull);
+	SkyburnProtocolPaintLoanSkiff(Canopy);
+	SkyburnProtocolPaintLoanSkiff(EngineL);
+	SkyburnProtocolPaintLoanSkiff(EngineR);
+	SkyburnProtocolPaintLoanSkiff(Gear);
+	SkyburnProtocolFitLoanSkiff(this, Hull, Canopy, EngineL);
 }

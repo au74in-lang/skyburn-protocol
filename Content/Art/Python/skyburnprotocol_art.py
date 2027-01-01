@@ -36,6 +36,14 @@ def run():
     skyburnprotocol_niagara.scaffold_all()
     skyburnprotocol_postprocess.apply_all_maps(enable_fringe=True)
     skyburnprotocol_rendering.apply_epic_session()
+    try:
+        unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    except Exception as exc:
+        unreal.log_warning("[Skyburn Protocol Art] Save before exit failed: " + str(exc))
+    try:
+        unreal.SystemLibrary.collect_garbage()
+    except Exception:
+        pass
     log("Art bootstrap done. Finish Niagara emitter graphs using Docs/VisualReference/NiagaraSpecs.md.")
     log("Manual steps: Docs/Teams/Art.md")
 

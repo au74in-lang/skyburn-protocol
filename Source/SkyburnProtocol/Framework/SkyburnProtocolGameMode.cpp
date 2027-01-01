@@ -534,6 +534,42 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 			}
 		}
 
+		if (Label.Contains(TEXT("Hangar")))
+		{
+			UMaterialInterface* HangarMat = Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, TEXT("/Game/Materials/MI_HangarMetal.MI_HangarMetal"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+			if (!HangarMat)
+			{
+				HangarMat = Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+			}
+			if (HangarMat)
+			{
+				if (UMaterialInstanceDynamic* MID = Mesh->CreateDynamicMaterialInstance(0, HangarMat))
+				{
+					const FLinearColor Metal = Label.Contains(TEXT("Roof")) ? FLinearColor(0.10f, 0.11f, 0.12f) : FLinearColor(0.07f, 0.08f, 0.09f);
+					MID->SetVectorParameterValue(TEXT("Color"), Metal);
+					MID->SetVectorParameterValue(TEXT("BaseColorTint"), Metal);
+					MID->SetScalarParameterValue(TEXT("Metallic"), 0.78f);
+					MID->SetScalarParameterValue(TEXT("Roughness"), 0.42f);
+				}
+				UE_LOG(LogSkyburnProtocol, Log, TEXT("MAT hangar=%s %s"), *Label, *HangarMat->GetName());
+			}
+		}
+
+		if (Label.Contains(TEXT("HangarWall")) || Label.Contains(TEXT("HangarPillar")))
+		{
+			const float WallTop = 436.f;
+			FVector WallLoc = Actor->GetActorLocation();
+			const float Height = FMath::Max(Bounds.GetSize().Z, 1.f);
+			const float NewScaleZ = Actor->GetActorScale3D().Z * (WallTop / Height);
+			Actor->SetActorScale3D(FVector(Actor->GetActorScale3D().X, Actor->GetActorScale3D().Y, NewScaleZ));
+			WallLoc.Z = WallTop * 0.5f;
+			Actor->SetActorLocation(WallLoc);
+		}
+		if (Label.Contains(TEXT("HangarRoof")))
+		{
+			Actor->SetActorLocation(FVector(Actor->GetActorLocation().X, Actor->GetActorLocation().Y, 448.f));
+		}
+
 		if (Label.Contains(TEXT("HangarWall_Back")) && Actor->GetActorLocation().X < 4500.f)
 		{
 			Actor->SetActorLocation(FVector(4800.f, -2200.f, Actor->GetActorLocation().Z));
@@ -688,7 +724,7 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	if (ASkyburnProtocolShipPawn* Ship = GetWorld()->SpawnActor<ASkyburnProtocolShipPawn>(ASkyburnProtocolShipPawn::StaticClass(), ShipLoc, FRotator::ZeroRotator, Params))
+	if (ASkyburnProtocolShipPawn* Ship = GetWorld()->SpawnActor<ASkyburnProtocolShipPawn>(ASkyburnProtocolShipPawn::StaticClass(), ShipLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{
 		ESkyburnProtocolShipId ShipId = ESkyburnProtocolShipId::LoanSkiff;
 		if (ASkyburnProtocolPlayerState* PS = Player->GetPlayerState<ASkyburnProtocolPlayerState>())

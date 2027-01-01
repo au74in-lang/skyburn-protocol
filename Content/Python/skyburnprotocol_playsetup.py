@@ -234,27 +234,8 @@ def apply_surface(comp, texture_name, tint):
             return
         except Exception:
             pass
-    parent_path = "/Game/Materials/M_SkyburnProtocolPBR"
-    parent = unreal.EditorAssetLibrary.load_asset(parent_path) if unreal.EditorAssetLibrary.does_asset_exist(parent_path) else None
-    if not parent:
-        return
-    try:
-        mid = comp.create_dynamic_material_instance(0, parent)
-    except Exception:
-        mid = None
-    if not mid:
-        return
-    tex_path = "/Game/Models/Textures/" + texture_name
-    if unreal.EditorAssetLibrary.does_asset_exist(tex_path):
-        try:
-            mid.set_texture_parameter_value("BaseColor", unreal.EditorAssetLibrary.load_asset(tex_path))
-        except Exception:
-            pass
-    try:
-        mid.set_vector_parameter_value("BaseColorTint", tint)
-        mid.set_scalar_parameter_value("Roughness", 0.78)
-    except Exception:
-        pass
+    # Editor scripts must not create MIDs. Fall back to the saved station instance only.
+    warn("MAT missing instance for " + texture_name)
 
 
 def spawn_mesh(location, scale, label, mesh_path="/Engine/BasicShapes/Cube.Cube", texture_name="T_StationFloor_BC", yaw=0.0):
@@ -310,12 +291,13 @@ def ensure_ground(planet):
     if planet == "Haven":
         # Open hangar facing spawn. Back wall sits behind the ship, off the near view.
         spawn_mesh(unreal.Vector(2400.0, -2200.0, 8.0), unreal.Vector(16.0, 12.0, 0.2), "Haven_HangarFloor", texture_name="T_StationFloor_BC")
-        spawn_mesh(unreal.Vector(2400.0, -2900.0, 220.0), unreal.Vector(16.0, 0.4, 4.4), "Haven_HangarWall_L", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(2400.0, -1500.0, 220.0), unreal.Vector(16.0, 0.4, 4.4), "Haven_HangarWall_R", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(4800.0, -2200.0, 220.0), unreal.Vector(0.4, 12.0, 4.4), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(2400.0, -2200.0, 460.0), unreal.Vector(16.0, 12.0, 0.25), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
-        spawn_mesh(unreal.Vector(1700.0, -2900.0, 220.0), unreal.Vector(0.5, 0.5, 4.4), "Haven_HangarPillar_L", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(1700.0, -1500.0, 220.0), unreal.Vector(0.5, 0.5, 4.4), "Haven_HangarPillar_R", texture_name="T_StationWall_BC")
+        # Wall tops meet the roof underside. Roof center 448, thickness 24, underside 436.
+        spawn_mesh(unreal.Vector(2400.0, -2900.0, 218.0), unreal.Vector(16.0, 0.4, 4.36), "Haven_HangarWall_L", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -1500.0, 218.0), unreal.Vector(16.0, 0.4, 4.36), "Haven_HangarWall_R", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(4800.0, -2200.0, 218.0), unreal.Vector(0.4, 12.0, 4.36), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -2200.0, 448.0), unreal.Vector(16.0, 12.0, 0.24), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
+        spawn_mesh(unreal.Vector(1700.0, -2900.0, 218.0), unreal.Vector(0.5, 0.5, 4.36), "Haven_HangarPillar_L", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(1700.0, -1500.0, 218.0), unreal.Vector(0.5, 0.5, 4.36), "Haven_HangarPillar_R", texture_name="T_StationWall_BC")
         existing_ship = find_label("Haven_ParkedLoanSkiff")
         if existing_ship and existing_ship.get_class().get_name() != "SkyburnProtocolParkedShip":
             destroy_actor(existing_ship)
@@ -337,13 +319,9 @@ def ensure_ground(planet):
         spawn_mesh(unreal.Vector(2800.0, -600.0, 460.0), unreal.Vector(12.0, 10.0, 0.25), "Haven_CasinoRoof", texture_name="T_StationCeiling_BC")
         neon = spawn_mesh(unreal.Vector(2200.0, -600.0, 340.0), unreal.Vector(0.2, 4.0, 0.8), "Haven_CasinoNeon", texture_name="T_StationWall_BC")
         if neon and neon.static_mesh_component:
-            try:
-                mid = neon.static_mesh_component.create_dynamic_material_instance(0)
-                if mid:
-                    mid.set_vector_parameter_value("BaseColorTint", unreal.LinearColor(0.2, 0.9, 1.0, 1.0))
-                    mid.set_scalar_parameter_value("EmissiveIntensity", 8.0)
-            except Exception:
-                pass
+            neon_path = "/Game/Materials/MI_CasinoNeon"
+            if unreal.EditorAssetLibrary.does_asset_exist(neon_path):
+                neon.static_mesh_component.set_material(0, unreal.EditorAssetLibrary.load_asset(neon_path))
             log("HUB neon sign placed")
         spawn_mesh(unreal.Vector(2700.0, -400.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Roulette", "/Game/Models/Props/SM_CasinoRoulette.SM_CasinoRoulette", "T_CasinoRoulette_BC")
         spawn_mesh(unreal.Vector(2700.0, -600.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Slots", "/Game/Models/Props/SM_CasinoSlots.SM_CasinoSlots", "T_CasinoSlots_BC")

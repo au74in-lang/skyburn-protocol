@@ -24,6 +24,7 @@
 #include "Loot/HomesteadPlot.h"
 #include "World/DestructibleProp.h"
 #include "Characters/Animation/SkyburnProtocolAnimInstance.h"
+#include "Characters/Animation/SkyburnProtocolPilotAnimInstance.h"
 #include "Characters/Feel/SkyburnProtocolCameraShake.h"
 #include "Characters/NPC/SkyburnProtocolQuestNPC.h"
 #include "Characters/NPC/SkyburnProtocolCosmeticsVendor.h"
@@ -101,7 +102,7 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -SkyburnProtocolConstants::CharacterCapsuleHalfHeight));
 	GetMesh()->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
-	GetMesh()->SetAnimInstanceClass(USkyburnProtocolAnimInstance::StaticClass());
+	GetMesh()->SetAnimInstanceClass(USkyburnProtocolPilotAnimInstance::StaticClass());
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 }
 
@@ -116,13 +117,20 @@ void ASkyburnProtocolCharacter::UpdateLocomotionClip()
 	const float Speed2D = GetVelocity().Size2D();
 	const TCHAR* Token = Speed2D > 700.f ? TEXT("Run") : (Speed2D > 40.f ? TEXT("Walk") : TEXT("Idle"));
 	UAnimSequence* Clip = SkyburnProtocolFindPilotAnim(Token);
+	if (USkyburnProtocolPilotAnimInstance* PilotAnim = Cast<USkyburnProtocolPilotAnimInstance>(MeshComp->GetAnimInstance()))
+	{
+		PilotAnim->SetLocomotion(Clip, Speed2D);
+	}
 	if (!Clip || Clip == CurrentLocomotionClip)
 	{
 		return;
 	}
 
 	CurrentLocomotionClip = Clip;
-	MeshComp->PlayAnimation(Clip, true);
+	if (USkyburnProtocolPilotAnimInstance* PilotAnim = Cast<USkyburnProtocolPilotAnimInstance>(MeshComp->GetAnimInstance()))
+	{
+		PilotAnim->LogClipState(MeshComp, Clip);
+	}
 	UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), *Clip->GetName());
 }
 

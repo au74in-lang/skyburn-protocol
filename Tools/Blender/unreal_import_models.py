@@ -76,25 +76,36 @@ def import_fbx(fbx_path, dest, skeletal):
 def _promote_locomotion_anims(dest):
     if not unreal.EditorAssetLibrary.does_directory_exist(dest):
         return
+    best = {}
     for asset_path in unreal.EditorAssetLibrary.list_assets(dest, recursive=True):
         asset = unreal.EditorAssetLibrary.load_asset(asset_path)
         if not isinstance(asset, unreal.AnimSequence):
             continue
+        keys = 0
+        try:
+            keys = int(asset.get_editor_property("number_of_sampled_keys"))
+        except Exception:
+            keys = 0
         for token, dest_name in (("Idle", "A_Idle"), ("Walk", "A_Walk"), ("Run", "A_Run")):
-            if token not in asset_path:
+            if token not in asset_path or asset_path.endswith("/" + dest_name) or asset_path.endswith(dest_name + "." + dest_name):
                 continue
-            target = dest + "/" + dest_name
-            if unreal.EditorAssetLibrary.does_asset_exist(target):
-                continue
-            unreal.EditorAssetLibrary.duplicate_asset(asset_path, target)
-            unreal.EditorAssetLibrary.save_asset(target)
-            saved = unreal.EditorAssetLibrary.load_asset(target)
-            skeleton_ok = False
-            try:
-                skeleton_ok = saved and saved.get_editor_property("skeleton") is not None
-            except Exception:
-                skeleton_ok = saved is not None
-            log("ANIM saved %s skeleton=%s" % (dest_name, "ok" if skeleton_ok else "missing"))
+            previous = best.get(dest_name)
+            if previous is None or keys >= previous[0]:
+                best[dest_name] = (keys, asset_path)
+    for dest_name, (keys, asset_path) in best.items():
+        target = dest + "/" + dest_name
+        if unreal.EditorAssetLibrary.does_asset_exist(target):
+            unreal.EditorAssetLibrary.delete_asset(target)
+        unreal.EditorAssetLibrary.duplicate_asset(asset_path, target)
+        log("ANIM promote %s from %s keys=%d" % (dest_name, asset_path, keys))
+        unreal.EditorAssetLibrary.save_asset(target)
+        saved = unreal.EditorAssetLibrary.load_asset(target)
+        skeleton_ok = False
+        try:
+            skeleton_ok = saved and saved.get_editor_property("skeleton") is not None
+        except Exception:
+            skeleton_ok = saved is not None
+        log("ANIM saved %s skeleton=%s" % (dest_name, "ok" if skeleton_ok else "missing"))
 
 
 def import_textures():

@@ -121,7 +121,13 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	ShieldBars.Reset();
 	for (int32 i = 0; i < SkyburnProtocolConstants::MaxShieldBars; ++i)
 	{
-		UProgressBar* Bar = MakeBar(*FString::Printf(TEXT("ShieldBar%d"), i), FLinearColor(0.92f, 0.95f, 1.f));
+		UProgressBar* Bar = MakeBar(*FString::Printf(TEXT("ShieldBar%d"), i), FLinearColor(0.96f, 0.97f, 1.f));
+		FProgressBarStyle ShieldStyle = Bar->GetWidgetStyle();
+		ShieldStyle.BackgroundImage.TintColor = FSlateColor(FLinearColor(0.04f, 0.05f, 0.06f, 0.35f));
+		ShieldStyle.BackgroundImage.OutlineSettings.Width = 1.5f;
+		ShieldStyle.BackgroundImage.OutlineSettings.Color = FLinearColor(0.94f, 0.96f, 1.f, 0.95f);
+		Bar->SetWidgetStyle(ShieldStyle);
+		Bar->SetPercent(0.f);
 		ShieldBars.Add(Bar);
 		const float ShieldX = Left + i * (ShieldWidth + ShieldGap);
 		const float ShieldY = -(Bottom + HealthHeight + Gap);
@@ -277,14 +283,11 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 				{
 					continue;
 				}
-				if (i >= Bars)
-				{
-					ShieldBars[i]->SetVisibility(ESlateVisibility::Collapsed);
-					continue;
-				}
 				ShieldBars[i]->SetVisibility(ESlateVisibility::HitTestInvisible);
 				const float Start = i * SkyburnProtocolConstants::ShieldPerBar;
-				const float Fill = FMath::Clamp((Attr->GetShield() - Start) / SkyburnProtocolConstants::ShieldPerBar, 0.f, 1.f);
+				const float Fill = (i < Bars)
+					? FMath::Clamp((Attr->GetShield() - Start) / SkyburnProtocolConstants::ShieldPerBar, 0.f, 1.f)
+					: 0.f;
 				ShieldBars[i]->SetPercent(Fill);
 			}
 		}
@@ -306,8 +309,14 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 
 		if (PromptLabel)
 		{
-			const FText Prompt = Character->GetInteractPrompt();
-			PromptLabel->SetText(Prompt.IsEmpty() ? FText::GetEmpty() : FText::FromString(FString::Printf(TEXT("E  %s"), *Prompt.ToString())));
+			FString Prompt = Character->GetInteractPrompt().ToString();
+			Prompt.TrimStartAndEndInline();
+			if (Prompt.StartsWith(TEXT("E ")) || Prompt.StartsWith(TEXT("E\t")))
+			{
+				Prompt.RightChopInline(1);
+				Prompt.TrimStartAndEndInline();
+			}
+			PromptLabel->SetText(Prompt.IsEmpty() ? FText::GetEmpty() : FText::FromString(FString::Printf(TEXT("E  %s"), *Prompt)));
 		}
 
 		if (AmmoLabel && Character->GetWeapon() && Character->GetWeapon()->HasGun())

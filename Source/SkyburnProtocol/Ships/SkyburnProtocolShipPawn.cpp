@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Ships/SkyburnProtocolShipPawn.h"
+#include "Ships/SkyburnProtocolShipVisual.h"
 #include "Ships/SkyburnProtocolShipCargoComponent.h"
 #include "Ships/SkyburnProtocolShipHUDWidget.h"
 #include "Ships/SkyburnProtocolShipTabletWidget.h"
@@ -274,13 +275,13 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 			if (GearNose) { GearNose->SetVisibility(false); }
 			if (GearLeft) { GearLeft->SetVisibility(false); }
 			if (GearRight) { GearRight->SetVisibility(false); }
-			FVector Extent = HullPart->GetBounds().BoxExtent;
-			if (Extent.X > 1.f && Extent.X < 40.f)
-			{
-				HullMesh->SetRelativeScale3D(FVector(100.f));
-				Extent *= 100.f;
-				UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn scaled x100"));
-			}
+			SkyburnProtocolPaintLoanSkiff(HullMesh);
+			SkyburnProtocolPaintLoanSkiff(CanopyMesh);
+			SkyburnProtocolPaintLoanSkiff(EngineLMesh);
+			SkyburnProtocolPaintLoanSkiff(EngineRMesh);
+			SkyburnProtocolPaintLoanSkiff(GearMesh);
+			SkyburnProtocolFitLoanSkiff(this, HullMesh, CanopyMesh, EngineLMesh);
+			const FVector Extent = SkyburnProtocolMeshBounds(this).GetExtent();
 			Collision->SetBoxExtent(FVector(FMath::Max(Extent.X, 180.f), FMath::Max(Extent.Y, 90.f), FMath::Max(Extent.Z, 50.f)));
 			UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn Hull=%s extent=(%.0f,%.0f,%.0f)"), *HullPart->GetName(), Extent.X, Extent.Y, Extent.Z);
 			return;
@@ -321,7 +322,7 @@ void ASkyburnProtocolShipPawn::Interact(APawn* InstigatorPawn)
 
 FText ASkyburnProtocolShipPawn::GetInteractPrompt() const
 {
-	return FText::FromString(TEXT("E  Enter ship"));
+	return FText::FromString(TEXT("Enter ship"));
 }
 
 bool ASkyburnProtocolShipPawn::CanInteract(const APawn* InstigatorPawn) const
