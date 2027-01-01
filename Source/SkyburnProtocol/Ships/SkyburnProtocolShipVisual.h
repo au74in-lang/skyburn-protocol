@@ -122,22 +122,22 @@ inline void SkyburnProtocolPaintLoanSkiff(UStaticMeshComponent* MeshComp)
 		return;
 	}
 	const FString Part = MeshComp->GetName();
-	FLinearColor Paint(0.58f, 0.60f, 0.62f);
+	FLinearColor PaintColor(0.58f, 0.60f, 0.62f);
 	if (Part.Contains(TEXT("Canopy")))
 	{
-		Paint = FLinearColor(0.08f, 0.14f, 0.18f);
+		PaintColor = FLinearColor(0.08f, 0.14f, 0.18f);
 	}
 	else if (Part.Contains(TEXT("Engine")))
 	{
-		Paint = FLinearColor(0.16f, 0.17f, 0.18f);
+		PaintColor = FLinearColor(0.16f, 0.17f, 0.18f);
 	}
 	else if (Part.Contains(TEXT("Gear")))
 	{
-		Paint = FLinearColor(0.10f, 0.10f, 0.11f);
+		PaintColor = FLinearColor(0.10f, 0.10f, 0.11f);
 	}
-	MID->SetVectorParameterValue(TEXT("PaintColor"), Paint);
-	MID->SetVectorParameterValue(TEXT("BaseColorTint"), Paint);
-	MID->SetVectorParameterValue(TEXT("Color"), Paint);
+	MID->SetVectorParameterValue(TEXT("PaintColor"), PaintColor);
+	MID->SetVectorParameterValue(TEXT("BaseColorTint"), PaintColor);
+	MID->SetVectorParameterValue(TEXT("Color"), PaintColor);
 	MID->SetScalarParameterValue(TEXT("Metallic"), Part.Contains(TEXT("Canopy")) ? 0.15f : 0.55f);
 	MID->SetScalarParameterValue(TEXT("Roughness"), Part.Contains(TEXT("Canopy")) ? 0.18f : 0.48f);
 	MID->SetScalarParameterValue(TEXT("NormalStrength"), 0.f);
