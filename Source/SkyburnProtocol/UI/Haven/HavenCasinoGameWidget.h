@@ -18,6 +18,7 @@ public:
 	virtual void NativeOnInitialized() override;
 	void SetupGame(ESkyburnProtocolCasinoGame Game);
 	void SetStatus(const FText& Status);
+	void ShowHands(const FString& HandsText, int32 ActiveIndex, bool bInsuranceOpen);
 
 protected:
 	void Rebuild();
@@ -25,7 +26,12 @@ protected:
 	void RefreshWalletLine();
 
 	UPROPERTY() TArray<TObjectPtr<UHavenClickProxy>> ActionProxies;
-	ESkyburnProtocolCasinoGame CurrentGame = ESkyburnProtocolCasinoGame::Slots;
+	ESkyburnProtocolCasinoGame CurrentGame = ESkyburnProtocolCasinoGame::Blackjack;
 	int32 SelectedBet = 1000;
+	int32 SelectedSideChip = 1000;
+	TArray<int32> SideCircleBets;
+	FString HandsText;
+	int32 ActiveHandIndex = 0;
+	bool bInsuranceOpen = false;
 	FName PendingChoice = NAME_None;
 };

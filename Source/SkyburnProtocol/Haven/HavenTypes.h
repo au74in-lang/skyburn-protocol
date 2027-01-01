@@ -12,6 +12,7 @@ enum class EHavenStationKind : uint8
 {
 	CasinoDealer	UMETA(DisplayName = "Casino Dealer"),
 	CasinoTable		UMETA(DisplayName = "Casino Table"),
+	SlotMachine		UMETA(DisplayName = "Slot Machine"),
 	RouletteTable	UMETA(DisplayName = "Roulette Table"),
 	CosmeticsKiosk	UMETA(DisplayName = "Cosmetics Kiosk"),
 	QuestTerminal	UMETA(DisplayName = "Quest Terminal"),
@@ -189,6 +190,39 @@ struct SKYBURNPROTOCOL_API FHavenGameBetRules
 };
 
 USTRUCT(BlueprintType)
+struct SKYBURNPROTOCOL_API FHavenSideBetDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	FName Id = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	FString DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	bool bEnabled = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	TMap<FName, float> PayTable;
+};
+
+USTRUCT(BlueprintType)
+struct SKYBURNPROTOCOL_API FHavenBlackjackSideBetConfig
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	int32 MaxBet = 50000;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	TArray<int32> Denominations;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	TArray<FHavenSideBetDef> Bets;
+};
+
+USTRUCT(BlueprintType)
 struct SKYBURNPROTOCOL_API FHavenCasinoConfig
 {
 	GENERATED_BODY()
@@ -220,6 +254,21 @@ struct SKYBURNPROTOCOL_API FHavenCasinoConfig
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
 	FHavenGameBetRules Dice;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	FHavenBlackjackSideBetConfig BlackjackSideBets;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	int32 MaxSplitHands = 4;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	bool bDoubleAfterSplit = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	bool bResplitAces = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	bool bHitSplitAces = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
 	int32 RouletteBetSeconds = 20;

@@ -41,7 +41,8 @@ bool AHavenStationSpawner::ShouldSpawn(EHavenStationKind Kind) const
 	switch (Kind)
 	{
 	case EHavenStationKind::RouletteTable:
-	case EHavenStationKind::CasinoTable: return bSpawnCasino;
+	case EHavenStationKind::CasinoTable:
+	case EHavenStationKind::SlotMachine: return bSpawnCasino;
 	case EHavenStationKind::CasinoDealer: return bSpawnCasino && bSpawnDealers;
 	case EHavenStationKind::CosmeticsKiosk: return bSpawnCosmetics;
 	case EHavenStationKind::QuestTerminal: return bSpawnQuestTerminal;
@@ -116,6 +117,9 @@ void AHavenStationSpawner::SpawnStations()
 				Table->Game = Row.CasinoGame;
 				Spawned = Table;
 			}
+			break;
+		case EHavenStationKind::SlotMachine:
+			Spawned = World->SpawnActor<AHavenSlotMachineActor>(AHavenSlotMachineActor::StaticClass(), Location, Rotation, Params);
 			break;
 		case EHavenStationKind::CosmeticsKiosk:
 			Spawned = World->SpawnActor<AHavenCosmeticsKioskActor>(AHavenCosmeticsKioskActor::StaticClass(), Location, Rotation, Params);

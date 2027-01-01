@@ -4,7 +4,7 @@ Skyburn Protocol. Haven Interactables team.
 
 Stations spawn automatically on Haven Play through `UHavenWorldSubsystem` and `AHavenStationSpawner`. Place an `AHavenStationSpawner` in `L_Haven` if you want editor buttons. The World team can reuse `Content/Data/DT_HavenStations.csv` (`IslandX/Y/Z`) on `L_Haven_Island`.
 
-Floating prompts fade in near each station (`E  Play roulette`, `E  Talk to Ryn Calder`, and so on). The cursor appears only while a Haven panel or the roulette table is open. Panels never stack. **Esc** closes the open Haven panel and does not open the pause menu on top.
+Floating prompts fade in near each station (`E  Play roulette`, `E  Play slots`, `E  Talk to Ivo Marsh`, and so on). The cursor appears only while a Haven panel or the roulette table is open. Panels never stack. **Esc** closes the open Haven panel and does not open the pause menu on top.
 
 ## Shared casino rules
 
@@ -52,15 +52,61 @@ European single-zero wheel, 0–36. Standard payouts:
 
 **Clear bets** refunds during the betting window. **Esc** leaves the table.
 
-### Slots, blackjack, drift dice
+### Slots (no dealer)
+
+Standalone machines. A bank of four sits on the casino floor. Walk up, press **E** (`Play slots`). The machine panel opens with:
+
+- Bet selector: 1,000 / 5,000 / 10,000 / 25,000 / 50,000
+- Three reels and a center payline
+- **Spin** button
+- Automatic payouts
+
+Three of a kind pays 8:1. Three relics pay 16:1. A pair pays 1:2. There is no slots NPC and no slots dialogue.
+
+### Blackjack and drift dice
 
 Each table has a dealer NPC with short branching dialogue: greeting, rules, banter, then Play.
 
 | Game | Dealer | Controls |
 | --- | --- | --- |
-| Slots | Ryn Calder | Pick a chip, Spin |
-| Blackjack | Ivo Marsh | Pick a chip, Deal, Hit, Stand. Dealer stands on 17. Natural pays 3:2. Push returns the bet. |
+| Blackjack | Ivo Marsh | Pick a main chip, place side bets on the rail before Deal, then Hit, Stand, Double, or Split. Hands show side by side; the active hand is highlighted. Dealer stands on 17. Natural pays 3:2. A 21 after a split pays 1:1. Push returns the bet. |
 | Drift dice | Pell Orin | Pick a chip, Low / High / Seven, Roll. Low or high pays even. Seven pays 4:1. |
+
+Blackjack rules and side bets live in `HavenCasino.json`. Split and double stakes still obey the 100,000 per-hand cap and the 1,000,000 daily wager cap.
+
+| Rule | Value |
+| --- | --- |
+| `maxSplitHands` | 4 |
+| `doubleAfterSplit` | true |
+| `resplitAces` | false |
+| `hitSplitAces` | false |
+
+Any pair can split, including two 10-value cards such as K/Q. Each split hand carries a bet equal to the original. Split aces get one card each.
+
+Each side-bet circle is capped at 50,000, separate from the main hand, and counts toward the daily cap. Each bet has an `enabled` flag and a pay table. Side chips: 1,000 / 5,000 / 10,000 / 25,000 / 50,000. Wins pop in the status line and pay automatically.
+
+| Side bet | When it wins | Pays |
+| --- | --- | --- |
+| Perfect Pairs, mixed | Same rank, different colors | 5:1 |
+| Perfect Pairs, colored | Same rank, same color, different suits | 12:1 |
+| Perfect Pairs, perfect | Same rank and suit | 25:1 |
+| 21+3 flush | Player two cards + dealer upcard, same suit | 5:1 |
+| 21+3 straight | Three-card straight | 10:1 |
+| 21+3 trips | Three of a kind | 30:1 |
+| 21+3 straight flush | Straight and flush | 40:1 |
+| 21+3 suited trips | Three of a kind, same suit | 100:1 |
+| Lucky Ladies, any 20 | First two cards total 20 | 4:1 |
+| Lucky Ladies, suited 20 | Suited 20 | 10:1 |
+| Lucky Ladies, matched 20 | Pair totaling 20 | 25:1 |
+| Lucky Ladies, queens of hearts | Pair of Queen of hearts | 200:1 |
+| Lucky Ladies, queens + dealer BJ | Queen of hearts pair and dealer blackjack | 1000:1 |
+| Buster Blackjack | Dealer busts with 3 / 4 / 5 / 6 / 7 / 8+ cards | 1:1 / 2:1 / 9:1 / 50:1 / 100:1 / 250:1 |
+| Royal Match, suited | First two cards suited | 5:2 |
+| Royal Match, suited K-Q | Suited king-queen | 25:1 |
+| Match the Dealer | Card matches dealer upcard, non-suited / suited, per match | 4:1 / 11:1 |
+| Lucky Lucky | 19/20, 21, suited 21, 6-7-8 mixed/suited, 7-7-7 mixed/suited | 2 / 3 / 15 / 30 / 100 / 50 / 200 |
+| Hot 3 | 19, 20, suited 20, 21, suited 21, 7-7-7 | 1 / 2 / 4 / 10 / 20 / 100 |
+| Insurance | Dealer shows an Ace and has blackjack | 2:1 |
 
 ## Cosmetics shop
 
@@ -90,15 +136,15 @@ On `AHavenStationSpawner`:
 | --- | --- | --- |
 | `bAutoSpawnOnPlay` | true | Spawn stations when Play starts |
 | `bUseIslandLocations` | false | Use `IslandX/Y/Z` instead of Player Start offsets |
-| `bSpawnCasino` | true | Roulette table and dealer-game tables |
-| `bSpawnDealers` | true | Slots / blackjack / dice dealers. Roulette never gets a dealer. |
+| `bSpawnCasino` | true | Roulette table, slot machine bank, blackjack, drift dice |
+| `bSpawnDealers` | true | Blackjack and drift dice dealers only. Roulette and slots never get a dealer. |
 | `bSpawnCosmetics` | true | Cosmetics kiosk |
 | `bSpawnQuestTerminal` | true | Haven Relay |
 | `bSpawnQuestGiver` | true | Sera Holt. Set false to remove the NPC. |
 | `bSpawnMarketStalls` | true | Plaza stalls |
 | `bSpawnSeats` | true | Plaza benches |
 
-Editor buttons: **SpawnStations**, **ClearStations**.
+Editor buttons: **SpawnStations**, **ClearStations**. If an older Play session already spawned stations, run **ClearStations** then **SpawnStations** so the slots bank replaces the old dealer table.
 
 Per-row `Enabled` in `DT_HavenStations.csv` can drop a single station. Set the quest-giver row to `false` to remove Sera Holt without touching the terminal.
 

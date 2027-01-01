@@ -41,6 +41,30 @@ void AHavenCasinoTableActor::HandleInteract(APawn* InstigatorPawn)
 	Super::HandleInteract(InstigatorPawn);
 }
 
+AHavenSlotMachineActor::AHavenSlotMachineActor()
+{
+	StationKind = EHavenStationKind::SlotMachine;
+	DisplayName = FText::FromString(TEXT("Slots"));
+	PromptAction = FText::FromString(TEXT("Play slots"));
+}
+
+void AHavenSlotMachineActor::BeginPlay()
+{
+	Super::BeginPlay();
+	HavenApplyGreyboxMesh(Mesh, TEXT("/Engine/BasicShapes/Cube.Cube"), FVector(0.7f, 0.55f, 1.6f), FLinearColor(0.14f, 0.1f, 0.08f));
+}
+
+void AHavenSlotMachineActor::HandleInteract(APawn* InstigatorPawn)
+{
+	if (APlayerController* PC = InstigatorPawn ? Cast<APlayerController>(InstigatorPawn->GetController()) : nullptr)
+	{
+		if (UHavenPlayerComponent* Haven = UHavenPlayerComponent::FindOrAdd(PC))
+		{
+			Haven->OpenSlotsMachine();
+		}
+	}
+}
+
 AHavenCosmeticsKioskActor::AHavenCosmeticsKioskActor()
 {
 	StationKind = EHavenStationKind::CosmeticsKiosk;

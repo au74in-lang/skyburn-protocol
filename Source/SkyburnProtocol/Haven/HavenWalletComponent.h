@@ -34,6 +34,12 @@ public:
 	/** Spends scrip and counts it toward the daily wager cap. Amount must be a chip step for that game. */
 	bool TryWager(int32 Amount, FText& OutError, ESkyburnProtocolCasinoGame Game, int32 AlreadyOnThisPlay = 0);
 
+	/** Blackjack Perfect Pairs / 21+3. Uses the 50K side-bet cap and side-bet chip steps. */
+	bool TrySideBet(int32 Amount, FText& OutError, int32 AlreadyOnThisCircle = 0);
+
+	/** Split or double stake. Skips chip-step checks; still obeys the 100K hand cap and daily wager cap. */
+	bool TryHandWager(int32 Amount, FText& OutError, int32 HandTotalAfter);
+
 	/** Refunds a wager that never locked, and rolls back the daily total. */
 	void RefundWager(int32 Amount);
 

@@ -17,7 +17,7 @@ public:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haven")
-	ESkyburnProtocolCasinoGame Game = ESkyburnProtocolCasinoGame::Slots;
+	ESkyburnProtocolCasinoGame Game = ESkyburnProtocolCasinoGame::Blackjack;
 
 protected:
 	virtual void HandleInteract(APawn* InstigatorPawn) override;
@@ -33,7 +33,20 @@ public:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haven")
-	ESkyburnProtocolCasinoGame Game = ESkyburnProtocolCasinoGame::Slots;
+	ESkyburnProtocolCasinoGame Game = ESkyburnProtocolCasinoGame::Blackjack;
+
+protected:
+	virtual void HandleInteract(APawn* InstigatorPawn) override;
+};
+
+UCLASS()
+class SKYBURNPROTOCOL_API AHavenSlotMachineActor : public AHavenStationActor
+{
+	GENERATED_BODY()
+
+public:
+	AHavenSlotMachineActor();
+	virtual void BeginPlay() override;
 
 protected:
 	virtual void HandleInteract(APawn* InstigatorPawn) override;

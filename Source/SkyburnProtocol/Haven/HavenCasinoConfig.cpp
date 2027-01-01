@@ -28,6 +28,33 @@ static void HavenCasinoApplyDefaults(FHavenCasinoConfig& Config)
 	HavenFillRules(Config.Slots, HavenInteract::MaxBetPerPlayDefault, Standard);
 	HavenFillRules(Config.Blackjack, HavenInteract::BlackjackMaxBetDefault, HighTable);
 	HavenFillRules(Config.Dice, HavenInteract::MaxBetPerPlayDefault, Standard);
+	Config.BlackjackSideBets.MaxBet = HavenInteract::MaxBetPerPlayDefault;
+	Config.BlackjackSideBets.Denominations = Standard;
+	auto AddBet = [&](const TCHAR* Id, const TCHAR* Name, std::initializer_list<TPair<const TCHAR*, float>> Pays)
+	{
+		FHavenSideBetDef Bet;
+		Bet.Id = FName(Id);
+		Bet.DisplayName = Name;
+		Bet.bEnabled = true;
+		for (const TPair<const TCHAR*, float>& Pay : Pays)
+		{
+			Bet.PayTable.Add(FName(Pay.Key), Pay.Value);
+		}
+		Config.BlackjackSideBets.Bets.Add(Bet);
+	};
+	AddBet(TEXT("perfectPairs"), TEXT("Perfect Pairs"), { {TEXT("mixed"), 5.f}, {TEXT("colored"), 12.f}, {TEXT("perfect"), 25.f} });
+	AddBet(TEXT("twentyOnePlusThree"), TEXT("21+3"), { {TEXT("flush"), 5.f}, {TEXT("straight"), 10.f}, {TEXT("trips"), 30.f}, {TEXT("straightFlush"), 40.f}, {TEXT("suitedTrips"), 100.f} });
+	AddBet(TEXT("luckyLadies"), TEXT("Lucky Ladies"), { {TEXT("any20"), 4.f}, {TEXT("suited20"), 10.f}, {TEXT("matched20"), 25.f}, {TEXT("queenHearts"), 200.f}, {TEXT("queenHeartsDealerBJ"), 1000.f} });
+	AddBet(TEXT("busterBlackjack"), TEXT("Buster Blackjack"), { {TEXT("bust3"), 1.f}, {TEXT("bust4"), 2.f}, {TEXT("bust5"), 9.f}, {TEXT("bust6"), 50.f}, {TEXT("bust7"), 100.f}, {TEXT("bust8"), 250.f} });
+	AddBet(TEXT("royalMatch"), TEXT("Royal Match"), { {TEXT("suited"), 2.5f}, {TEXT("suitedKQ"), 25.f} });
+	AddBet(TEXT("matchTheDealer"), TEXT("Match the Dealer"), { {TEXT("nonSuited"), 4.f}, {TEXT("suited"), 11.f} });
+	AddBet(TEXT("luckyLucky"), TEXT("Lucky Lucky"), { {TEXT("total1920"), 2.f}, {TEXT("total21"), 3.f}, {TEXT("suited21"), 15.f}, {TEXT("678mixed"), 30.f}, {TEXT("777mixed"), 50.f}, {TEXT("678suited"), 100.f}, {TEXT("777suited"), 200.f} });
+	AddBet(TEXT("hot3"), TEXT("Hot 3"), { {TEXT("total19"), 1.f}, {TEXT("total20"), 2.f}, {TEXT("suited20"), 4.f}, {TEXT("total21"), 10.f}, {TEXT("suited21"), 20.f}, {TEXT("777"), 100.f} });
+	AddBet(TEXT("insurance"), TEXT("Insurance"), { {TEXT("dealerBlackjack"), 2.f} });
+	Config.MaxSplitHands = 4;
+	Config.bDoubleAfterSplit = true;
+	Config.bResplitAces = false;
+	Config.bHitSplitAces = false;
 	Config.RouletteBetSeconds = 20;
 	Config.RouletteSpinSeconds = 15;
 	Config.RouletteResultSeconds = 5;
@@ -124,12 +151,81 @@ void FHavenCasinoConfig::EnsureLoaded()
 	{
 		Cached.RoulettePayoutSeconds = FMath::Max(1, static_cast<int32>(Root->GetNumberField(TEXT("roulettePayoutSeconds"))));
 	}
+	if (Root->HasField(TEXT("maxSplitHands")))
+	{
+		Cached.MaxSplitHands = FMath::Clamp(static_cast<int32>(Root->GetNumberField(TEXT("maxSplitHands"))), 1, 4);
+	}
+	if (Root->HasField(TEXT("doubleAfterSplit")))
+	{
+		Cached.bDoubleAfterSplit = Root->GetBoolField(TEXT("doubleAfterSplit"));
+	}
+	if (Root->HasField(TEXT("resplitAces")))
+	{
+		Cached.bResplitAces = Root->GetBoolField(TEXT("resplitAces"));
+	}
+	if (Root->HasField(TEXT("hitSplitAces")))
+	{
+		Cached.bHitSplitAces = Root->GetBoolField(TEXT("hitSplitAces"));
+	}
 
 	HavenCasinoReadIntArray(Root, TEXT("betDenominations"), Cached.BetDenominations);
 	HavenCasinoReadGameRules(Root, TEXT("roulette"), Cached.Roulette);
 	HavenCasinoReadGameRules(Root, TEXT("slots"), Cached.Slots);
 	HavenCasinoReadGameRules(Root, TEXT("blackjack"), Cached.Blackjack);
 	HavenCasinoReadGameRules(Root, TEXT("dice"), Cached.Dice);
+
+	const TSharedPtr<FJsonObject>* SideObj = nullptr;
+	if (Root->TryGetObjectField(TEXT("blackjackSideBets"), SideObj) && SideObj && SideObj->IsValid())
+	{
+		if ((*SideObj)->HasField(TEXT("maxBet")))
+		{
+			Cached.BlackjackSideBets.MaxBet = FMath::Max(0, static_cast<int32>((*SideObj)->GetNumberField(TEXT("maxBet"))));
+		}
+		HavenCasinoReadIntArray(*SideObj, TEXT("denominations"), Cached.BlackjackSideBets.Denominations);
+		const TArray<TSharedPtr<FJsonValue>>* BetArray = nullptr;
+		if ((*SideObj)->TryGetArrayField(TEXT("bets"), BetArray) && BetArray)
+		{
+			TArray<FHavenSideBetDef> Loaded;
+			for (const TSharedPtr<FJsonValue>& Value : *BetArray)
+			{
+				const TSharedPtr<FJsonObject> Obj = Value.IsValid() ? Value->AsObject() : nullptr;
+				if (!Obj.IsValid())
+				{
+					continue;
+				}
+				FHavenSideBetDef Bet;
+				Bet.Id = FName(*Obj->GetStringField(TEXT("id")));
+				Bet.DisplayName = Obj->HasField(TEXT("name")) ? Obj->GetStringField(TEXT("name")) : Bet.Id.ToString();
+				Bet.bEnabled = !Obj->HasField(TEXT("enabled")) || Obj->GetBoolField(TEXT("enabled"));
+				if (const FHavenSideBetDef* DefaultBet = Cached.BlackjackSideBets.Bets.FindByPredicate([&Bet](const FHavenSideBetDef& Existing) { return Existing.Id == Bet.Id; }))
+				{
+					Bet.PayTable = DefaultBet->PayTable;
+				}
+				const TSharedPtr<FJsonObject>* PayObj = nullptr;
+				if (Obj->TryGetObjectField(TEXT("payTable"), PayObj) && PayObj && PayObj->IsValid())
+				{
+					TArray<FName> Keys;
+					Bet.PayTable.GetKeys(Keys);
+					for (const FName& Key : Keys)
+					{
+						const FString KeyString = Key.ToString();
+						if ((*PayObj)->HasField(KeyString))
+						{
+							Bet.PayTable.Add(Key, static_cast<float>((*PayObj)->GetNumberField(KeyString)));
+						}
+					}
+				}
+				if (!Bet.Id.IsNone())
+				{
+					Loaded.Add(Bet);
+				}
+			}
+			if (Loaded.Num() > 0)
+			{
+				Cached.BlackjackSideBets.Bets = MoveTemp(Loaded);
+			}
+		}
+	}
 }
 
 const FHavenCasinoConfig& FHavenCasinoConfig::Get()
@@ -212,4 +308,49 @@ int32 FHavenCasinoConfig::ClampBetToRules(int32 Amount, ESkyburnProtocolCasinoGa
 		return FMath::Min(Amount, Cap);
 	}
 	return Amount;
+}
+
+const FHavenBlackjackSideBetConfig& FHavenCasinoConfig::BlackjackSideBets()
+{
+	return Get().BlackjackSideBets;
+}
+
+bool FHavenCasinoConfig::IsAllowedSideBetAmount(int32 Amount)
+{
+	return BlackjackSideBets().Denominations.Contains(Amount);
+}
+
+const FHavenSideBetDef* FHavenCasinoConfig::FindSideBet(FName Id)
+{
+	return BlackjackSideBets().Bets.FindByPredicate([Id](const FHavenSideBetDef& Bet) { return Bet.Id == Id; });
+}
+
+TArray<FHavenSideBetDef> FHavenCasinoConfig::EnabledSideBets(bool bIncludeInsurance)
+{
+	TArray<FHavenSideBetDef> Out;
+	for (const FHavenSideBetDef& Bet : BlackjackSideBets().Bets)
+	{
+		if (!Bet.bEnabled)
+		{
+			continue;
+		}
+		if (!bIncludeInsurance && Bet.Id == TEXT("insurance"))
+		{
+			continue;
+		}
+		Out.Add(Bet);
+	}
+	return Out;
+}
+
+float FHavenCasinoConfig::SideBetOdds(FName BetId, FName Outcome)
+{
+	if (const FHavenSideBetDef* Bet = FindSideBet(BetId))
+	{
+		if (const float* Odds = Bet->PayTable.Find(Outcome))
+		{
+			return *Odds;
+		}
+	}
+	return 0.f;
 }

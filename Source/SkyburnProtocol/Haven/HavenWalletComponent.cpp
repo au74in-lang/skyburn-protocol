@@ -143,6 +143,72 @@ bool UHavenWalletComponent::TryWager(int32 Amount, FText& OutError, ESkyburnProt
 	return true;
 }
 
+bool UHavenWalletComponent::TrySideBet(int32 Amount, FText& OutError, int32 AlreadyOnThisCircle)
+{
+	RefreshUtcDay();
+	ASkyburnProtocolPlayerState* PS = GetPS();
+	if (!PS || !PS->HasAuthority() || Amount <= 0)
+	{
+		OutError = FText::FromString(TEXT("Side bet refused."));
+		return false;
+	}
+	if (!FHavenCasinoConfig::IsAllowedSideBetAmount(Amount))
+	{
+		OutError = FText::FromString(TEXT("Side bets use chips of 1,000 / 5,000 / 10,000 / 25,000 / 50,000 scrip."));
+		return false;
+	}
+	const int32 CircleTotal = AlreadyOnThisCircle + Amount;
+	const int32 Cap = FHavenCasinoConfig::BlackjackSideBets().MaxBet;
+	if (Cap > 0 && CircleTotal > Cap)
+	{
+		OutError = FText::FromString(FString::Printf(TEXT("Max side bet is %d scrip per circle."), Cap));
+		return false;
+	}
+	OutError = DescribeCapBlock(Amount);
+	if (!OutError.IsEmpty())
+	{
+		return false;
+	}
+	if (!PS->SpendCurrency(Amount))
+	{
+		OutError = FText::FromString(TEXT("Not enough scrip."));
+		return false;
+	}
+	DailyWagered += Amount;
+	OutError = FText::GetEmpty();
+	return true;
+}
+
+bool UHavenWalletComponent::TryHandWager(int32 Amount, FText& OutError, int32 HandTotalAfter)
+{
+	RefreshUtcDay();
+	ASkyburnProtocolPlayerState* PS = GetPS();
+	if (!PS || !PS->HasAuthority() || Amount <= 0)
+	{
+		OutError = FText::FromString(TEXT("Bet refused."));
+		return false;
+	}
+	const int32 Cap = FHavenCasinoConfig::MaxBetForGame(ESkyburnProtocolCasinoGame::Blackjack);
+	if (Cap > 0 && HandTotalAfter > Cap)
+	{
+		OutError = FText::FromString(FString::Printf(TEXT("Max bet is %d scrip per hand."), Cap));
+		return false;
+	}
+	OutError = DescribeCapBlock(Amount);
+	if (!OutError.IsEmpty())
+	{
+		return false;
+	}
+	if (!PS->SpendCurrency(Amount))
+	{
+		OutError = FText::FromString(TEXT("Not enough scrip."));
+		return false;
+	}
+	DailyWagered += Amount;
+	OutError = FText::GetEmpty();
+	return true;
+}
+
 void UHavenWalletComponent::RefundWager(int32 Amount)
 {
 	RefreshUtcDay();

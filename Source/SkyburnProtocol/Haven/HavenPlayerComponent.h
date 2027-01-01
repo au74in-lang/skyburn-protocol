@@ -14,11 +14,22 @@ class AHavenSeatActor;
 class UHavenPanelWidget;
 class UHavenDialogueWidget;
 class UHavenCasinoGameWidget;
+class UHavenSlotsWidget;
 class UHavenRouletteHudWidget;
 class UHavenCosmeticsStoreWidget;
 class UHavenQuestTerminalWidget;
 class UHavenQuestTrackerWidget;
 class UHavenMarketBrowseWidget;
+
+struct FHavenBJHand
+{
+	TArray<int32> Ranks;
+	TArray<int32> Suits;
+	int32 Bet = 0;
+	bool bFromSplit = false;
+	bool bDoubled = false;
+	bool bDone = false;
+};
 
 UCLASS(ClassGroup = (Haven), meta = (BlueprintSpawnableComponent))
 class SKYBURNPROTOCOL_API UHavenPlayerComponent : public UActorComponent
@@ -34,6 +45,7 @@ public:
 
 	void OpenStation(AHavenStationActor* Station);
 	void OpenCasinoGame(ESkyburnProtocolCasinoGame Game);
+	void OpenSlotsMachine();
 	void OpenCosmeticsStore();
 	void OpenQuestTerminal();
 	void OpenMarketStall(const FString& StallName);
@@ -44,6 +56,8 @@ public:
 	bool TryHandleEscape();
 
 	void RequestCasinoPlay(ESkyburnProtocolCasinoGame Game, int32 Amount, FName Choice);
+	void RequestBlackjackDeal(int32 MainBet, const TArray<int32>& SideStakes);
+	void RequestInsurance(int32 Amount);
 	void RequestRouletteBet(FName SpotId, int32 Amount);
 	void RequestRouletteClear();
 	void RequestQuestAction(FName Action, FName QuestId);
@@ -56,10 +70,22 @@ public:
 	void ClientCasinoStatus(const FString& Status);
 
 	UFUNCTION(Client, Reliable)
+	void ClientBlackjackView(const FString& HandsText, int32 ActiveIndex, bool bInsuranceOpen);
+
+	UFUNCTION(Client, Reliable)
+	void ClientSlotsResult(int32 ReelA, int32 ReelB, int32 ReelC, int32 Paid, const FString& Message);
+
+	UFUNCTION(Client, Reliable)
 	void ClientQuestStatus(const FString& Status);
 
 	UFUNCTION(Server, Reliable)
 	void ServerCasinoPlay(ESkyburnProtocolCasinoGame Game, int32 Amount, FName Choice);
+
+	UFUNCTION(Server, Reliable)
+	void ServerBlackjackDeal(int32 MainBet, const TArray<int32>& SideStakes);
+
+	UFUNCTION(Server, Reliable)
+	void ServerInsurance(int32 Amount);
 
 	UFUNCTION(Server, Reliable)
 	void ServerRouletteBet(AHavenRouletteTableActor* Table, FName SpotId, int32 Amount);
@@ -83,6 +109,7 @@ protected:
 
 	UPROPERTY() TObjectPtr<UHavenDialogueWidget> DialogueWidget;
 	UPROPERTY() TObjectPtr<UHavenCasinoGameWidget> CasinoWidget;
+	UPROPERTY() TObjectPtr<UHavenSlotsWidget> SlotsWidget;
 	UPROPERTY() TObjectPtr<UHavenRouletteHudWidget> RouletteHud;
 	UPROPERTY() TObjectPtr<UHavenCosmeticsStoreWidget> CosmeticsWidget;
 	UPROPERTY() TObjectPtr<UHavenQuestTerminalWidget> QuestWidget;
@@ -96,6 +123,21 @@ protected:
 
 	TArray<int32> BlackjackPlayer;
 	TArray<int32> BlackjackDealer;
+	TArray<int32> BlackjackPlayerSuits;
+	TArray<int32> BlackjackDealerSuits;
+	TArray<FHavenBJHand> BlackjackHands;
+	int32 ActiveHandIndex = 0;
 	int32 BlackjackBet = 0;
 	bool bBlackjackLive = false;
+	bool bInsuranceOpen = false;
+	TArray<int32> BlackjackSideStakes;
+	int32 InsuranceStake = 0;
+	void FinishBlackjackDealer(class UHavenWalletComponent* Wallet, const FString& Prefix);
+	void SettleImmediateSideBets(class UHavenWalletComponent* Wallet, FString& SideLine);
+	void SyncActiveHand();
+	void AdvanceOrFinish(class UHavenWalletComponent* Wallet, const FString& Prefix);
+	void PublishBlackjackView(const FString& Status);
+	bool CanSplitActiveHand() const;
+	bool CanDoubleActiveHand() const;
+	bool CanHitActiveHand() const;
 };

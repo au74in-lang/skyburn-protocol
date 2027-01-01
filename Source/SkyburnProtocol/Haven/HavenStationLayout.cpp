@@ -28,12 +28,14 @@ void FHavenStationLayout::LoadDefaults()
 	// Offsets are from Player Start so L_Haven can be tested immediately.
 	// IslandLocation is the L_Haven_Island reuse table: plaza at origin, +X east, +Y north.
 	Rows.Add(MakeRow(TEXT("roulette"), EHavenStationKind::RouletteTable, ESkyburnProtocolCasinoGame::Roulette, FVector(180.f, 420.f, 0.f), FVector(-360.f, 900.f, 40.f), 180.f, TEXT("Roulette"), TEXT("Play roulette")));
-	Rows.Add(MakeRow(TEXT("slots-dealer"), EHavenStationKind::CasinoDealer, ESkyburnProtocolCasinoGame::Slots, FVector(280.f, 520.f, 0.f), FVector(-120.f, 980.f, 90.f), 180.f, TEXT("Ryn Calder"), TEXT("Talk to Ryn Calder")));
-	Rows.Add(MakeRow(TEXT("slots"), EHavenStationKind::CasinoTable, ESkyburnProtocolCasinoGame::Slots, FVector(280.f, 420.f, 0.f), FVector(-120.f, 900.f, 40.f), 180.f, TEXT("Slots"), TEXT("Play slots")));
-	Rows.Add(MakeRow(TEXT("blackjack-dealer"), EHavenStationKind::CasinoDealer, ESkyburnProtocolCasinoGame::Blackjack, FVector(380.f, 520.f, 0.f), FVector(120.f, 980.f, 90.f), 180.f, TEXT("Ivo Marsh"), TEXT("Talk to Ivo Marsh")));
-	Rows.Add(MakeRow(TEXT("blackjack"), EHavenStationKind::CasinoTable, ESkyburnProtocolCasinoGame::Blackjack, FVector(380.f, 420.f, 0.f), FVector(120.f, 900.f, 40.f), 180.f, TEXT("Blackjack"), TEXT("Play blackjack")));
-	Rows.Add(MakeRow(TEXT("dice-dealer"), EHavenStationKind::CasinoDealer, ESkyburnProtocolCasinoGame::Dice, FVector(480.f, 520.f, 0.f), FVector(360.f, 980.f, 90.f), 180.f, TEXT("Pell Orin"), TEXT("Talk to Pell Orin")));
-	Rows.Add(MakeRow(TEXT("dice"), EHavenStationKind::CasinoTable, ESkyburnProtocolCasinoGame::Dice, FVector(480.f, 420.f, 0.f), FVector(360.f, 900.f, 40.f), 180.f, TEXT("Drift dice"), TEXT("Play drift dice")));
+	Rows.Add(MakeRow(TEXT("slots-a"), EHavenStationKind::SlotMachine, ESkyburnProtocolCasinoGame::Slots, FVector(250.f, 420.f, 0.f), FVector(-150.f, 900.f, 40.f), 180.f, TEXT("Slots A"), TEXT("Play slots")));
+	Rows.Add(MakeRow(TEXT("slots-b"), EHavenStationKind::SlotMachine, ESkyburnProtocolCasinoGame::Slots, FVector(310.f, 420.f, 0.f), FVector(-90.f, 900.f, 40.f), 180.f, TEXT("Slots B"), TEXT("Play slots")));
+	Rows.Add(MakeRow(TEXT("slots-c"), EHavenStationKind::SlotMachine, ESkyburnProtocolCasinoGame::Slots, FVector(370.f, 420.f, 0.f), FVector(-30.f, 900.f, 40.f), 180.f, TEXT("Slots C"), TEXT("Play slots")));
+	Rows.Add(MakeRow(TEXT("slots-d"), EHavenStationKind::SlotMachine, ESkyburnProtocolCasinoGame::Slots, FVector(430.f, 420.f, 0.f), FVector(30.f, 900.f, 40.f), 180.f, TEXT("Slots D"), TEXT("Play slots")));
+	Rows.Add(MakeRow(TEXT("blackjack-dealer"), EHavenStationKind::CasinoDealer, ESkyburnProtocolCasinoGame::Blackjack, FVector(500.f, 520.f, 0.f), FVector(120.f, 980.f, 90.f), 180.f, TEXT("Ivo Marsh"), TEXT("Talk to Ivo Marsh")));
+	Rows.Add(MakeRow(TEXT("blackjack"), EHavenStationKind::CasinoTable, ESkyburnProtocolCasinoGame::Blackjack, FVector(500.f, 420.f, 0.f), FVector(120.f, 900.f, 40.f), 180.f, TEXT("Blackjack"), TEXT("Play blackjack")));
+	Rows.Add(MakeRow(TEXT("dice-dealer"), EHavenStationKind::CasinoDealer, ESkyburnProtocolCasinoGame::Dice, FVector(600.f, 520.f, 0.f), FVector(360.f, 980.f, 90.f), 180.f, TEXT("Pell Orin"), TEXT("Talk to Pell Orin")));
+	Rows.Add(MakeRow(TEXT("dice"), EHavenStationKind::CasinoTable, ESkyburnProtocolCasinoGame::Dice, FVector(600.f, 420.f, 0.f), FVector(360.f, 900.f, 40.f), 180.f, TEXT("Drift dice"), TEXT("Play drift dice")));
 	Rows.Add(MakeRow(TEXT("cosmetics"), EHavenStationKind::CosmeticsKiosk, ESkyburnProtocolCasinoGame::Roulette, FVector(520.f, 80.f, 0.f), FVector(700.f, 80.f, 90.f), -90.f, TEXT("Cosmetics"), TEXT("Browse cosmetics")));
 	Rows.Add(MakeRow(TEXT("quest-terminal"), EHavenStationKind::QuestTerminal, ESkyburnProtocolCasinoGame::Roulette, FVector(-420.f, 80.f, 0.f), FVector(-700.f, 80.f, 90.f), 90.f, TEXT("Haven Relay"), TEXT("Use quest terminal")));
 	Rows.Add(MakeRow(TEXT("quest-giver"), EHavenStationKind::QuestGiver, ESkyburnProtocolCasinoGame::Roulette, FVector(-360.f, 20.f, 0.f), FVector(-640.f, 20.f, 90.f), 90.f, TEXT("Sera Holt"), TEXT("Talk to Sera Holt")));
@@ -47,6 +49,7 @@ void FHavenStationLayout::LoadDefaults()
 static EHavenStationKind ParseKind(const FString& Text)
 {
 	if (Text.Equals(TEXT("CasinoDealer"), ESearchCase::IgnoreCase)) return EHavenStationKind::CasinoDealer;
+	if (Text.Equals(TEXT("SlotMachine"), ESearchCase::IgnoreCase)) return EHavenStationKind::SlotMachine;
 	if (Text.Equals(TEXT("RouletteTable"), ESearchCase::IgnoreCase)) return EHavenStationKind::RouletteTable;
 	if (Text.Equals(TEXT("CosmeticsKiosk"), ESearchCase::IgnoreCase)) return EHavenStationKind::CosmeticsKiosk;
 	if (Text.Equals(TEXT("QuestTerminal"), ESearchCase::IgnoreCase)) return EHavenStationKind::QuestTerminal;

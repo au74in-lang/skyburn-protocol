@@ -63,22 +63,17 @@ void UHavenDialogueWidget::ShowNode(int32 Node)
 	}
 	else
 	{
-		const FString GameName = Game == ESkyburnProtocolCasinoGame::Blackjack ? TEXT("blackjack")
-			: Game == ESkyburnProtocolCasinoGame::Dice ? TEXT("drift dice") : TEXT("slots");
+		const FString GameName = Game == ESkyburnProtocolCasinoGame::Dice ? TEXT("drift dice") : TEXT("blackjack");
 		switch (Node)
 		{
 		case 1:
-			if (Game == ESkyburnProtocolCasinoGame::Blackjack)
-			{
-				Line = TEXT("Dealer stands on 17. Natural 21 pays 3 to 2. Push returns the hand. Chips only.");
-			}
-			else if (Game == ESkyburnProtocolCasinoGame::Dice)
+			if (Game == ESkyburnProtocolCasinoGame::Dice)
 			{
 				Line = TEXT("Two dice. Low is 6 or less, high is 8 or more, both pay even. Seven pays 4 to 1.");
 			}
 			else
 			{
-				Line = TEXT("Three reels. Three of a kind pays 8 to 1, relic three pays 16 to 1, a pair pays 1 to 2.");
+				Line = TEXT("Dealer stands on 17. Natural 21 pays 3 to 2. Push returns the hand. Chips only.");
 			}
 			Choices = { TEXT("Back"), TEXT("Leave") };
 			break;

@@ -3,12 +3,14 @@
 #include "Haven/HavenPlayerComponent.h"
 #include "Haven/HavenCasinoActors.h"
 #include "Haven/HavenCasinoConfig.h"
+#include "Haven/HavenBlackjackRules.h"
 #include "Haven/HavenQuestCatalog.h"
 #include "Haven/HavenQuestStateComponent.h"
 #include "Haven/HavenRouletteTableActor.h"
 #include "Haven/HavenStationActor.h"
 #include "Haven/HavenWalletComponent.h"
 #include "UI/Haven/HavenCasinoGameWidget.h"
+#include "UI/Haven/HavenSlotsWidget.h"
 #include "UI/Haven/HavenCosmeticsStoreWidget.h"
 #include "UI/Haven/HavenDialogueWidget.h"
 #include "UI/Haven/HavenMarketBrowseWidget.h"
@@ -70,6 +72,11 @@ void UHavenPlayerComponent::EnsureWidgets()
 		CasinoWidget = CreateWidget<UHavenCasinoGameWidget>(PC, UHavenCasinoGameWidget::StaticClass());
 		if (CasinoWidget) CasinoWidget->SetOwnerController(PC);
 	}
+	if (!SlotsWidget)
+	{
+		SlotsWidget = CreateWidget<UHavenSlotsWidget>(PC, UHavenSlotsWidget::StaticClass());
+		if (SlotsWidget) SlotsWidget->SetOwnerController(PC);
+	}
 	if (!RouletteHud)
 	{
 		RouletteHud = CreateWidget<UHavenRouletteHudWidget>(PC, UHavenRouletteHudWidget::StaticClass());
@@ -104,6 +111,7 @@ void UHavenPlayerComponent::HideAllPanels()
 {
 	if (DialogueWidget) DialogueWidget->RemoveFromParent();
 	if (CasinoWidget) CasinoWidget->RemoveFromParent();
+	if (SlotsWidget) SlotsWidget->RemoveFromParent();
 	if (RouletteHud) RouletteHud->RemoveFromParent();
 	if (CosmeticsWidget) CosmeticsWidget->RemoveFromParent();
 	if (QuestWidget) QuestWidget->RemoveFromParent();
@@ -185,7 +193,7 @@ void UHavenPlayerComponent::ClientOpenStation_Implementation(AHavenStationActor*
 		if (DialogueWidget)
 		{
 			const AHavenCasinoDealerActor* Dealer = Cast<AHavenCasinoDealerActor>(Station);
-			DialogueWidget->SetupDealer(Station, Dealer ? Dealer->Game : ESkyburnProtocolCasinoGame::Slots, Station->DisplayName.ToString());
+			DialogueWidget->SetupDealer(Station, Dealer ? Dealer->Game : ESkyburnProtocolCasinoGame::Blackjack, Station->DisplayName.ToString());
 			ShowPanel(DialogueWidget, EHavenPanelKind::Dialogue);
 		}
 		break;
@@ -194,6 +202,9 @@ void UHavenPlayerComponent::ClientOpenStation_Implementation(AHavenStationActor*
 		{
 			OpenCasinoGame(Table->Game);
 		}
+		break;
+	case EHavenStationKind::SlotMachine:
+		OpenSlotsMachine();
 		break;
 	case EHavenStationKind::RouletteTable:
 		BeginRoulettePlay(Cast<AHavenRouletteTableActor>(Station));
@@ -228,16 +239,31 @@ void UHavenPlayerComponent::ClientOpenStation_Implementation(AHavenStationActor*
 
 void UHavenPlayerComponent::OpenCasinoGame(ESkyburnProtocolCasinoGame Game)
 {
+	if (Game == ESkyburnProtocolCasinoGame::Slots)
+	{
+		OpenSlotsMachine();
+		return;
+	}
 	EnsureWidgets();
 	if (!CasinoWidget)
 	{
 		return;
 	}
 	CasinoWidget->SetupGame(Game);
-	EHavenPanelKind Kind = EHavenPanelKind::Slots;
-	if (Game == ESkyburnProtocolCasinoGame::Blackjack) Kind = EHavenPanelKind::Blackjack;
+	EHavenPanelKind Kind = EHavenPanelKind::Blackjack;
 	if (Game == ESkyburnProtocolCasinoGame::Dice) Kind = EHavenPanelKind::DriftDice;
 	ShowPanel(CasinoWidget, Kind);
+}
+
+void UHavenPlayerComponent::OpenSlotsMachine()
+{
+	EnsureWidgets();
+	if (!SlotsWidget)
+	{
+		return;
+	}
+	SlotsWidget->SetupMachine();
+	ShowPanel(SlotsWidget, EHavenPanelKind::Slots);
 }
 
 void UHavenPlayerComponent::OpenCosmeticsStore()
@@ -286,6 +312,16 @@ void UHavenPlayerComponent::RequestCasinoPlay(ESkyburnProtocolCasinoGame Game, i
 	ServerCasinoPlay(Game, Amount, Choice);
 }
 
+void UHavenPlayerComponent::RequestBlackjackDeal(int32 MainBet, const TArray<int32>& SideStakes)
+{
+	ServerBlackjackDeal(MainBet, SideStakes);
+}
+
+void UHavenPlayerComponent::RequestInsurance(int32 Amount)
+{
+	ServerInsurance(Amount);
+}
+
 void UHavenPlayerComponent::RequestRouletteBet(FName SpotId, int32 Amount)
 {
 	ServerRouletteBet(ActiveRoulette.Get(), SpotId, Amount);
@@ -307,11 +343,31 @@ void UHavenPlayerComponent::SetSeated(AHavenSeatActor* Seat, bool bSit)
 	ServerSetSeated(Seat, bSit);
 }
 
+void UHavenPlayerComponent::ClientSlotsResult_Implementation(int32 ReelA, int32 ReelB, int32 ReelC, int32 Paid, const FString& Message)
+{
+	if (SlotsWidget)
+	{
+		SlotsWidget->ShowResult(ReelA, ReelB, ReelC, Paid, Message);
+	}
+}
+
+void UHavenPlayerComponent::ClientBlackjackView_Implementation(const FString& HandsText, int32 ActiveIndex, bool bInsuranceOpen)
+{
+	if (CasinoWidget)
+	{
+		CasinoWidget->ShowHands(HandsText, ActiveIndex, bInsuranceOpen);
+	}
+}
+
 void UHavenPlayerComponent::ClientCasinoStatus_Implementation(const FString& Status)
 {
 	if (CasinoWidget)
 	{
 		CasinoWidget->SetStatus(FText::FromString(Status));
+	}
+	if (SlotsWidget && OpenKind == EHavenPanelKind::Slots)
+	{
+		SlotsWidget->SetMachineStatus(Status);
 	}
 	if (RouletteHud && OpenKind == EHavenPanelKind::RoulettePlay)
 	{
@@ -374,55 +430,113 @@ void UHavenPlayerComponent::ServerCasinoPlay_Implementation(ESkyburnProtocolCasi
 	}
 
 	FText Error;
-	if (Game == ESkyburnProtocolCasinoGame::Blackjack && (Choice == TEXT("hit") || Choice == TEXT("stand")))
+	if (Game == ESkyburnProtocolCasinoGame::Blackjack && (Choice == TEXT("hit") || Choice == TEXT("stand") || Choice == TEXT("double") || Choice == TEXT("split")))
 	{
-		if (!bBlackjackLive)
+		if (!bBlackjackLive || !BlackjackHands.IsValidIndex(ActiveHandIndex))
 		{
 			ClientCasinoStatus(TEXT("Deal a hand first."));
 			return;
 		}
+		if (bInsuranceOpen)
+		{
+			ClientCasinoStatus(TEXT("Take insurance or decline, then play."));
+			return;
+		}
+
+		FHavenBJHand& Hand = BlackjackHands[ActiveHandIndex];
 		if (Choice == TEXT("hit"))
 		{
-			BlackjackPlayer.Add(HavenDrawCard());
-			if (HavenHandValue(BlackjackPlayer) > 21)
+			if (!CanHitActiveHand())
 			{
-				bBlackjackLive = false;
-				ClientCasinoStatus(FString::Printf(TEXT("Bust. Hand %d."), HavenHandValue(BlackjackPlayer)));
+				ClientCasinoStatus(TEXT("This hand cannot hit."));
+				return;
+			}
+			const FHavenCard Hit = HavenBlackjackRules::DrawCard();
+			Hand.Ranks.Add(Hit.Rank);
+			Hand.Suits.Add(Hit.Suit);
+			SyncActiveHand();
+			if (HavenHandValue(Hand.Ranks) > 21 || HavenHandValue(Hand.Ranks) == 21)
+			{
+				Hand.bDone = true;
+				AdvanceOrFinish(Wallet, HavenHandValue(Hand.Ranks) > 21 ? TEXT("Bust.") : TEXT(""));
 			}
 			else
 			{
-				ClientCasinoStatus(FString::Printf(TEXT("Hand %d. Hit or stand."), HavenHandValue(BlackjackPlayer)));
+				PublishBlackjackView(FString::Printf(TEXT("Hand %d. Hit, stand, double, or split."), HavenHandValue(Hand.Ranks)));
+			}
+			return;
+		}
+		if (Choice == TEXT("double"))
+		{
+			if (!CanDoubleActiveHand())
+			{
+				ClientCasinoStatus(TEXT("Double is not available."));
+				return;
+			}
+			FText DoubleError;
+			if (!Wallet->TryHandWager(Hand.Bet, DoubleError, Hand.Bet * 2))
+			{
+				ClientCasinoStatus(DoubleError.ToString());
+				return;
+			}
+			Hand.Bet *= 2;
+			Hand.bDoubled = true;
+			const FHavenCard Hit = HavenBlackjackRules::DrawCard();
+			Hand.Ranks.Add(Hit.Rank);
+			Hand.Suits.Add(Hit.Suit);
+			Hand.bDone = true;
+			SyncActiveHand();
+			AdvanceOrFinish(Wallet, TEXT("Doubled."));
+			return;
+		}
+		if (Choice == TEXT("split"))
+		{
+			if (!CanSplitActiveHand())
+			{
+				ClientCasinoStatus(TEXT("Split is not available."));
+				return;
+			}
+			FText SplitError;
+			if (!Wallet->TryHandWager(Hand.Bet, SplitError, Hand.Bet))
+			{
+				ClientCasinoStatus(SplitError.ToString());
+				return;
+			}
+			FHavenBJHand NewHand;
+			NewHand.Ranks = { Hand.Ranks[1] };
+			NewHand.Suits = { Hand.Suits.IsValidIndex(1) ? Hand.Suits[1] : 0 };
+			NewHand.Bet = Hand.Bet;
+			NewHand.bFromSplit = true;
+			Hand.Ranks.SetNum(1);
+			Hand.Suits.SetNum(1);
+			Hand.bFromSplit = true;
+			const FHavenCard A = HavenBlackjackRules::DrawCard();
+			const FHavenCard B = HavenBlackjackRules::DrawCard();
+			Hand.Ranks.Add(A.Rank);
+			Hand.Suits.Add(A.Suit);
+			NewHand.Ranks.Add(B.Rank);
+			NewHand.Suits.Add(B.Suit);
+			const bool bSplitAces = Hand.Ranks[0] == 1;
+			if (bSplitAces && !FHavenCasinoConfig::Get().bHitSplitAces)
+			{
+				Hand.bDone = true;
+				NewHand.bDone = true;
+			}
+			BlackjackHands.Insert(NewHand, ActiveHandIndex + 1);
+			SyncActiveHand();
+			if (Hand.bDone)
+			{
+				AdvanceOrFinish(Wallet, TEXT("Split aces."));
+			}
+			else
+			{
+				PublishBlackjackView(TEXT("Split. Play the highlighted hand."));
 			}
 			return;
 		}
 
-		while (HavenHandValue(BlackjackDealer) < 17)
-		{
-			BlackjackDealer.Add(HavenDrawCard());
-		}
-		const int32 PlayerValue = HavenHandValue(BlackjackPlayer);
-		const int32 DealerValue = HavenHandValue(BlackjackDealer);
-		bBlackjackLive = false;
-		if (PlayerValue > 21)
-		{
-			ClientCasinoStatus(TEXT("Bust."));
-		}
-		else if (DealerValue > 21 || PlayerValue > DealerValue)
-		{
-			const bool bNatural = PlayerValue == 21 && BlackjackPlayer.Num() == 2;
-			const int32 Credit = bNatural ? FMath::RoundToInt(BlackjackBet * 2.5f) : BlackjackBet * 2;
-			Wallet->CreditWin(Credit);
-			ClientCasinoStatus(FString::Printf(TEXT("You win. Paid %d. Hand %d vs %d."), Credit, PlayerValue, DealerValue));
-		}
-		else if (PlayerValue == DealerValue)
-		{
-			Wallet->CreditWin(BlackjackBet);
-			ClientCasinoStatus(TEXT("Push. Bet returned."));
-		}
-		else
-		{
-			ClientCasinoStatus(FString::Printf(TEXT("Dealer wins. Hand %d vs %d."), PlayerValue, DealerValue));
-		}
+		Hand.bDone = true;
+		AdvanceOrFinish(Wallet, TEXT(""));
 		return;
 	}
 
@@ -450,7 +564,7 @@ void UHavenPlayerComponent::ServerCasinoPlay_Implementation(ESkyburnProtocolCasi
 		{
 			Wallet->CreditWin(Credit);
 		}
-		ClientCasinoStatus(FString::Printf(TEXT("Reels %d %d %d. Paid %d."), A, B, C, Credit));
+		ClientSlotsResult(A, B, C, Credit, FString::Printf(TEXT("Payline paid %d scrip."), Credit));
 		return;
 	}
 
@@ -471,20 +585,372 @@ void UHavenPlayerComponent::ServerCasinoPlay_Implementation(ESkyburnProtocolCasi
 
 	if (Game == ESkyburnProtocolCasinoGame::Blackjack && Choice == TEXT("deal"))
 	{
-		BlackjackBet = Amount;
-		BlackjackPlayer = { HavenDrawCard(), HavenDrawCard() };
-		BlackjackDealer = { HavenDrawCard(), HavenDrawCard() };
-		bBlackjackLive = true;
-		if (HavenHandValue(BlackjackPlayer) == 21)
+		ServerBlackjackDeal(Amount, TArray<int32>());
+	}
+}
+
+static bool HavenPlaceSideCircle(UHavenWalletComponent* Wallet, int32 Total, int32& Placed, FText& Error)
+{
+	int32 Remaining = Total;
+	const TArray<int32>& Chips = FHavenCasinoConfig::BlackjackSideBets().Denominations;
+	while (Remaining > 0)
+	{
+		int32 Chip = 0;
+		for (int32 i = Chips.Num() - 1; i >= 0; --i)
 		{
-			bBlackjackLive = false;
-			const int32 Credit = FMath::RoundToInt(Amount * 2.5f);
-			Wallet->CreditWin(Credit);
-			ClientCasinoStatus(FString::Printf(TEXT("Natural 21. Paid %d."), Credit));
+			if (Chips[i] <= Remaining)
+			{
+				Chip = Chips[i];
+				break;
+			}
+		}
+		if (Chip <= 0 || !Wallet->TrySideBet(Chip, Error, Placed))
+		{
+			return false;
+		}
+		Placed += Chip;
+		Remaining -= Chip;
+	}
+	return true;
+}
+
+void UHavenPlayerComponent::SettleImmediateSideBets(UHavenWalletComponent* Wallet, FString& SideLine)
+{
+	if (!Wallet || BlackjackPlayer.Num() < 2 || BlackjackDealer.Num() < 1)
+	{
+		return;
+	}
+	const FHavenCard P1{ BlackjackPlayer[0], BlackjackPlayerSuits.IsValidIndex(0) ? BlackjackPlayerSuits[0] : 0 };
+	const FHavenCard P2{ BlackjackPlayer[1], BlackjackPlayerSuits.IsValidIndex(1) ? BlackjackPlayerSuits[1] : 0 };
+	const FHavenCard Up{ BlackjackDealer[0], BlackjackDealerSuits.IsValidIndex(0) ? BlackjackDealerSuits[0] : 0 };
+	const FHavenCard Hole{ BlackjackDealer.IsValidIndex(1) ? BlackjackDealer[1] : 1, BlackjackDealerSuits.IsValidIndex(1) ? BlackjackDealerSuits[1] : 0 };
+	const bool bDealerBJ = BlackjackDealer.Num() >= 2 && HavenBlackjackRules::IsBlackjack(Up, Hole);
+	const TArray<FHavenSideBetDef> Bets = FHavenCasinoConfig::EnabledSideBets(false);
+
+	auto Pay = [&](int32 Index, FName Outcome, float ExtraOdds = -1.f)
+	{
+		if (!BlackjackSideStakes.IsValidIndex(Index) || BlackjackSideStakes[Index] <= 0 || !Bets.IsValidIndex(Index))
+		{
 			return;
 		}
-		ClientCasinoStatus(FString::Printf(TEXT("Hand %d. Dealer shows %d. Hit or stand."), HavenHandValue(BlackjackPlayer), BlackjackDealer[0] == 1 ? 11 : FMath::Min(BlackjackDealer[0], 10)));
+		const float Odds = ExtraOdds >= 0.f ? ExtraOdds : (Outcome.IsNone() ? 0.f : FHavenCasinoConfig::SideBetOdds(Bets[Index].Id, Outcome));
+		const int32 Credit = HavenBlackjackRules::CreditFromOdds(BlackjackSideStakes[Index], Odds);
+		if (Credit > 0)
+		{
+			Wallet->CreditWin(Credit);
+			SideLine += FString::Printf(TEXT(" WIN %s paid %d."), *Bets[Index].DisplayName, Credit);
+		}
+	};
+
+	for (int32 i = 0; i < Bets.Num(); ++i)
+	{
+		const FName Id = Bets[i].Id;
+		if (Id == TEXT("perfectPairs")) Pay(i, HavenBlackjackRules::PerfectPairsOutcome(P1, P2));
+		else if (Id == TEXT("twentyOnePlusThree")) Pay(i, HavenBlackjackRules::TwentyOnePlusThreeOutcome(P1, P2, Up));
+		else if (Id == TEXT("luckyLadies")) Pay(i, HavenBlackjackRules::LuckyLadiesOutcome(P1, P2, bDealerBJ));
+		else if (Id == TEXT("royalMatch")) Pay(i, HavenBlackjackRules::RoyalMatchOutcome(P1, P2));
+		else if (Id == TEXT("matchTheDealer"))
+		{
+			const float OddsA = HavenBlackjackRules::MatchTheDealerOdds(P1, Up);
+			const float OddsB = HavenBlackjackRules::MatchTheDealerOdds(P2, Up);
+			const int32 Stake = BlackjackSideStakes.IsValidIndex(i) ? BlackjackSideStakes[i] : 0;
+			int32 Credit = 0;
+			if (OddsA > 0.f) Credit += HavenBlackjackRules::CreditFromOdds(Stake, OddsA);
+			if (OddsB > 0.f) Credit += HavenBlackjackRules::CreditFromOdds(Stake, OddsB);
+			if (Credit > 0)
+			{
+				Wallet->CreditWin(Credit);
+				SideLine += FString::Printf(TEXT(" WIN Match the Dealer paid %d."), Credit);
+			}
+		}
+		else if (Id == TEXT("luckyLucky")) Pay(i, HavenBlackjackRules::LuckyLuckyOutcome(P1, P2, Up));
+		else if (Id == TEXT("hot3")) Pay(i, HavenBlackjackRules::Hot3Outcome(P1, P2, Up));
 	}
+}
+
+void UHavenPlayerComponent::SyncActiveHand()
+{
+	if (!BlackjackHands.IsValidIndex(ActiveHandIndex))
+	{
+		return;
+	}
+	BlackjackPlayer = BlackjackHands[ActiveHandIndex].Ranks;
+	BlackjackPlayerSuits = BlackjackHands[ActiveHandIndex].Suits;
+	BlackjackBet = BlackjackHands[ActiveHandIndex].Bet;
+}
+
+bool UHavenPlayerComponent::CanHitActiveHand() const
+{
+	if (!BlackjackHands.IsValidIndex(ActiveHandIndex))
+	{
+		return false;
+	}
+	const FHavenBJHand& Hand = BlackjackHands[ActiveHandIndex];
+	if (Hand.bDone || Hand.bDoubled)
+	{
+		return false;
+	}
+	if (Hand.bFromSplit && Hand.Ranks.Num() >= 1 && Hand.Ranks[0] == 1 && !FHavenCasinoConfig::Get().bHitSplitAces)
+	{
+		return false;
+	}
+	return HavenHandValue(Hand.Ranks) < 21;
+}
+
+bool UHavenPlayerComponent::CanDoubleActiveHand() const
+{
+	if (!BlackjackHands.IsValidIndex(ActiveHandIndex))
+	{
+		return false;
+	}
+	const FHavenBJHand& Hand = BlackjackHands[ActiveHandIndex];
+	if (Hand.bDone || Hand.Ranks.Num() != 2)
+	{
+		return false;
+	}
+	if (Hand.bFromSplit && !FHavenCasinoConfig::Get().bDoubleAfterSplit)
+	{
+		return false;
+	}
+	if (Hand.bFromSplit && Hand.Ranks[0] == 1 && !FHavenCasinoConfig::Get().bHitSplitAces)
+	{
+		return false;
+	}
+	return true;
+}
+
+bool UHavenPlayerComponent::CanSplitActiveHand() const
+{
+	if (!BlackjackHands.IsValidIndex(ActiveHandIndex) || BlackjackHands.Num() >= FHavenCasinoConfig::Get().MaxSplitHands)
+	{
+		return false;
+	}
+	const FHavenBJHand& Hand = BlackjackHands[ActiveHandIndex];
+	if (Hand.bDone || Hand.Ranks.Num() != 2)
+	{
+		return false;
+	}
+	if (!HavenBlackjackRules::CanSplitRanks(Hand.Ranks[0], Hand.Ranks[1]))
+	{
+		return false;
+	}
+	if (Hand.Ranks[0] == 1 && Hand.bFromSplit && !FHavenCasinoConfig::Get().bResplitAces)
+	{
+		return false;
+	}
+	return true;
+}
+
+void UHavenPlayerComponent::PublishBlackjackView(const FString& Status)
+{
+	FString HandsText;
+	for (int32 i = 0; i < BlackjackHands.Num(); ++i)
+	{
+		const FHavenBJHand& Hand = BlackjackHands[i];
+		HandsText += FString::Printf(TEXT("%sHand %d [%d] bet %d%s\n"),
+			i == ActiveHandIndex ? TEXT("> ") : TEXT("  "),
+			i + 1,
+			HavenHandValue(Hand.Ranks),
+			Hand.Bet,
+			Hand.bDone ? TEXT(" done") : TEXT(""));
+	}
+	ClientBlackjackView(HandsText, ActiveHandIndex, bInsuranceOpen);
+	ClientCasinoStatus(Status);
+}
+
+void UHavenPlayerComponent::AdvanceOrFinish(UHavenWalletComponent* Wallet, const FString& Prefix)
+{
+	for (int32 i = 0; i < BlackjackHands.Num(); ++i)
+	{
+		if (!BlackjackHands[i].bDone)
+		{
+			ActiveHandIndex = i;
+			SyncActiveHand();
+			PublishBlackjackView(Prefix.IsEmpty() ? TEXT("Play the highlighted hand.") : Prefix);
+			return;
+		}
+	}
+	FinishBlackjackDealer(Wallet, Prefix);
+}
+
+void UHavenPlayerComponent::FinishBlackjackDealer(UHavenWalletComponent* Wallet, const FString& Prefix)
+{
+	while (HavenHandValue(BlackjackDealer) < 17)
+	{
+		const FHavenCard Hit = HavenBlackjackRules::DrawCard();
+		BlackjackDealer.Add(Hit.Rank);
+		BlackjackDealerSuits.Add(Hit.Suit);
+	}
+	const int32 DealerValue = HavenHandValue(BlackjackDealer);
+	bBlackjackLive = false;
+	bInsuranceOpen = false;
+
+	FString Line = Prefix;
+	for (int32 i = 0; i < BlackjackHands.Num(); ++i)
+	{
+		const FHavenBJHand& Hand = BlackjackHands[i];
+		const int32 PlayerValue = HavenHandValue(Hand.Ranks);
+		if (PlayerValue > 21)
+		{
+			Line += FString::Printf(TEXT(" Hand %d busts."), i + 1);
+		}
+		else if (DealerValue > 21 || PlayerValue > DealerValue)
+		{
+			const bool bNatural = !Hand.bFromSplit && PlayerValue == 21 && Hand.Ranks.Num() == 2;
+			const int32 Credit = bNatural ? FMath::RoundToInt(Hand.Bet * 2.5f) : Hand.Bet * 2;
+			if (Wallet) Wallet->CreditWin(Credit);
+			Line += FString::Printf(TEXT(" Hand %d wins %d."), i + 1, Credit);
+		}
+		else if (PlayerValue == DealerValue)
+		{
+			if (Wallet) Wallet->CreditWin(Hand.Bet);
+			Line += FString::Printf(TEXT(" Hand %d pushes."), i + 1);
+		}
+		else
+		{
+			Line += FString::Printf(TEXT(" Hand %d loses."), i + 1);
+		}
+	}
+
+	const TArray<FHavenSideBetDef> Bets = FHavenCasinoConfig::EnabledSideBets(false);
+	for (int32 i = 0; i < Bets.Num(); ++i)
+	{
+		if (Bets[i].Id == TEXT("busterBlackjack") && BlackjackSideStakes.IsValidIndex(i) && BlackjackSideStakes[i] > 0 && DealerValue > 21)
+		{
+			const float Odds = FHavenCasinoConfig::SideBetOdds(TEXT("busterBlackjack"), HavenBlackjackRules::BusterOutcome(BlackjackDealer.Num()));
+			const int32 Credit = HavenBlackjackRules::CreditFromOdds(BlackjackSideStakes[i], Odds);
+			if (Credit > 0 && Wallet)
+			{
+				Wallet->CreditWin(Credit);
+				Line += FString::Printf(TEXT(" WIN Buster Blackjack paid %d."), Credit);
+			}
+		}
+	}
+	ClientCasinoStatus(Line);
+}
+
+void UHavenPlayerComponent::ServerBlackjackDeal_Implementation(int32 MainBet, const TArray<int32>& SideStakes)
+{
+	APlayerController* PC = GetPC();
+	ASkyburnProtocolPlayerState* PS = PC ? PC->GetPlayerState<ASkyburnProtocolPlayerState>() : nullptr;
+	UHavenWalletComponent* Wallet = UHavenWalletComponent::FindOrAdd(PS);
+	if (!Wallet)
+	{
+		ClientCasinoStatus(TEXT("No wallet."));
+		return;
+	}
+
+	FText Error;
+	if (!Wallet->TryWager(MainBet, Error, ESkyburnProtocolCasinoGame::Blackjack, 0))
+	{
+		ClientCasinoStatus(Error.ToString());
+		return;
+	}
+
+	const TArray<FHavenSideBetDef> Bets = FHavenCasinoConfig::EnabledSideBets(false);
+	BlackjackSideStakes.Init(0, Bets.Num());
+	int32 RefundOnFail = MainBet;
+	for (int32 i = 0; i < Bets.Num(); ++i)
+	{
+		const int32 Wanted = SideStakes.IsValidIndex(i) ? SideStakes[i] : 0;
+		if (Wanted <= 0)
+		{
+			continue;
+		}
+		if (!HavenPlaceSideCircle(Wallet, Wanted, BlackjackSideStakes[i], Error))
+		{
+			Wallet->RefundWager(RefundOnFail);
+			for (const int32 Placed : BlackjackSideStakes)
+			{
+				if (Placed > 0) Wallet->RefundWager(Placed);
+			}
+			ClientCasinoStatus(Error.ToString());
+			return;
+		}
+		RefundOnFail += BlackjackSideStakes[i];
+	}
+
+	const FHavenCard P1 = HavenBlackjackRules::DrawCard();
+	const FHavenCard P2 = HavenBlackjackRules::DrawCard();
+	const FHavenCard D1 = HavenBlackjackRules::DrawCard();
+	const FHavenCard D2 = HavenBlackjackRules::DrawCard();
+	BlackjackBet = MainBet;
+	BlackjackPlayer = { P1.Rank, P2.Rank };
+	BlackjackDealer = { D1.Rank, D2.Rank };
+	BlackjackPlayerSuits = { P1.Suit, P2.Suit };
+	BlackjackDealerSuits = { D1.Suit, D2.Suit };
+	BlackjackHands.Reset();
+	FHavenBJHand First;
+	First.Ranks = BlackjackPlayer;
+	First.Suits = BlackjackPlayerSuits;
+	First.Bet = MainBet;
+	BlackjackHands.Add(First);
+	ActiveHandIndex = 0;
+	bBlackjackLive = true;
+	bInsuranceOpen = false;
+	InsuranceStake = 0;
+
+	FString SideLine;
+	SettleImmediateSideBets(Wallet, SideLine);
+
+	const FHavenSideBetDef* Insurance = FHavenCasinoConfig::FindSideBet(TEXT("insurance"));
+	if (Insurance && Insurance->bEnabled && D1.Rank == 1)
+	{
+		bInsuranceOpen = true;
+		PublishBlackjackView(FString::Printf(TEXT("Hand %d. Dealer shows Ace. Insurance open.%s"), HavenHandValue(BlackjackPlayer), *SideLine));
+		return;
+	}
+
+	if (HavenHandValue(BlackjackPlayer) == 21)
+	{
+		BlackjackHands[0].bDone = true;
+		FinishBlackjackDealer(Wallet, FString::Printf(TEXT("Natural 21.%s"), *SideLine));
+		return;
+	}
+	PublishBlackjackView(FString::Printf(TEXT("Hand %d. Dealer shows %d. Hit, stand, double, or split.%s"), HavenHandValue(BlackjackPlayer), D1.Rank == 1 ? 11 : FMath::Min(D1.Rank, 10), *SideLine));
+}
+
+void UHavenPlayerComponent::ServerInsurance_Implementation(int32 Amount)
+{
+	APlayerController* PC = GetPC();
+	ASkyburnProtocolPlayerState* PS = PC ? PC->GetPlayerState<ASkyburnProtocolPlayerState>() : nullptr;
+	UHavenWalletComponent* Wallet = UHavenWalletComponent::FindOrAdd(PS);
+	if (!Wallet || !bBlackjackLive || !bInsuranceOpen)
+	{
+		ClientCasinoStatus(TEXT("Insurance is closed."));
+		return;
+	}
+
+	FText Error;
+	if (Amount > 0)
+	{
+		int32 Placed = 0;
+		if (!HavenPlaceSideCircle(Wallet, Amount, Placed, Error))
+		{
+			ClientCasinoStatus(Error.ToString());
+			return;
+		}
+		InsuranceStake = Placed;
+		const FHavenCard Up{ BlackjackDealer[0], BlackjackDealerSuits[0] };
+		const FHavenCard Hole{ BlackjackDealer[1], BlackjackDealerSuits[1] };
+		if (HavenBlackjackRules::IsBlackjack(Up, Hole))
+		{
+			const float Odds = FHavenCasinoConfig::SideBetOdds(TEXT("insurance"), TEXT("dealerBlackjack"));
+			const int32 Credit = HavenBlackjackRules::CreditFromOdds(InsuranceStake, Odds);
+			Wallet->CreditWin(Credit);
+			bInsuranceOpen = false;
+			FinishBlackjackDealer(Wallet, FString::Printf(TEXT("WIN Insurance paid %d."), Credit));
+			return;
+		}
+	}
+	bInsuranceOpen = false;
+	if (HavenHandValue(BlackjackPlayer) == 21)
+	{
+		if (BlackjackHands.IsValidIndex(0)) BlackjackHands[0].bDone = true;
+		FinishBlackjackDealer(Wallet, TEXT("Natural 21."));
+		return;
+	}
+	PublishBlackjackView(FString::Printf(TEXT("Hand %d. Hit, stand, double, or split."), HavenHandValue(BlackjackPlayer)));
 }
 
 void UHavenPlayerComponent::ServerRouletteBet_Implementation(AHavenRouletteTableActor* Table, FName SpotId, int32 Amount)
