@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "World/SkyburnProtocolEventManager.h"
+#include "Framework/SkyburnProtocolGameInstance.h"
 #include "Framework/SkyburnProtocolGameState.h"
 #include "Raids/AI/RaiderCharacter.h"
 #include "Audio/SkyburnProtocolAudioLibrary.h"
@@ -258,6 +259,11 @@ void ASkyburnProtocolEventManager::Tick(float DeltaSeconds)
 		return;
 	}
 
+	const USkyburnProtocolGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance<USkyburnProtocolGameInstance>() : nullptr;
+	if (!GI || !GI->bAutoWorldEventsEnabled)
+	{
+		return; // auto world events disabled by config
+	}
 	IntervalRemaining -= DeltaSeconds;
 	if (IntervalRemaining > 0.f || EventDefs.Num() == 0)
 	{

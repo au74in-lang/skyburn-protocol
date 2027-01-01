@@ -102,14 +102,14 @@ void USkyburnProtocolCompassWidget::BuildLayout()
 		FString LabelText;
 		switch (Degree)
 		{
-		case 0: LabelText = TEXT("N"); break;
-		case 45: LabelText = TEXT("NE"); break;
-		case 90: LabelText = TEXT("E"); break;
-		case 135: LabelText = TEXT("SE"); break;
-		case 180: LabelText = TEXT("S"); break;
-		case 225: LabelText = TEXT("SW"); break;
-		case 270: LabelText = TEXT("W"); break;
-		case 315: LabelText = TEXT("NW"); break;
+		case 0: LabelText = TEXT(""); break; // direction letters removed
+		case 45: LabelText = TEXT(""); break; // direction letters removed
+		case 90: LabelText = TEXT(""); break; // direction letters removed
+		case 135: LabelText = TEXT(""); break; // direction letters removed
+		case 180: LabelText = TEXT(""); break; // direction letters removed
+		case 225: LabelText = TEXT(""); break; // direction letters removed
+		case 270: LabelText = TEXT(""); break; // direction letters removed
+		case 315: LabelText = TEXT(""); break; // direction letters removed
 		default: LabelText = FString::FromInt(Degree); break;
 		}
 

@@ -300,14 +300,15 @@ namespace SkyburnProtocolConstants
 	constexpr int32 StartingScrip = 0;
 	constexpr float CharacterCapsuleRadius = 42.f;
 	constexpr float CharacterCapsuleHalfHeight = 89.f;
-	constexpr float DefaultCameraFOV = 103.f;
-	constexpr float ADSCameraFOV = 78.f;
+	constexpr float DefaultCameraFOV = 110.f; // on-foot FOV 110 for both presets
+constexpr float ClassicCameraFOV = 110.f;
+	constexpr float ADSCameraFOV = 90.f;
 	constexpr float MinCameraFOV = 70.f;
 	constexpr float MaxCameraFOV = 110.f;
-	constexpr float WalkSpeed = 600.f;
-	constexpr float SprintSpeed = 920.f;
-	constexpr float AimSpeed = 345.f;
-	constexpr float CrouchSpeed = 315.f;
+	constexpr float WalkSpeed = 330.f; // W/ASD = brisk walk / light jog
+	constexpr float SprintSpeed = 600.f; // Shift, forward only
+	constexpr float AimSpeed = 330.f; // ADS forces walk speed
+	constexpr float CrouchSpeed = 220.f; // crouch move: long low strides // slower than walk
 	constexpr float JumpVelocity = 740.f;
 	constexpr float GravityZ = -2200.f;
 	constexpr float PunchDamage = 8.f;

@@ -10,6 +10,7 @@ class UCanvasPanel;
 class UProgressBar;
 class UTextBlock;
 class UBorder;
+class UImage;
 class UHorizontalBox;
 class USkyburnProtocolCompassWidget;
 class APawn;
@@ -59,6 +60,8 @@ protected:
 	UPROPERTY() TArray<TObjectPtr<UBorder>> HotbarFrames;
 	UPROPERTY() TArray<TObjectPtr<UTextBlock>> HotbarIcons;
 	UPROPERTY() TArray<TObjectPtr<UTextBlock>> HotbarCounts;
+	UPROPERTY() TArray<TObjectPtr<UImage>> HotbarLockX1;
+	UPROPERTY() TArray<TObjectPtr<UImage>> HotbarLockX2;
 	UPROPERTY() TArray<TObjectPtr<UTextBlock>> HotbarKeyLabels;
 	UPROPERTY() TObjectPtr<UProgressBar> PlateUseBar;
 	UPROPERTY() TObjectPtr<UTextBlock> WaypointWorldLabel;

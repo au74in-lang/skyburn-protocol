@@ -92,6 +92,12 @@ public:
 	void ShowQuestMenu(FName NPCId);
 	void ShowHomeMenu();
 	void TogglePauseMenu();
+	void ClosePanelsAndShowPause();
+	bool IsPauseOpen() const { return bPauseOpen; }
+
+	UFUNCTION(Exec) void SkyburnGiveVest(int32 Tier);
+	UFUNCTION(Exec) void SkyburnGiveRig(int32 Slots);
+	UFUNCTION(Exec) void SkyburnGivePlates(int32 Count);
 
 	UFUNCTION(Client, Reliable)
 	void ClientShowConfirmMenu(const FText& Title, const FText& Body);
@@ -172,6 +178,7 @@ protected:
 	void OnPauseClosed();
 	void OnPauseFOV(float Delta);
 	void OnPauseHeadBob();
+	void OnPauseCameraPreset();
 	void OnHomeClosed();
 	void OnHomeUpgrade();
 	void OnHomeResearch(FName Tree);

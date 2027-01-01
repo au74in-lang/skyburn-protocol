@@ -65,6 +65,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Camera")
 	float GetCameraFOV() const { return CameraFOV; }
+	void SetCameraPreset(int32 Preset);
+	int32 GetCameraPreset() const { return CameraPreset; }
+	void ToggleCameraPreset();
 
 	UFUNCTION(BlueprintCallable, Category = "Camera")
 	void SetHeadBob(ESkyburnProtocolHeadBob NewHeadBob);
@@ -77,6 +80,7 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	bool IsADS() const { return bADS; }
+	bool IsGunDrawn() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	bool IsVaulting() const { return bVaulting; }
@@ -118,8 +122,8 @@ protected:
 	void StopAltFreeLook();
 	void BeginFreeLook(bool bFromAlt);
 	void EndFreeLook(bool bFromAlt);
-	bool IsGunDrawn() const;
 	void TickFreeLook(float DeltaSeconds);
+	void ClampOnFootPitch();
 	void TogglePerspective();
 	void SwapShoulder();
 	void Interact();
@@ -161,6 +165,10 @@ protected:
 
 	void HandleDeath(AController* Killer);
 	void ApplyCameraMode();
+	void ApplyCameraPreset();
+	void UpdateOnFootCamera(float DeltaSeconds);
+	void ApplyFreeLookBoom();
+	FVector GetCameraShoulderOffset() const;
 	void ApplyHeadBob(float DeltaSeconds);
 	void UpdateJumpFeel(float DeltaSeconds);
 	void TryCommitJump();
@@ -170,6 +178,7 @@ protected:
 	void PlayLocalRumble(float Intensity, float Duration);
 	void UpdateFootsteps(float DeltaSeconds);
 	void UpdateMoveSpeed();
+	bool IsSprintForward() const;
 	void UpdateInteractPrompt();
 	void TrySprintVault();
 	void ApplyFallDamage(float ImpactSpeed);
@@ -225,8 +234,11 @@ protected:
 	bool bFreeLookRMB = false;
 	bool bFreeLookReturning = false;
 	float FreeLookLockedYaw = 0.f;
+	float FreeLookLockedPitch = 0.f;
 	float FreeLookReturnElapsed = 0.f;
 	float FreeLookReturnStartYaw = 0.f;
+	float FreeLookStartPitch = 0.f;
+	float FreeLookReturnStartPitch = 0.f;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Skyburn Protocol")
 	bool bSprinting = false;
@@ -235,12 +247,17 @@ protected:
 	UPROPERTY(EditAnywhere, Replicated, BlueprintReadOnly, Category = "Skyburn Protocol")
 	uint8 BodyPresentation = 1;
 
-	float WalkSpeed = 600.f;
-	float SprintSpeed = 920.f;
-	float ADSSpeed = 345.f;
+	float WalkSpeed = 330.f;
+	float SprintSpeed = 600.f;
+	float ADSSpeed = 330.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
-	float CameraFOV = 103.f;
+	float CameraFOV = 88.f;
+	int32 CameraPreset = 1;
+	float EnclosedAlpha = 0.f;
+	float SmoothedCamDist = -1.f;
+	float CamClearSeconds = 0.f;
+	bool bFreeLookBoomActive = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	ESkyburnProtocolHeadBob HeadBob = ESkyburnProtocolHeadBob::None;
@@ -258,6 +275,10 @@ protected:
 	bool bWasInAir = false;
 	bool bAbilitiesGranted = false;
 	bool bInteractHeld = false;
+	bool bShipEnterPending = false;
+	float ShipEnterHoldTime = 0.f;
+	void TickShipEnterHold(float DeltaSeconds);
+	bool IsNearEnterableShip() const;
 	FText CachedInteractPrompt;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Skyburn Protocol")

@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Characters/SkyburnProtocolCharacter.h"
+#include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Components/InputComponent.h"
 #include "Characters/VaultComponent.h"
@@ -52,10 +53,14 @@
 #include "Engine/DamageEvents.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
+#include "CollisionQueryParams.h"
+#include "Engine/OverlapResult.h"
 
 ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	if (CameraBoom) { AddTickPrerequisiteComponent(CameraBoom); }
 	bReplicates = true;
 
 	GetCapsuleComponent()->InitCapsuleSize(SkyburnProtocolConstants::CharacterCapsuleRadius, SkyburnProtocolConstants::CharacterCapsuleHalfHeight);
@@ -80,7 +85,7 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = 200.f;
+	CameraBoom->TargetArmLength = 255.f;
 	CameraBoom->bUsePawnControlRotation = true;
 	CameraBoom->SocketOffset = FVector(0.f, 70.f, 55.f);
 	CameraBoom->bEnableCameraLag = false;
@@ -126,6 +131,49 @@ void ASkyburnProtocolCharacter::UpdateLocomotionClip()
 	}
 
 	const float Speed2D = GetVelocity().Size2D();
+	// Scale the locomotion play rate by real ground speed so feet plant in every direction.
+	if (!bIsCrouched)
+	{
+		static TMap<FName, float> AuthoredSpeeds;
+		const FVector LocalVel = GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
+		const bool bJog = bSprinting && IsSprintForward();
+		const TCHAR* Gait = bJog ? TEXT("Jog") : TEXT("Walk");
+		FString Dir = TEXT("Fwd");
+		if (FMath::Abs(LocalVel.X) >= FMath::Abs(LocalVel.Y))
+		{
+			Dir = LocalVel.X < 0.f ? TEXT("Bwd") : TEXT("Fwd");
+		}
+		else
+		{
+			Dir = LocalVel.Y < 0.f ? TEXT("Left") : TEXT("Right");
+		}
+		const FString ClipName = FString::Printf(TEXT("MF_Unarmed_%s_%s"), Gait, *Dir);
+		float* Cached = AuthoredSpeeds.Find(FName(*ClipName));
+		float Authored = Cached ? *Cached : -1.f;
+		if (Authored < 0.f)
+		{
+			const FString GaitFolder = bJog ? TEXT("Jog") : TEXT("Walk");
+			const FString Path = FString::Printf(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/%s/%s.%s"), *GaitFolder, *ClipName, *ClipName);
+			UAnimSequence* Seq = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			Authored = bJog ? 500.f : 200.f;
+			if (Seq && Seq->GetPlayLength() > KINDA_SMALL_NUMBER)
+			{
+				const float Dist = Seq->ExtractRootMotionFromRange(0.0, Seq->GetPlayLength(), FAnimExtractContext()).GetTranslation().Size2D();
+				if (Dist / Seq->GetPlayLength() > 20.f)
+				{
+					Authored = Dist / Seq->GetPlayLength();
+				}
+			}
+			AuthoredSpeeds.Add(FName(*ClipName), Authored);
+			UE_LOG(LogTemp, Log, TEXT("LOCO clip=%s authored=%.0f loaded=%d"), *ClipName, Authored, Seq ? 1 : 0);
+		}
+		const float TargetRate = Speed2D > 40.f ? FMath::Clamp(Speed2D / FMath::Max(Authored, 1.f), 0.5f, 2.2f) : 1.f;
+		MeshComp->GlobalAnimRateScale = FMath::FInterpTo(MeshComp->GlobalAnimRateScale, TargetRate, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.016f, 8.f);
+	}
+	else
+	{
+		MeshComp->GlobalAnimRateScale = 1.f;
+	}
 	const int32 State = Speed2D > 700.f ? 2 : (Speed2D > 40.f ? 1 : 0);
 	static int32 LastState = -1;
 	if (State != LastState)
@@ -151,7 +199,16 @@ void ASkyburnProtocolCharacter::BeginPlay()
 	if (USkyburnProtocolGameInstance* GI = Cast<USkyburnProtocolGameInstance>(GetGameInstance()))
 	{
 		HeadBob = static_cast<ESkyburnProtocolHeadBob>(FMath::Clamp(GI->SavedHeadBob, 0, 2));
+		if (!GI->bCameraFOV110Applied)
+		{
+			GI->SavedCameraFOV = 110.f;
+			GI->bCameraFOV110Applied = true;
+			GI->SaveConfig();
+		}
 		CameraFOV = FMath::Clamp(GI->SavedCameraFOV, SkyburnProtocolConstants::MinCameraFOV, SkyburnProtocolConstants::MaxCameraFOV);
+		CameraPreset = GI->SavedCameraPreset == 0 ? 0 : 1;
+		// Released game: framing is fixed to the xQc preset; only dev builds may use the classic preset.
+		if (!GI->bShowDevCameraOptions) { CameraPreset = 1; }
 		ApplyCameraMode();
 		UE_LOG(LogTemp, Log, TEXT("CAMSETTINGS loaded headbob=%d fov=%.0f lag=%d rotlag=%d"), GI->SavedHeadBob, CameraFOV, CameraBoom && CameraBoom->bEnableCameraLag ? 1 : 0, CameraBoom && CameraBoom->bEnableCameraRotationLag ? 1 : 0);
 	}
@@ -171,7 +228,22 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 	TickCrouchPose(DeltaSeconds);
 	TickPlateUse(DeltaSeconds);
 	TickFreeLook(DeltaSeconds);
+	ClampOnFootPitch();
+	UpdateOnFootCamera(DeltaSeconds);
+	{
+		static float CamDbgAccum = 0.f;
+		CamDbgAccum += DeltaSeconds;
+		if (CamDbgAccum > 0.5f && IsLocallyControlled())
+		{
+			CamDbgAccum = 0.f;
+			const FRotator CR = GetController() ? GetController()->GetControlRotation() : FRotator::ZeroRotator;
+			const FRotator CamR = FollowCamera ? FollowCamera->GetComponentRotation() : FRotator::ZeroRotator;
+			const FVector CamL = FollowCamera ? FollowCamera->GetComponentLocation() : FVector::ZeroVector;
+			UE_LOG(LogTemp, Log, TEXT("CAMDBG freelook=%d ctrl=(p%.1f y%.1f r%.1f) cam=(p%.1f y%.1f r%.1f) camloc=(%.0f,%.0f,%.0f) actor=(%.0f,%.0f,%.0f) arm=%.0f"), bFreeLook?1:0, CR.Pitch, CR.Yaw, CR.Roll, CamR.Pitch, CamR.Yaw, CamR.Roll, CamL.X, CamL.Y, CamL.Z, GetActorLocation().X, GetActorLocation().Y, GetActorLocation().Z, CameraBoom?CameraBoom->TargetArmLength:0.f);
+		}
+	}
 	UpdateInteractPrompt();
+	TickShipEnterHold(DeltaSeconds);
 	TrySprintVault();
 	TickVitals(DeltaSeconds);
 
@@ -426,6 +498,38 @@ void ASkyburnProtocolCharacter::Move(const FInputActionValue& Value)
 	}
 }
 
+void ASkyburnProtocolCharacter::ClampOnFootPitch()
+{
+	if (!Controller)
+	{
+		return;
+	}
+	FRotator CR = Controller->GetControlRotation();
+	const float Pitch = FRotator::NormalizeAxis(CR.Pitch);
+	float MinP = -30.f;
+	float MaxP = 25.f;
+	if (bADS && IsGunDrawn())
+	{
+		MinP = -45.f;
+		MaxP = 40.f;
+	}
+	if (bFreeLook || bFreeLookReturning)
+	{
+		MinP = FMath::Max(MinP, FreeLookLockedPitch - 15.f);
+		MaxP = FMath::Min(MaxP, FreeLookLockedPitch + 15.f);
+		if (MinP > MaxP)
+		{
+			MinP = MaxP = FMath::Clamp(FreeLookLockedPitch, -30.f, 25.f);
+		}
+	}
+	const float Clamped = FMath::Clamp(Pitch, MinP, MaxP);
+	if (!FMath::IsNearlyEqual(Pitch, Clamped, 0.01f))
+	{
+		CR.Pitch = Clamped;
+		Controller->SetControlRotation(CR);
+	}
+}
+
 void ASkyburnProtocolCharacter::Look(const FInputActionValue& Value)
 {
 	if (const ASkyburnProtocolPlayerController* MenuPC = Cast<ASkyburnProtocolPlayerController>(GetController()))
@@ -442,7 +546,20 @@ void ASkyburnProtocolCharacter::Look(const FInputActionValue& Value)
 		Sensitivity = PC->GetMouseSensitivity();
 	}
 	AddControllerYawInput(Axis.X * Sensitivity);
-	AddControllerPitchInput(Axis.Y * Sensitivity * 0.85f);
+	if (bFreeLook || bFreeLookReturning)
+	{
+		// Free look: small tilt only, reduced sensitivity; clamped to +/-15 deg around the start pitch.
+		if (bFreeLook)
+		{
+			// Same sensitivity and speed as normal look (yaw and the small tilt).
+			AddControllerPitchInput(Axis.Y * Sensitivity * 0.85f);
+		}
+	}
+	else
+	{
+		AddControllerPitchInput(Axis.Y * Sensitivity * 0.85f);
+	}
+	ClampOnFootPitch();
 }
 
 void ASkyburnProtocolCharacter::StartJump()
@@ -730,6 +847,9 @@ void ASkyburnProtocolCharacter::BeginFreeLook(bool bFromAlt)
 	bFreeLook = true;
 	bFreeLookReturning = false;
 	FreeLookLockedYaw = GetActorRotation().Yaw;
+	// Start from exactly the current view: keep the control rotation as it is, only remember it.
+	FreeLookLockedPitch = Controller ? FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch) : 0.f;
+	FreeLookStartPitch = FreeLookLockedPitch;
 	bUseControllerRotationYaw = false;
 	if (GetCharacterMovement())
 	{
@@ -751,6 +871,7 @@ void ASkyburnProtocolCharacter::EndFreeLook(bool bFromAlt)
 		bFreeLookReturning = true;
 		FreeLookReturnElapsed = 0.f;
 		FreeLookReturnStartYaw = Controller->GetControlRotation().Yaw;
+		FreeLookReturnStartPitch = FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch);
 	}
 	else
 	{
@@ -785,12 +906,15 @@ void ASkyburnProtocolCharacter::TickFreeLook(float DeltaSeconds)
 		return;
 	}
 	FreeLookReturnElapsed += DeltaSeconds;
-	const float Alpha = FMath::Clamp(FreeLookReturnElapsed / 0.2f, 0.f, 1.f);
+	const float Alpha = FMath::Clamp(FreeLookReturnElapsed / 0.25f, 0.f, 1.f);
 	const float TargetYaw = GetActorRotation().Yaw;
 	const float DeltaYaw = FMath::FindDeltaAngleDegrees(FreeLookReturnStartYaw, TargetYaw);
 	const float Eased = FMath::InterpEaseInOut(0.f, 1.f, Alpha, 2.f);
 	FRotator Rot = Controller->GetControlRotation();
 	Rot.Yaw = FreeLookReturnStartYaw + DeltaYaw * Eased;
+	// Ease the small tilt back to the pitch free look started from.
+	const float PitchDelta = FMath::FindDeltaAngleDegrees(FreeLookReturnStartPitch, FreeLookStartPitch);
+	Rot.Pitch = FreeLookReturnStartPitch + PitchDelta * Eased;
 	Controller->SetControlRotation(Rot);
 	if (Alpha >= 1.f)
 	{
@@ -811,8 +935,7 @@ void ASkyburnProtocolCharacter::StartADS()
 	bUseControllerRotationYaw = true;
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	UpdateMoveSpeed();
-	FollowCamera->SetFieldOfView(SkyburnProtocolConstants::ADSCameraFOV);
-	FirstPersonCamera->SetFieldOfView(SkyburnProtocolConstants::ADSCameraFOV);
+	ApplyCameraMode();
 }
 
 void ASkyburnProtocolCharacter::StopADS()
@@ -826,12 +949,22 @@ void ASkyburnProtocolCharacter::StopADS()
 	bUseControllerRotationYaw = true;
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	UpdateMoveSpeed();
-	FollowCamera->SetFieldOfView(CameraFOV);
-	FirstPersonCamera->SetFieldOfView(CameraFOV);
+	ApplyCameraMode();
 }
 
 void ASkyburnProtocolCharacter::TogglePerspective()
 {
+	// V is only for aiming with a gun: while ADS with a gun drawn it toggles first-person sights.
+	// With no weapon drawn, or not aiming, V does nothing. No first-person on foot otherwise.
+	if (!bADS || !IsGunDrawn())
+	{
+		if (bFirstPerson)
+		{
+			bFirstPerson = false;
+			ApplyCameraMode();
+		}
+		return;
+	}
 	bFirstPerson = !bFirstPerson;
 	ApplyCameraMode();
 }
@@ -846,7 +979,7 @@ void ASkyburnProtocolCharacter::ApplyCameraMode()
 {
 	FollowCamera->SetActive(!bFirstPerson);
 	FirstPersonCamera->SetActive(bFirstPerson);
-	CameraBoom->SocketOffset.Y = bRightShoulder ? 70.f : -70.f;
+	ApplyCameraPreset();
 	if (bFreeLook || bFreeLookReturning)
 	{
 		bUseControllerRotationYaw = false;
@@ -862,9 +995,75 @@ void ASkyburnProtocolCharacter::ApplyCameraMode()
 		MeshComp->SetOwnerNoSee(bFirstPerson);
 	}
 
-	const float TargetFOV = bADS ? SkyburnProtocolConstants::ADSCameraFOV : CameraFOV;
+	// ADS stays third-person and only tightens the FOV a bit.
+	const float TargetFOV = bADS ? FMath::Max(SkyburnProtocolConstants::MinCameraFOV, CameraFOV - 20.f) : CameraFOV;
 	FollowCamera->SetFieldOfView(TargetFOV);
 	FirstPersonCamera->SetFieldOfView(TargetFOV);
+}
+
+static TAutoConsoleVariable<int32> CVarSkyburnCameraPreset(
+	TEXT("Skyburn.CameraPreset"),
+	-1,
+	TEXT("On-foot camera preset: 1 = close low chase cam, 0 = classic framing, -1 = saved setting."));
+
+FVector ASkyburnProtocolCharacter::GetCameraShoulderOffset() const
+{
+	if (CameraPreset == 0)
+	{
+		return FVector(0.f, bRightShoulder ? 70.f : -70.f, 55.f - 52.f); // boom pivot raised to the shoulder
+	}
+	if (bADS)
+	{
+		return FVector(0.f, 0.f, 66.f - 52.f);
+	}
+	// Locked over-the-shoulder framing (Austin 3:13 AM): beside and above the shoulder, not centered on the back.
+	return FVector(0.f, bRightShoulder ? 62.f : -62.f, 80.f - 52.f);
+}
+
+void ASkyburnProtocolCharacter::ApplyCameraPreset()
+{
+	const int32 Override = CVarSkyburnCameraPreset.GetValueOnGameThread();
+	if (Override == 0 || Override == 1)
+	{
+		CameraPreset = Override;
+	}
+	if (!CameraBoom || !FollowCamera)
+	{
+		return;
+	}
+	CameraBoom->bEnableCameraLag = false;
+	CameraBoom->bEnableCameraRotationLag = false;
+	CameraBoom->bDoCollisionTest = true;
+	if (CameraPreset == 0)
+	{
+		CameraBoom->TargetArmLength = 200.f;
+		FollowCamera->SetRelativeRotation(FRotator::ZeroRotator);
+	}
+	else
+	{
+		CameraBoom->TargetArmLength = 255.f;
+		// Slight downward pitch so the horizon sits in the upper third.
+		FollowCamera->SetRelativeRotation(FRotator(6.f, 0.f, 0.f));
+	}
+	CameraBoom->SocketOffset = GetCameraShoulderOffset();
+}
+
+void ASkyburnProtocolCharacter::SetCameraPreset(int32 Preset)
+{
+	CameraPreset = Preset == 0 ? 0 : 1;
+	CVarSkyburnCameraPreset->Set(-1, ECVF_SetByConsole);
+	if (USkyburnProtocolGameInstance* GI = Cast<USkyburnProtocolGameInstance>(GetGameInstance()))
+	{
+		GI->SavedCameraPreset = CameraPreset;
+		GI->SaveConfig();
+	}
+	ApplyCameraMode();
+	UE_LOG(LogTemp, Log, TEXT("CAMSETTINGS preset=%d fov=%.0f"), CameraPreset, CameraFOV);
+}
+
+void ASkyburnProtocolCharacter::ToggleCameraPreset()
+{
+	SetCameraPreset(CameraPreset == 0 ? 1 : 0);
 }
 
 void ASkyburnProtocolCharacter::SetCameraFOV(float NewFOV)
@@ -930,7 +1129,7 @@ void ASkyburnProtocolCharacter::ApplyHeadBob(float DeltaSeconds)
 		HeadBobOffset = FMath::VInterpTo(HeadBobOffset, FVector::ZeroVector, DeltaSeconds, 8.f);
 	}
 
-	const FVector Shoulder(0.f, bRightShoulder ? 70.f : -70.f, 55.f);
+	const FVector Shoulder = GetCameraShoulderOffset();
 	CameraBoom->SocketOffset = Shoulder + HeadBobOffset;
 	FirstPersonCamera->SetRelativeLocation(FVector(0.f, 0.f, 64.f) + HeadBobOffset);
 }
@@ -946,12 +1145,17 @@ void ASkyburnProtocolCharacter::UpdateMoveSpeed()
 	if (bIsCrouched)
 	{
 		Speed = SkyburnProtocolConstants::CrouchSpeed;
+		const FVector LocalVel = GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
+		if (LocalVel.X < -20.f && FMath::Abs(LocalVel.X) >= FMath::Abs(LocalVel.Y))
+		{
+			Speed = 160.f; // crouch backward is slower so the backward stride can keep up
+		}
 	}
 	else if (bADS)
 	{
 		Speed = ADSSpeed;
 	}
-	else if (bSprinting)
+	else if (bSprinting && IsSprintForward())
 	{
 		Speed = SprintSpeed;
 	}
@@ -1004,7 +1208,7 @@ void ASkyburnProtocolCharacter::UpdateInteractPrompt()
 			}
 			else if (Cast<ASkyburnProtocolShipPawn>(Actor))
 			{
-				CachedInteractPrompt = FText::FromString(TEXT("Enter ship"));
+				CachedInteractPrompt = FText::FromString(TEXT("Hold E Enter"));
 			}
 		}
 	}
@@ -1039,15 +1243,67 @@ void ASkyburnProtocolCharacter::TickVitals(float DeltaSeconds)
 	}
 }
 
+bool ASkyburnProtocolCharacter::IsNearEnterableShip() const
+{
+	if (!GetWorld())
+	{
+		return false;
+	}
+	TArray<AActor*> Ships;
+	UGameplayStatics::GetAllActorsOfClass(this, ASkyburnProtocolShipPawn::StaticClass(), Ships);
+	for (AActor* ShipActor : Ships)
+	{
+		if (ASkyburnProtocolShipPawn* Ship = Cast<ASkyburnProtocolShipPawn>(ShipActor))
+		{
+			if (FVector::Dist(GetActorLocation(), Ship->GetActorLocation()) <= Ship->GetInteractReach() && Ship->CanInteract(this))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void ASkyburnProtocolCharacter::TickShipEnterHold(float DeltaSeconds)
+{
+	if (!bShipEnterPending)
+	{
+		return;
+	}
+	if (!bInteractHeld || !IsNearEnterableShip())
+	{
+		bShipEnterPending = false;
+		ShipEnterHoldTime = 0.f;
+		return;
+	}
+	ShipEnterHoldTime += DeltaSeconds;
+	if (ShipEnterHoldTime >= 2.f)
+	{
+		bShipEnterPending = false;
+		ShipEnterHoldTime = 0.f;
+		UE_LOG(LogTemp, Log, TEXT("SHIPSTATE enter hold complete"));
+		ServerInteract();
+	}
+}
+
 void ASkyburnProtocolCharacter::Interact()
 {
 	bInteractHeld = true;
+	if (IsNearEnterableShip())
+	{
+		// Entering the ship takes a 2 s hold on E.
+		bShipEnterPending = true;
+		ShipEnterHoldTime = 0.f;
+		return;
+	}
 	ServerInteract();
 }
 
 void ASkyburnProtocolCharacter::StopInteract()
 {
 	bInteractHeld = false;
+	bShipEnterPending = false;
+	ShipEnterHoldTime = 0.f;
 	ServerStopInteract();
 }
 
@@ -1407,7 +1663,15 @@ void ASkyburnProtocolCharacter::TickCrouchPose(float DeltaSeconds)
 		? (1.f / SkyburnProtocolConstants::CrouchBlendSeconds)
 		: 5.f;
 	CrouchPoseAlpha = FMath::FInterpConstantTo(CrouchPoseAlpha, Target, DeltaSeconds, Speed);
-	CrouchClipTime += DeltaSeconds;
+	// Crouch locomotion play rate follows actual ground speed so the feet plant without sliding.
+	// The stride is stretched ~1.45x in the pose, so the authored speed is scaled by the same factor.
+	float CrouchRate = 1.f;
+	if (bIsCrouched && GetVelocity().Size2D() > 40.f)
+	{
+		const FVector LocalVel = GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
+		CrouchRate = SkyburnProtocolCrouchPose::GetCrouchLocomotionPlayRate(LocalVel, CrouchWalkClip);
+	}
+	CrouchClipTime += DeltaSeconds * CrouchRate;
 	SyncMeshToCapsule();
 }
 
@@ -1517,3 +1781,218 @@ void ASkyburnProtocolCharacter::PingCrosshair()
 	}
 	PC->PlaceOrTogglePing(Hit.Location);
 }
+
+void ASkyburnProtocolCharacter::ApplyFreeLookBoom()
+{
+	if (!CameraBoom || !FollowCamera)
+	{
+		return;
+	}
+	const bool bWant = (bFreeLook || bFreeLookReturning) && Controller;
+	if (bWant)
+	{
+		// Free look orbits by yaw only, so the camera keeps the same distance and height.
+		// Pitch only tilts the view, clamped to -45..+60.
+		// Keep the boom driven by the control rotation exactly as in normal look, so entering free look
+		// cannot change the view. Only the character stops following the control yaw.
+		CameraBoom->bUsePawnControlRotation = true;
+		// Small tilt only: pitch may move +/-15 deg around the pitch when free look began.
+		FRotator CR = Controller->GetControlRotation();
+		const float Pitch = FRotator::NormalizeAxis(CR.Pitch);
+		ClampOnFootPitch();
+		bFreeLookBoomActive = true;
+	}
+	else if (bFreeLookBoomActive)
+	{
+		bFreeLookBoomActive = false;
+		CameraBoom->bUsePawnControlRotation = true;
+		FollowCamera->SetRelativeRotation(FRotator((CameraPreset == 0) ? 0.f : 6.f, 0.f, 0.f));
+	}
+}
+
+void ASkyburnProtocolCharacter::UpdateOnFootCamera(float DeltaSeconds)
+{
+	if (!CameraBoom || !FollowCamera || !GetCapsuleComponent())
+	{
+		return;
+	}
+	ApplyFreeLookBoom();
+
+	if (bFirstPerson && (!bADS || !IsGunDrawn()))
+	{
+		bFirstPerson = false;
+		ApplyCameraMode();
+	}
+
+	// One locked framing: arm length, offsets and FOV do not change with walk, sprint, crouch or backpedal.
+	// The engine spring-arm probe is replaced by our own sweep so the player's own body, gear and the
+	// ground under the feet never shorten the arm. Only real walls and ceilings pull the camera in.
+	CameraBoom->bEnableCameraLag = false;
+	CameraBoom->bEnableCameraRotationLag = false;
+	CameraBoom->bDoCollisionTest = false;
+	CameraBoom->ProbeSize = 12.f;
+	CameraBoom->ProbeChannel = ECC_Camera;
+
+	// Pivot at the shoulder. Crouch only lowers this pivot smoothly with the capsule; distance stays the same.
+	const float PivotZ = 52.f;
+	const float CrouchDrop = bIsCrouched ? 0.f : 0.f;
+	const float TargetPivotZ = PivotZ - CrouchDrop;
+	const float CurPivotZ = CameraBoom->GetRelativeLocation().Z;
+	const float NewPivotZ = FMath::FInterpTo(CurPivotZ, TargetPivotZ, DeltaSeconds, 10.f);
+	CameraBoom->SetRelativeLocation(FVector(0.f, 0.f, NewPivotZ));
+
+	const float BaseArm = (CameraPreset == 0) ? 200.f : 255.f;
+	UWorld* World = GetWorld();
+	const FVector Pivot = CameraBoom->GetComponentLocation();
+
+	// Floors under the feet are ignored so slopes never pull the camera in. A ship hull is NOT a floor:
+	// its top is real geometry, so the camera pulls in instead of dropping through it.
+	auto IsGroundLike = [this](const FHitResult& Hit)
+	{
+		if (Hit.ImpactNormal.Z <= 0.65f)
+		{
+			return false;
+		}
+		if (Cast<ASkyburnProtocolShipPawn>(Hit.GetActor()))
+		{
+			return false;
+		}
+		const float FeetZ = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		return Hit.ImpactPoint.Z < FeetZ + 20.f;
+	};
+	auto Ignored = [this](const FHitResult& Hit)
+	{
+		const AActor* A = Hit.GetActor();
+		if (!A || A == this)
+		{
+			return true;
+		}
+		if (A->GetOwner() == this || A->GetAttachParentActor() == this)
+		{
+			return true;
+		}
+		return false;
+	};
+
+	// Enclosed space: a ceiling within 4 m, or a wall within 1.7 m to either side. Ground-like hits ignored.
+	bool bEnclosed = false;
+	if (World)
+	{
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnEnclosed), false, this);
+		TArray<AActor*> Attached;
+		GetAttachedActors(Attached);
+		Params.AddIgnoredActors(Attached);
+		auto Blocked = [&](const FVector& End)
+		{
+			TArray<FHitResult> Hits;
+			World->LineTraceMultiByChannel(Hits, Pivot, End, ECC_Camera, Params);
+			for (const FHitResult& Hit : Hits)
+			{
+				if (Hit.bBlockingHit && !Ignored(Hit) && !IsGroundLike(Hit))
+				{
+					return true;
+				}
+			}
+			return false;
+		};
+		const FVector Right = FRotationMatrix(FRotator(0.f, CameraBoom->GetComponentRotation().Yaw, 0.f)).GetUnitAxis(EAxis::Y);
+		bEnclosed = Blocked(Pivot + FVector(0.f, 0.f, 400.f)) || Blocked(Pivot + Right * 170.f) || Blocked(Pivot - Right * 170.f);
+	}
+	// Enclosed pull-in is no longer applied on its own: framing only changes when the probe hits a real wall or ceiling.
+	EnclosedAlpha = 0.f;
+	const float DesiredArm = BaseArm;
+	CameraBoom->TargetArmLength = DesiredArm;
+
+	// Desired camera position from the boom rotation, fixed arm and shoulder offset.
+	const FRotator BoomRot = CameraBoom->GetComponentRotation();
+	const FVector Shoulder = GetCameraShoulderOffset();
+	const FVector Desired = Pivot - BoomRot.Vector() * DesiredArm + BoomRot.RotateVector(Shoulder);
+
+	float AllowedDist = FVector::Dist(Pivot, Desired);
+	if (World)
+	{
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnCamSweep), false, this);
+		TArray<AActor*> Attached;
+		GetAttachedActors(Attached);
+		Params.AddIgnoredActors(Attached);
+		TArray<FHitResult> Hits;
+		World->SweepMultiByChannel(Hits, Pivot, Desired, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Params);
+		const float Full = FMath::Max(AllowedDist, 1.f);
+		for (const FHitResult& Hit : Hits)
+		{
+			if (!Hit.bBlockingHit || Ignored(Hit) || IsGroundLike(Hit))
+			{
+				continue;
+			}
+			const float HitDist = Hit.bStartPenetrating ? 40.f : FMath::Max(40.f, Hit.Distance);
+			AllowedDist = FMath::Min(AllowedDist, HitDist);
+		}
+	}
+
+	// Smoothed probe distance: pull in fast so the camera never clips, ease out slowly,
+	// and hold through brief clear frames (hysteresis) so a doorway edge cannot flicker.
+	if (SmoothedCamDist < 0.f)
+	{
+		SmoothedCamDist = AllowedDist;
+		CamClearSeconds = 1.f;
+	}
+	if (AllowedDist < SmoothedCamDist - 1.f)
+	{
+		CamClearSeconds = 0.f;
+		SmoothedCamDist = FMath::FInterpTo(SmoothedCamDist, AllowedDist, DeltaSeconds, 18.f);
+		if (SmoothedCamDist - AllowedDist > 60.f)
+		{
+			SmoothedCamDist = AllowedDist + 60.f;
+		}
+	}
+	else if (AllowedDist > SmoothedCamDist + 1.f)
+	{
+		CamClearSeconds += DeltaSeconds;
+		if (CamClearSeconds > 0.15f)
+		{
+			SmoothedCamDist = FMath::FInterpTo(SmoothedCamDist, AllowedDist, DeltaSeconds, 4.f);
+		}
+	}
+	else
+	{
+		CamClearSeconds = 0.f;
+	}
+
+	const float FullDist = FMath::Max(FVector::Dist(Pivot, Desired), 1.f);
+	FVector CamLoc = Pivot + (Desired - Pivot) * (FMath::Min(SmoothedCamDist, FullDist) / FullDist);
+	// Never let the camera drop below the pelvis, and never look up from underneath the character.
+	const float PelvisZ = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 45.f;
+	if (!bFirstPerson && CamLoc.Z < PelvisZ)
+	{
+		CamLoc.Z = PelvisZ;
+	}
+	FollowCamera->SetWorldLocation(CamLoc);
+	if (!bFirstPerson && Controller)
+	{
+		const float CamPitch = FRotator::NormalizeAxis(FollowCamera->GetComponentRotation().Pitch);
+		const float MaxUp = (bADS && IsGunDrawn()) ? 46.f : 31.f;
+		if (CamPitch > MaxUp)
+		{
+			FRotator Fix = FollowCamera->GetComponentRotation();
+			Fix.Pitch = MaxUp;
+			FollowCamera->SetWorldRotation(Fix);
+		}
+	}
+}
+
+bool ASkyburnProtocolCharacter::IsSprintForward() const
+{
+	if (const APlayerController* PC = Cast<APlayerController>(Controller))
+	{
+		if (PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::Up) || PC->IsInputKeyDown(EKeys::Gamepad_LeftStick_Up))
+		{
+			return true;
+		}
+		if (PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY) > 0.3f)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+

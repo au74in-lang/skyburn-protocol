@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "UI/SkyburnProtocolHUDWidget.h"
+#include "Framework/SkyburnProtocolGameInstance.h"
 #include "UI/SkyburnProtocolCompassWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
@@ -8,6 +9,7 @@
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Components/Border.h"
+#include "Components/Image.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/SizeBox.h"
@@ -76,7 +78,8 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	MinimapFace = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("MinimapFace"));
 	MinimapPlayer = MakeLabel(TEXT("MinimapPlayer"), TEXT("^"), 16);
 	MinimapPlayer->SetJustification(ETextJustify::Center);
-	MinimapPlayer->SetColorAndOpacity(FSlateColor(FLinearColor(0.95f, 0.82f, 0.35f, 1.f)));
+	MinimapPlayer->SetText(FText::FromString(TEXT("▲")));
+	MinimapPlayer->SetColorAndOpacity(FSlateColor(FLinearColor(1.f, 1.f, 1.f, 1.f)));
 	MinimapLabel = MakeLabel(TEXT("MinimapLabel"), TEXT(""), 12);
 	MinimapLabel->SetJustification(ETextJustify::Center);
 	Compass = WidgetTree->ConstructWidget<USkyburnProtocolCompassWidget>(USkyburnProtocolCompassWidget::StaticClass(), TEXT("Compass"));
@@ -107,6 +110,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 
 		UCanvasPanel* SlotCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), *FString::Printf(TEXT("HotbarCanvas%d"), i + 1));
 		Frame->SetContent(SlotCanvas);
+			Frame->SetClipping(EWidgetClipping::ClipToBounds);
 
 		// No slot numbers on the hotbar.
 		UTextBlock* Number = MakeLabel(*FString::Printf(TEXT("HotbarNum%d"), i + 1), TEXT(""), 10);
@@ -140,6 +144,20 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 		HotbarFrames.Add(Frame);
 		HotbarIcons.Add(Icon);
 		HotbarCounts.Add(Count);
+			// Locked-slot X: two thin diagonal lines spanning the whole square, corner to corner.
+			for (int32 Line = 0; Line < 2; ++Line)
+			{
+				UImage* XLine = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(), *FString::Printf(TEXT("HotbarLockX%d_%d"), i + 1, Line));
+				XLine->SetColorAndOpacity(FLinearColor(0.62f, 0.62f, 0.64f, 0.5f));
+				XLine->SetVisibility(ESlateVisibility::Collapsed);
+				XLine->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
+				if (UCanvasPanelSlot* XSlot = SlotCanvas->AddChildToCanvas(XLine))
+				{
+					XSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+					XSlot->SetOffsets(FMargin(0.f));
+				}
+				if (Line == 0) { HotbarLockX1.Add(XLine); } else { HotbarLockX2.Add(XLine); }
+			}
 		HotbarSlots.Add(Number);
 		if (UHorizontalBoxSlot* HotbarSlot = HotbarBox->AddChildToHorizontalBox(Frame))
 		{
@@ -315,8 +333,8 @@ void USkyburnProtocolHUDWidget::ApplyMinimapShape(float MapSize)
 		Border->SetBrushColor(Fill);
 	};
 
-	Paint(MinimapRim, FLinearColor(0.18f, 0.42f, 0.48f, 0.95f), FLinearColor(0.18f, 0.42f, 0.48f, 0.95f), 0.f);
-	Paint(Minimap, FLinearColor(0.90f, 0.86f, 0.74f, 1.f), FLinearColor(0.90f, 0.86f, 0.74f, 1.f), 0.f);
+	Paint(MinimapRim, FLinearColor(0.f, 0.f, 0.f, 0.f), FLinearColor(1.f, 1.f, 1.f, 0.25f), 1.f);
+	Paint(Minimap, FLinearColor(0.02f, 0.03f, 0.04f, 0.18f), FLinearColor(1.f, 1.f, 1.f, 0.15f), 1.f);
 }
 
 void USkyburnProtocolHUDWidget::BuildMinimapFace(float FaceSize)
@@ -461,7 +479,7 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 			for (int32 i = 0; i < HotbarFrames.Num(); ++i)
 			{
 				const bool bShow = true; // gear slots 3-6 always visible, even when empty or locked
-				(void)Unlocked;
+				const bool bLockedGear = i >= 2 && i >= Unlocked;
 				if (HotbarFrames[i])
 				{
 					HotbarFrames[i]->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
@@ -479,6 +497,11 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 					FrameBrush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
 					FrameBrush.OutlineSettings.Width = (i == Active) ? 2.5f : 1.5f;
 					FrameBrush.OutlineSettings.Color = (i == Active) ? FLinearColor(1.f, 0.82f, 0.15f, 1.f) : FLinearColor(0.92f, 0.93f, 0.95f, 0.85f);
+					if (bLockedGear)
+					{
+						FrameBrush.TintColor = FSlateColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.35f));
+						FrameBrush.OutlineSettings.Color = FLinearColor(0.55f, 0.56f, 0.58f, 0.35f);
+					}
 					HotbarFrames[i]->SetBrush(FrameBrush);
 				}
 				const FSkyburnProtocolItemStack HotbarItem = Inv->GetHotbarSlot(i);
@@ -495,9 +518,53 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 				}
 				if (HotbarIcons.IsValidIndex(i) && HotbarIcons[i])
 				{
-					HotbarIcons[i]->SetText(FText::FromString(Icon));
+					if (bLockedGear)
+					{
+						HotbarIcons[i]->SetText(FText::GetEmpty());
+						HotbarIcons[i]->SetColorAndOpacity(FSlateColor(FLinearColor(0.6f, 0.6f, 0.62f, 0.45f)));
+					}
+					else
+					{
+						HotbarIcons[i]->SetText(FText::FromString(Icon));
+						HotbarIcons[i]->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+					}
 				}
-				if (HotbarCounts.IsValidIndex(i) && HotbarCounts[i])
+				if (HotbarLockX1.IsValidIndex(i) && HotbarLockX2.IsValidIndex(i) && HotbarLockX1[i] && HotbarLockX2[i])
+					{
+						const ESlateVisibility XVis = bLockedGear ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+						HotbarLockX1[i]->SetVisibility(XVis);
+						HotbarLockX2[i]->SetVisibility(XVis);
+						if (bLockedGear)
+						{
+							// Use the slot's actual geometry so the X fits at any resolution / DPI.
+							FVector2D SlotSize = HotbarFrames[i] ? FVector2D(HotbarFrames[i]->GetCachedGeometry().GetLocalSize()) : FVector2D::ZeroVector;
+							if (SlotSize.X < 4.f || SlotSize.Y < 4.f)
+							{
+								SlotSize = FVector2D(72.f * HudScale(), 72.f * HudScale());
+							}
+							const float Inset = 4.f;
+							const float InnerW = FMath::Max(2.f, SlotSize.X - 2.f * Inset);
+							const float InnerH = FMath::Max(2.f, SlotSize.Y - 2.f * Inset);
+							const float Len = FMath::Sqrt(InnerW * InnerW + InnerH * InnerH);
+							const float Angle = FMath::RadiansToDegrees(FMath::Atan2(InnerH, InnerW));
+							const float Thick = 2.f;
+							UImage* Lines[2] = { HotbarLockX1[i], HotbarLockX2[i] };
+							for (int32 L = 0; L < 2; ++L)
+							{
+								if (UCanvasPanelSlot* XS = Cast<UCanvasPanelSlot>(Lines[L]->Slot))
+								{
+									XS->SetAnchors(FAnchors(0.5f, 0.5f));
+									XS->SetAlignment(FVector2D(0.5f, 0.5f));
+									XS->SetPosition(FVector2D::ZeroVector);
+									XS->SetSize(FVector2D(Len, Thick));
+								}
+								Lines[L]->SetRenderTransformAngle(L == 0 ? Angle : -Angle);
+								Lines[L]->SetClipping(EWidgetClipping::Inherit);
+								Lines[L]->SetColorAndOpacity(FLinearColor(0.62f, 0.62f, 0.64f, 0.5f));
+							}
+						}
+					}
+					if (HotbarCounts.IsValidIndex(i) && HotbarCounts[i])
 				{
 					const bool bStack = HotbarItem.IsValid() && HotbarItem.Quantity > 1;
 					FText CountText = bStack ? FText::AsNumber(HotbarItem.Quantity) : FText::GetEmpty();
@@ -517,12 +584,20 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 		{
 			FString Prompt = Character->GetInteractPrompt().ToString();
 			Prompt.TrimStartAndEndInline();
-			if (Prompt.StartsWith(TEXT("E ")) || Prompt.StartsWith(TEXT("E\t")))
+			if (Prompt.StartsWith(TEXT("Hold ")))
 			{
-				Prompt.RightChopInline(1);
-				Prompt.TrimStartAndEndInline();
+				// Prompt already names the key, e.g. "Hold E Enter".
+				PromptLabel->SetText(FText::FromString(Prompt));
 			}
-			PromptLabel->SetText(Prompt.IsEmpty() ? FText::GetEmpty() : FText::FromString(FString::Printf(TEXT("E  %s"), *Prompt)));
+			else
+			{
+				if (Prompt.StartsWith(TEXT("E ")) || Prompt.StartsWith(TEXT("E\t")))
+				{
+					Prompt.RightChopInline(1);
+					Prompt.TrimStartAndEndInline();
+				}
+				PromptLabel->SetText(Prompt.IsEmpty() ? FText::GetEmpty() : FText::FromString(FString::Printf(TEXT("E  %s"), *Prompt)));
+			}
 		}
 
 		if (AmmoLabel && Character->GetWeapon() && Character->GetWeapon()->HasGun())
@@ -644,6 +719,11 @@ void USkyburnProtocolHUDWidget::FlashHitmarker(bool bKill, bool bHeadshot)
 
 void USkyburnProtocolHUDWidget::SetBanner(const FText& Message)
 {
+	const USkyburnProtocolGameInstance* BannerGI = GetWorld() ? GetWorld()->GetGameInstance<USkyburnProtocolGameInstance>() : nullptr;
+	if (!BannerGI || !BannerGI->bEventBannersEnabled)
+	{
+		return; // pop-up banners disabled
+	}
 	BannerTime = 3.f;
 	if (BannerLabel)
 	{
@@ -710,7 +790,9 @@ void USkyburnProtocolHUDWidget::NativeTick(const FGeometry& MyGeometry, float In
 
 	if (const ASkyburnProtocolEventManager* Events = ASkyburnProtocolEventManager::Get(this))
 	{
-		if (Events->IsEventActive() && EventBanner && ShownEventId != Events->GetActiveEventId() && !Events->GetActiveTitle().IsEmpty())
+		const USkyburnProtocolGameInstance* EventGI = GetWorld() ? GetWorld()->GetGameInstance<USkyburnProtocolGameInstance>() : nullptr;
+		const bool bBannersOn = EventGI && EventGI->bEventBannersEnabled;
+		if (bBannersOn && Events->IsEventActive() && EventBanner && ShownEventId != Events->GetActiveEventId() && !Events->GetActiveTitle().IsEmpty())
 		{
 			if (EventBannerLabel)
 			{
