@@ -7,6 +7,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Core/SkyburnProtocolTypes.h"
 #include "Engine/SkeletalMesh.h"
+#include "Characters/SkyburnProtocolPilotMesh.h"
 
 ASkyburnProtocolQuestNPC::ASkyburnProtocolQuestNPC()
 {
@@ -21,15 +22,13 @@ ASkyburnProtocolQuestNPC::ASkyburnProtocolQuestNPC()
 void ASkyburnProtocolQuestNPC::BeginPlay()
 {
 	Super::BeginPlay();
-	USkeletalMesh* Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"));
-	if (!Mannequin)
-	{
-		Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
-	}
-	if (Mannequin)
-	{
-		GetMesh()->SetSkeletalMesh(Mannequin);
-	}
+	ApplyAppearance();
+}
+
+void ASkyburnProtocolQuestNPC::ApplyAppearance()
+{
+	const bool bFemale = NPCId != FName(TEXT("orrin"));
+	SkyburnProtocolApplyPilotMesh(this, bFemale);
 }
 
 void ASkyburnProtocolQuestNPC::Interact(APawn* InstigatorPawn)

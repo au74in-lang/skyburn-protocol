@@ -29,8 +29,8 @@ namespace SkyburnProtocolWorld
 		float AtmosphereRadiusCm = 13200.f;
 		float AtmosphereCeilingCm = 7800.f;
 		float LeaveMarginCm = 3600.f;
-		float PlayerStartZCm = 120.f;
-		FVector PlayerStart = FVector(0.f, -1800.f, 120.f);
+		float PlayerStartZCm = 220.f;
+		FVector PlayerStart = FVector(0.f, -1800.f, 220.f);
 		FLinearColor GroundColor = FLinearColor(0.42f, 0.40f, 0.36f);
 		FLinearColor SunColor = FLinearColor(1.f, 0.93f, 0.82f);
 		FRotator SunRotation = FRotator(-42.f, 35.f, 0.f);
@@ -65,8 +65,8 @@ namespace SkyburnProtocolWorld
 			Spec.AtmosphereRadiusCm = 42000.f;
 			Spec.AtmosphereCeilingCm = 24800.f;
 			Spec.LeaveMarginCm = 11400.f;
-			Spec.PlayerStart = FVector(0.f, -6200.f, 140.f);
-			Spec.PlayerStartZCm = 140.f;
+			Spec.PlayerStart = FVector(0.f, -6200.f, 240.f);
+			Spec.PlayerStartZCm = 240.f;
 			Spec.GroundColor = FLinearColor(0.28f, 0.38f, 0.22f);
 			Spec.SunColor = FLinearColor(1.f, 0.95f, 0.86f);
 			Spec.SunRotation = FRotator(-48.f, 20.f, 0.f);
@@ -82,8 +82,8 @@ namespace SkyburnProtocolWorld
 			Spec.AtmosphereRadiusCm = 86000.f;
 			Spec.AtmosphereCeilingCm = 50800.f;
 			Spec.LeaveMarginCm = 23400.f;
-			Spec.PlayerStart = FVector(0.f, 4200.f, 160.f);
-			Spec.PlayerStartZCm = 160.f;
+			Spec.PlayerStart = FVector(0.f, 4200.f, 260.f);
+			Spec.PlayerStartZCm = 260.f;
 			Spec.GroundColor = FLinearColor(0.30f, 0.24f, 0.20f);
 			Spec.SunColor = FLinearColor(1.f, 0.82f, 0.68f);
 			Spec.SunRotation = FRotator(-28.f, 55.f, 0.f);
@@ -100,8 +100,8 @@ namespace SkyburnProtocolWorld
 			Spec.AtmosphereRadiusCm = 21000.f;
 			Spec.AtmosphereCeilingCm = 12400.f;
 			Spec.LeaveMarginCm = 5700.f;
-			Spec.PlayerStart = FVector(0.f, -2200.f, 130.f);
-			Spec.PlayerStartZCm = 130.f;
+			Spec.PlayerStart = FVector(0.f, -2200.f, 220.f);
+			Spec.PlayerStartZCm = 220.f;
 			Spec.GroundColor = FLinearColor(0.42f, 0.40f, 0.36f);
 			Spec.SunColor = FLinearColor(1.f, 0.93f, 0.82f);
 			Spec.SunRotation = FRotator(-42.f, 35.f, 0.f);

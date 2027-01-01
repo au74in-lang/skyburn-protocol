@@ -40,6 +40,7 @@
 #include "AbilitySystemComponent.h"
 #include "GameplayAbilitySpec.h"
 #include "Engine/SkeletalMesh.h"
+#include "Characters/SkyburnProtocolPilotMesh.h"
 #include "Net/UnrealNetwork.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
@@ -1095,22 +1096,5 @@ void ASkyburnProtocolCharacter::RefreshAppearance()
 
 void ASkyburnProtocolCharacter::TryLoadMannequin()
 {
-	const bool bFemale = BodyPresentation == 2;
-	USkeletalMesh* Mannequin = nullptr;
-	if (bFemale)
-	{
-		Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"));
-	}
-	if (!Mannequin)
-	{
-		Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
-	}
-	if (!Mannequin)
-	{
-		Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"));
-	}
-	if (Mannequin)
-	{
-		GetMesh()->SetSkeletalMesh(Mannequin);
-	}
+	SkyburnProtocolApplyPilotMesh(this, BodyPresentation == 2);
 }

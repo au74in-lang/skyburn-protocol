@@ -5,10 +5,11 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "EnhancedActionKeyMapping.h"
+#include "UObject/UObjectGlobals.h"
 
 UInputAction* USkyburnProtocolInputConfig::LoadOrCreateAction(UObject* Outer, const TCHAR* AssetPath, const TCHAR* Name, uint8 ValueType)
 {
-	if (UInputAction* Loaded = LoadObject<UInputAction>(nullptr, AssetPath))
+	if (UInputAction* Loaded = Cast<UInputAction>(StaticLoadObject(UInputAction::StaticClass(), nullptr, AssetPath, nullptr, LOAD_NoWarn | LOAD_Quiet)))
 	{
 		return Loaded;
 	}
@@ -20,7 +21,7 @@ UInputAction* USkyburnProtocolInputConfig::LoadOrCreateAction(UObject* Outer, co
 
 UInputMappingContext* USkyburnProtocolInputConfig::LoadOrCreateContext(UObject* Outer, const TCHAR* AssetPath, const TCHAR* Name)
 {
-	if (UInputMappingContext* Loaded = LoadObject<UInputMappingContext>(nullptr, AssetPath))
+	if (UInputMappingContext* Loaded = Cast<UInputMappingContext>(StaticLoadObject(UInputMappingContext::StaticClass(), nullptr, AssetPath, nullptr, LOAD_NoWarn | LOAD_Quiet)))
 	{
 		return Loaded;
 	}
@@ -69,7 +70,32 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 	AtmosphereExitHold = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_AtmosphereExitHold.IA_AtmosphereExitHold"), TEXT("IA_AtmosphereExitHold"), static_cast<uint8>(EInputActionValueType::Boolean));
 	DebugOverlay = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_DebugOverlay.IA_DebugOverlay"), TEXT("IA_DebugOverlay"), static_cast<uint8>(EInputActionValueType::Boolean));
 
-	const bool bNeedsRuntimeMaps = !OnFootContext || OnFootContext->GetMappings().Num() == 0;
+	auto NeedsMoveSwizzle = [](const UInputMappingContext* Context, const UInputAction* Action) -> bool
+	{
+		if (!Context || !Action || Context->GetMappings().Num() == 0)
+		{
+			return true;
+		}
+		for (const FEnhancedActionKeyMapping& Mapping : Context->GetMappings())
+		{
+			if (Mapping.Action == Action && Mapping.Key == EKeys::W)
+			{
+				return Mapping.Modifiers.Num() == 0;
+			}
+		}
+		return true;
+	};
+
+	if (OnFootContext && NeedsMoveSwizzle(OnFootContext, Move))
+	{
+		OnFootContext->UnmapAll();
+	}
+	if (ShipContext && NeedsMoveSwizzle(ShipContext, ShipMove))
+	{
+		ShipContext->UnmapAll();
+	}
+
+	const bool bNeedsRuntimeMaps = !OnFootContext || OnFootContext->GetMappings().Num() == 0 || !ShipContext || ShipContext->GetMappings().Num() == 0;
 	if (bNeedsRuntimeMaps)
 	{
 		BuildDefaultMappings();
@@ -88,7 +114,7 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 		}
 	};
 
-	if (OnFootContext)
+	if (OnFootContext && OnFootContext->GetMappings().Num() == 0)
 	{
 		{
 			FEnhancedActionKeyMapping& MoveW = OnFootContext->MapKey(Move, EKeys::W);
@@ -151,7 +177,7 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 		BindKey(OnFootContext, DebugOverlay, EKeys::F3);
 	}
 
-	if (ShipContext)
+	if (ShipContext && ShipContext->GetMappings().Num() == 0)
 	{
 		{
 			FEnhancedActionKeyMapping& ShipW = ShipContext->MapKey(ShipMove, EKeys::W);
@@ -182,5 +208,13 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 		BindKey(ShipContext, Map, EKeys::M);
 		BindKey(ShipContext, Pause, EKeys::Escape);
 		BindKey(ShipContext, DebugOverlay, EKeys::F3);
+	}
+
+	if (MenuContext && MenuContext->GetMappings().Num() == 0)
+	{
+		BindKey(MenuContext, Inventory, EKeys::Tab);
+		BindKey(MenuContext, Map, EKeys::M);
+		BindKey(MenuContext, Pause, EKeys::Escape);
+		BindKey(MenuContext, DebugOverlay, EKeys::F3);
 	}
 }

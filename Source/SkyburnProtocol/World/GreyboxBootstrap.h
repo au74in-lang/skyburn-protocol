@@ -21,6 +21,8 @@ public:
 protected:
 	void SpawnLighting(ESkyburnProtocolPlanet Planet);
 	void SpawnPostProcess(ESkyburnProtocolPlanet Planet);
+	void EnsureWalkableStart(ESkyburnProtocolPlanet Planet);
+	void ApplyExposureBounds(APostProcessVolume* Volume, ESkyburnProtocolPlanet Planet);
 	void SpawnAudioAndDestruction(ESkyburnProtocolPlanet Planet);
 	void SpawnFloor(const FLinearColor& Color, float ScaleXY);
 	void SpawnCoverBlock(const FVector& Location, const FVector& Scale);

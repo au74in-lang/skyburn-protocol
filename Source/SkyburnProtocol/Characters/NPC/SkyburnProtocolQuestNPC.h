@@ -17,6 +17,7 @@ public:
 
 	virtual void BeginPlay() override;
 	virtual void Interact(APawn* InstigatorPawn) override;
+	void ApplyAppearance();
 	virtual FText GetInteractPrompt() const override;
 
 	UFUNCTION(BlueprintCallable, Category = "Quest")

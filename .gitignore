@@ -86,5 +86,8 @@ DerivedDataCache/*
 **/__pycache__/
 *.pyc
 
+# Generated only while importing Homestead plot CSV into a DataTable
+Content/Data/*.import.csv
+
 # Local developer overrides
 *.local

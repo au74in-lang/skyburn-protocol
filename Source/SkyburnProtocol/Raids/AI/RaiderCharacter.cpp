@@ -15,6 +15,7 @@
 #include "Characters/Animation/SkyburnProtocolAnimInstance.h"
 #include "Characters/AI/SkyburnProtocolRaiderBrainComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Characters/SkyburnProtocolPilotMesh.h"
 
 ARaiderCharacter::ARaiderCharacter()
 {
@@ -39,15 +40,7 @@ ARaiderCharacter::ARaiderCharacter()
 void ARaiderCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	USkeletalMesh* Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
-	if (!Mannequin)
-	{
-		Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"));
-	}
-	if (Mannequin)
-	{
-		GetMesh()->SetSkeletalMesh(Mannequin);
-	}
+	SkyburnProtocolApplyPilotMesh(this, false);
 	if (AbilitySystem)
 	{
 		AbilitySystem->InitAbilityActorInfo(this, this);

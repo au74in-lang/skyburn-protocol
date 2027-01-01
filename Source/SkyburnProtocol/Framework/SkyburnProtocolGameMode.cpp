@@ -39,8 +39,9 @@ void ASkyburnProtocolGameMode::ConfigurePlanetRules()
 
 void ASkyburnProtocolGameMode::StartPlay()
 {
-	Super::StartPlay();
+	// PlayerStart must exist before GameMode restarts players.
 	EnsureGreybox();
+	Super::StartPlay();
 	SpawnHavenServices();
 
 	if (ASkyburnProtocolGameState* GS = GetGameState<ASkyburnProtocolGameState>())
@@ -83,11 +84,13 @@ void ASkyburnProtocolGameMode::SpawnHavenServices()
 	{
 		Mira->NPCId = TEXT("mira");
 		Mira->DisplayName = FText::FromString(TEXT("Mira Quill"));
+		Mira->ApplyAppearance();
 	}
 	if (ASkyburnProtocolQuestNPC* Orrin = GetWorld()->SpawnActor<ASkyburnProtocolQuestNPC>(ASkyburnProtocolQuestNPC::StaticClass(), OrrinLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{
 		Orrin->NPCId = TEXT("orrin");
 		Orrin->DisplayName = FText::FromString(TEXT("Orrin Bell"));
+		Orrin->ApplyAppearance();
 	}
 	GetWorld()->SpawnActor<ASkyburnProtocolCosmeticsVendor>(ASkyburnProtocolCosmeticsVendor::StaticClass(), ShopLoc, FRotator(0.f, 180.f, 0.f), Params);
 }
@@ -143,7 +146,15 @@ void ASkyburnProtocolGameMode::PostLogin(APlayerController* NewPlayer)
 
 AActor* ASkyburnProtocolGameMode::ChoosePlayerStart_Implementation(AController* Player)
 {
-	return Super::ChoosePlayerStart_Implementation(Player);
+	EnsureGreybox();
+	if (AActor* Start = Super::ChoosePlayerStart_Implementation(Player))
+	{
+		return Start;
+	}
+
+	TArray<AActor*> Starts;
+	UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), Starts);
+	return Starts.Num() > 0 ? Starts[0] : nullptr;
 }
 
 void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)

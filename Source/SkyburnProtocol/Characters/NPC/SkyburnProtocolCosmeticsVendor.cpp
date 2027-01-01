@@ -7,6 +7,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Core/SkyburnProtocolTypes.h"
 #include "Engine/SkeletalMesh.h"
+#include "Characters/SkyburnProtocolPilotMesh.h"
 
 ASkyburnProtocolCosmeticsVendor::ASkyburnProtocolCosmeticsVendor()
 {
@@ -20,11 +21,7 @@ ASkyburnProtocolCosmeticsVendor::ASkyburnProtocolCosmeticsVendor()
 void ASkyburnProtocolCosmeticsVendor::BeginPlay()
 {
 	Super::BeginPlay();
-	USkeletalMesh* Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
-	if (Mannequin)
-	{
-		GetMesh()->SetSkeletalMesh(Mannequin);
-	}
+	SkyburnProtocolApplyPilotMesh(this, false);
 }
 
 void ASkyburnProtocolCosmeticsVendor::Interact(APawn* InstigatorPawn)

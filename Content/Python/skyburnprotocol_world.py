@@ -11,8 +11,15 @@
 
 import os
 import struct
+import sys
 
 import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import skyburnprotocol_playsetup
 
 
 MAPS = (
@@ -33,7 +40,7 @@ SPECS = {
         "radius": 21000.0,
         "ceiling": 12400.0,
         "margin": 5700.0,
-        "start": unreal.Vector(0.0, -2200.0, 130.0),
+        "start": unreal.Vector(0.0, -2200.0, 220.0),
         "scale_xy": 100.0,
         "scale_z": 80.0,
     },
@@ -42,7 +49,7 @@ SPECS = {
         "radius": 42000.0,
         "ceiling": 24800.0,
         "margin": 11400.0,
-        "start": unreal.Vector(0.0, -6200.0, 140.0),
+        "start": unreal.Vector(0.0, -6200.0, 240.0),
         "scale_xy": 200.0,
         "scale_z": 120.0,
     },
@@ -51,7 +58,7 @@ SPECS = {
         "radius": 86000.0,
         "ceiling": 50800.0,
         "margin": 23400.0,
-        "start": unreal.Vector(0.0, 4200.0, 160.0),
+        "start": unreal.Vector(0.0, 4200.0, 260.0),
         "scale_xy": 400.0,
         "scale_z": 180.0,
     },
@@ -111,8 +118,14 @@ def find_actors_of_class(cls):
         return []
     found = []
     for actor in all_actors():
-        if actor and actor.get_class() == cls:
-            found.append(actor)
+        if not actor:
+            continue
+        try:
+            if isinstance(actor, cls) or actor.get_class() == cls:
+                found.append(actor)
+        except Exception:
+            if actor.get_class() == cls:
+                found.append(actor)
     return found
 
 
@@ -209,27 +222,32 @@ def sample_height(height, u, v, scale_z):
     return ((value - 32768) / 512.0) * (scale_z / 100.0) * 100.0
 
 
+def landscape_has_components(actor):
+    try:
+        comps = actor.get_components_by_class(unreal.LandscapeComponent)
+        return bool(comps)
+    except Exception:
+        return False
+
+
 def try_import_landscape(planet, spec, height):
-    if find_actors_of_class(getattr(unreal, "Landscape", None)):
-        log(planet + " landscape already present")
-        return True
+    landscape_cls = getattr(unreal, "Landscape", None)
+    existing = find_actors_of_class(landscape_cls)
+    for actor in existing:
+        if landscape_has_components(actor):
+            log(planet + " landscape already present")
+            return True
+        warn("Ignoring empty landscape actor on " + planet)
 
     png = os.path.join(project_content_dir(), "Planets", planet, "HM_" + planet + ".png")
     r16 = os.path.join(project_content_dir(), "Planets", planet, "HM_" + planet + ".r16")
     import_path = r16 if os.path.isfile(r16) else png
 
-    landscape_cls = getattr(unreal, "Landscape", None)
-    if landscape_cls:
-        loc = unreal.Vector(-spec["half_extent"], -spec["half_extent"], 0.0)
-        landscape = spawn_class(landscape_cls, loc, label="Landscape_" + planet)
-        if landscape:
-            landscape.set_actor_scale3d(unreal.Vector(spec["scale_xy"], spec["scale_xy"], spec["scale_z"]))
-            log("Spawned Landscape actor for " + planet + ". Import " + import_path + " if the mesh is empty.")
-
-    # Editor utility import is version-sensitive. Log the manual path either way.
+    # Do not spawn an empty Landscape actor. An empty landscape hides the greybox
+    # and can bury the PlayerStart. Import remains a manual Landscape Mode step.
     log("Landscape import file: " + import_path)
     log("Manual: Landscape Mode > Import from File > " + import_path + " (505x505, 16-bit)")
-    return landscape_cls is not None and find_actors_of_class(landscape_cls)
+    return False
 
 
 def build_fallback_terrain(planet, spec, height):
@@ -251,23 +269,12 @@ def build_fallback_terrain(planet, spec, height):
 
 
 def spawn_sky(planet):
-    if not find_actors_of_class(unreal.DirectionalLight):
-        spawn_class(unreal.DirectionalLight, unreal.Vector(0.0, 0.0, 800.0), unreal.Rotator(-42.0, 35.0, 0.0), "Sun_" + planet)
-    if not find_actors_of_class(unreal.SkyLight):
-        spawn_class(unreal.SkyLight, unreal.Vector(0.0, 0.0, 600.0), label="SkyLight_" + planet)
-    if not find_actors_of_class(unreal.SkyAtmosphere):
-        spawn_class(unreal.SkyAtmosphere, unreal.Vector(0.0, 0.0, 0.0), label="SkyAtmosphere_" + planet)
+    skyburnprotocol_playsetup.ensure_playable_map(planet)
     cloud_cls = getattr(unreal, "VolumetricCloud", None)
     if cloud_cls and not find_actors_of_class(cloud_cls):
         spawn_class(cloud_cls, unreal.Vector(0.0, 0.0, 0.0), label="VolumetricCloud_" + planet)
     elif not cloud_cls:
         warn("VolumetricCloud class missing. Place a Volumetric Cloud actor by hand.")
-    if not find_actors_of_class(unreal.ExponentialHeightFog):
-        spawn_class(unreal.ExponentialHeightFog, unreal.Vector(0.0, 0.0, 0.0), label="HeightFog_" + planet)
-    if not find_actors_of_class(unreal.PostProcessVolume):
-        pp = spawn_class(unreal.PostProcessVolume, unreal.Vector(0.0, 0.0, 0.0), label="PostProcess_" + planet)
-        if pp:
-            set_prop(pp, ("unbound", "b_unbound"), True)
 
 
 def spawn_atmosphere_volume(planet, spec):
@@ -299,9 +306,7 @@ def spawn_layout_actor(planet):
 
 
 def spawn_player_start(spec, planet):
-    if find_actors_of_class(unreal.PlayerStart):
-        return
-    spawn_class(unreal.PlayerStart, spec["start"], label="PlayerStart_" + planet)
+    skyburnprotocol_playsetup.ensure_player_start(planet)
 
 
 def spawn_pcg_volumes(planet, spec):
@@ -526,6 +531,8 @@ def build_planet(map_name, planet, partitioned):
     elif planet == "Ashwake":
         spawn_water_river()
         build_ashwake_districts()
+    # Re-apply after districts so a later art pass cannot leave a second sun or a buried start.
+    skyburnprotocol_playsetup.ensure_playable_map(planet)
     if partitioned:
         log(map_name + " should stay World Partition. Convert it if the map was created without WP.")
     level_subsystem().save_current_level()

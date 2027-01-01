@@ -95,7 +95,7 @@ def run():
             if filename.lower().endswith(".fbx"):
                 import_fbx(os.path.join(src, filename), dest, skeletal)
     log("Import pass done. Assign M_SkyburnProtocolPBR after Art creates it.")
-    log("Characters: prefer Epic Manny/Quinn at /Game/Characters/Mannequins when those packs are added.")
+    log("Characters: play uses /Game/Models/Characters/SKM_PilotMale and SKM_PilotFemale.")
 
 
 run()

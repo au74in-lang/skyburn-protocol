@@ -6,12 +6,13 @@ from __future__ import annotations
 
 import unreal
 
+# r.Nanite.ProjectEnabled and r.RayTracing are read-only at runtime.
+# They stay in Config/DefaultEngine.ini.
 EPIC_CVARS = [
-    "r.Nanite.ProjectEnabled 1",
     "r.DynamicGlobalIlluminationMethod 1",
     "r.ReflectionMethod 1",
     "r.Shadow.Virtual.Enable 1",
-    "r.RayTracing 1",
+    "r.Shadow.Virtual.MaxPhysicalPages 8192",
     "r.Lumen.HardwareRayTracing 1",
     "r.Lumen.Reflections.HardwareRayTracing 1",
     "r.Lumen.TraceMeshSDFs 0",

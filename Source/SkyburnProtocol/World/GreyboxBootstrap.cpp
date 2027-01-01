@@ -17,11 +17,13 @@
 #include "Components/LightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "GameFramework/PlayerStart.h"
 #include "Engine/World.h"
+#include "Engine/EngineTypes.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/AudioVolume.h"
@@ -50,8 +52,6 @@ void AGreyboxBootstrap::BuildForPlanet(ESkyburnProtocolPlanet Planet)
 
 	if (!AWorldLayoutActor::WorldHasAuthoredLandscape(GetWorld()))
 	{
-		// WorldLayoutActor already built the district greybox. Keep a safety floor
-		// only if layout construction failed to leave a walkable start.
 		TArray<AActor*> Starts;
 		UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), Starts);
 		if (Starts.Num() == 0)
@@ -66,13 +66,7 @@ void AGreyboxBootstrap::BuildForPlanet(ESkyburnProtocolPlanet Planet)
 		}
 	}
 
-	TArray<AActor*> Starts;
-	UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), Starts);
-	if (Starts.Num() == 0)
-	{
-		const SkyburnProtocolWorld::FPlanetWorldSpec Spec = SkyburnProtocolWorld::GetPlanetSpec(Planet);
-		GetWorld()->SpawnActor<APlayerStart>(APlayerStart::StaticClass(), Spec.PlayerStart, FRotator::ZeroRotator);
-	}
+	EnsureWalkableStart(Planet);
 }
 
 void AGreyboxBootstrap::SpawnLighting(ESkyburnProtocolPlanet Planet)
@@ -104,38 +98,70 @@ void AGreyboxBootstrap::SpawnLighting(ESkyburnProtocolPlanet Planet)
 
 	TArray<AActor*> ExistingSuns;
 	UGameplayStatics::GetAllActorsOfClass(World, ADirectionalLight::StaticClass(), ExistingSuns);
-	if (ExistingSuns.Num() > 0)
+	ADirectionalLight* Sun = ExistingSuns.Num() > 0 ? Cast<ADirectionalLight>(ExistingSuns[0]) : nullptr;
+	for (int32 Index = 1; Index < ExistingSuns.Num(); ++Index)
 	{
-		return;
-	}
-
-	if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(), FVector(0.f, 0.f, 800.f), SunRot, Params))
-	{
-		if (ULightComponent* Light = Sun->GetLightComponent())
+		if (ExistingSuns[Index])
 		{
-			Light->SetIntensity(SunIntensity);
-			Light->SetLightColor(SunColor);
-			Light->SetCastShadows(true);
-			Light->ContactShadowLength = 0.06f;
-			Light->MarkRenderStateDirty();
+			ExistingSuns[Index]->Destroy();
 		}
+	}
+	if (!Sun)
+	{
+		Sun = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(), FVector(0.f, 0.f, 800.f), SunRot, Params);
+	}
+	if (Sun)
+	{
+		Sun->SetActorRotation(SunRot);
 		if (UDirectionalLightComponent* Dir = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
 		{
+			Dir->SetIntensity(SunIntensity);
+			Dir->SetLightColor(SunColor);
+			Dir->SetCastShadows(true);
+			Dir->ContactShadowLength = 0.06f;
 			Dir->SetAtmosphereSunLight(true);
+			Dir->ForwardShadingPriority = 1;
+			Dir->MarkRenderStateDirty();
 		}
 	}
 
-	if (ASkyLight* Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(), FVector(0.f, 0.f, 600.f), FRotator::ZeroRotator, Params))
+	TArray<AActor*> ExistingSkies;
+	UGameplayStatics::GetAllActorsOfClass(World, ASkyLight::StaticClass(), ExistingSkies);
+	ASkyLight* Sky = ExistingSkies.Num() > 0 ? Cast<ASkyLight>(ExistingSkies[0]) : nullptr;
+	for (int32 Index = 1; Index < ExistingSkies.Num(); ++Index)
+	{
+		if (ExistingSkies[Index])
+		{
+			ExistingSkies[Index]->Destroy();
+		}
+	}
+	if (!Sky)
+	{
+		Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(), FVector(0.f, 0.f, 600.f), FRotator::ZeroRotator, Params);
+	}
+	if (Sky)
 	{
 		if (USkyLightComponent* SkyComp = Sky->GetLightComponent())
 		{
 			SkyComp->SetIntensity(1.f);
 			SkyComp->bRealTimeCapture = true;
+			SkyComp->MarkRenderStateDirty();
 		}
 	}
 
-	World->SpawnActor<ASkyAtmosphere>(ASkyAtmosphere::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
-	World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	TArray<AActor*> Atmospheres;
+	UGameplayStatics::GetAllActorsOfClass(World, ASkyAtmosphere::StaticClass(), Atmospheres);
+	if (Atmospheres.Num() == 0)
+	{
+		World->SpawnActor<ASkyAtmosphere>(ASkyAtmosphere::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
+
+	TArray<AActor*> Fogs;
+	UGameplayStatics::GetAllActorsOfClass(World, AExponentialHeightFog::StaticClass(), Fogs);
+	if (Fogs.Num() == 0)
+	{
+		World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
 }
 
 void AGreyboxBootstrap::SpawnPostProcess(ESkyburnProtocolPlanet Planet)
@@ -152,6 +178,10 @@ void AGreyboxBootstrap::SpawnPostProcess(ESkyburnProtocolPlanet Planet)
 	UGameplayStatics::GetAllActorsOfClass(World, APostProcessVolume::StaticClass(), ExistingPP);
 	if (ExistingPP.Num() > 0)
 	{
+		for (AActor* Actor : ExistingPP)
+		{
+			ApplyExposureBounds(Cast<APostProcessVolume>(Actor), Planet);
+		}
 		return;
 	}
 
@@ -215,8 +245,8 @@ void AGreyboxBootstrap::SpawnPostProcess(ESkyburnProtocolPlanet Planet)
 	case ESkyburnProtocolPlanet::Homestead:
 		S.BloomIntensity = 0.35f;
 		S.AutoExposureBias = 0.15f;
-		S.AutoExposureMinBrightness = 0.4f;
-		S.AutoExposureMaxBrightness = 2.0f;
+		S.AutoExposureMinBrightness = -2.f;
+		S.AutoExposureMaxBrightness = 14.f;
 		S.ColorSaturation = FVector4(0.96f, 0.98f, 0.92f, 1.f);
 		S.ColorContrast = FVector4(1.04f, 1.04f, 1.02f, 1.f);
 		S.ColorGamma = FVector4(1.f, 1.f, 1.f, 1.f);
@@ -228,8 +258,8 @@ void AGreyboxBootstrap::SpawnPostProcess(ESkyburnProtocolPlanet Planet)
 	case ESkyburnProtocolPlanet::Ashwake:
 		S.BloomIntensity = 0.42f;
 		S.AutoExposureBias = -0.15f;
-		S.AutoExposureMinBrightness = 0.25f;
-		S.AutoExposureMaxBrightness = 1.6f;
+		S.AutoExposureMinBrightness = -3.f;
+		S.AutoExposureMaxBrightness = 12.f;
 		S.ColorSaturation = FVector4(0.88f, 0.86f, 0.82f, 1.f);
 		S.ColorContrast = FVector4(1.08f, 1.07f, 1.05f, 1.f);
 		S.ColorGamma = FVector4(1.f, 0.99f, 0.97f, 1.f);
@@ -244,8 +274,8 @@ void AGreyboxBootstrap::SpawnPostProcess(ESkyburnProtocolPlanet Planet)
 	default:
 		S.BloomIntensity = 0.38f;
 		S.AutoExposureBias = 0.25f;
-		S.AutoExposureMinBrightness = 0.5f;
-		S.AutoExposureMaxBrightness = 2.2f;
+		S.AutoExposureMinBrightness = -2.f;
+		S.AutoExposureMaxBrightness = 14.f;
 		S.ColorSaturation = FVector4(1.f, 0.99f, 0.97f, 1.f);
 		S.ColorContrast = FVector4(1.03f, 1.03f, 1.02f, 1.f);
 		S.ColorGamma = FVector4(1.f, 1.f, 1.f, 1.f);
@@ -254,6 +284,125 @@ void AGreyboxBootstrap::SpawnPostProcess(ESkyburnProtocolPlanet Planet)
 		S.WhiteTint = 0.f;
 		S.FilmGrainIntensity = 0.06f;
 		break;
+	}
+
+	ApplyExposureBounds(Volume, Planet);
+}
+
+void AGreyboxBootstrap::ApplyExposureBounds(APostProcessVolume* Volume, ESkyburnProtocolPlanet Planet)
+{
+	if (!Volume)
+	{
+		return;
+	}
+
+	Volume->bUnbound = true;
+	Volume->BlendWeight = 1.f;
+	FPostProcessSettings& S = Volume->Settings;
+	S.bOverride_AutoExposureMethod = true;
+	S.AutoExposureMethod = EAutoExposureMethod::AEM_Histogram;
+	S.bOverride_AutoExposureMinBrightness = true;
+	S.bOverride_AutoExposureMaxBrightness = true;
+	S.bOverride_AutoExposureBias = true;
+	if (Planet == ESkyburnProtocolPlanet::Ashwake)
+	{
+		S.AutoExposureMinBrightness = -3.f;
+		S.AutoExposureMaxBrightness = 12.f;
+		S.AutoExposureBias = -0.1f;
+	}
+	else
+	{
+		S.AutoExposureMinBrightness = -2.f;
+		S.AutoExposureMaxBrightness = 14.f;
+		S.AutoExposureBias = 0.15f;
+	}
+}
+
+void AGreyboxBootstrap::EnsureWalkableStart(ESkyburnProtocolPlanet Planet)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	TArray<AActor*> EmptyLandscapes;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor || !Actor->GetClass()->GetName().Contains(TEXT("Landscape")))
+		{
+			continue;
+		}
+		TInlineComponentArray<UPrimitiveComponent*> Primitives(Actor);
+		bool bHasCollision = false;
+		for (UPrimitiveComponent* Primitive : Primitives)
+		{
+			if (Primitive && Primitive->IsCollisionEnabled())
+			{
+				bHasCollision = true;
+				break;
+			}
+		}
+		if (!bHasCollision)
+		{
+			EmptyLandscapes.Add(Actor);
+		}
+	}
+	for (AActor* Actor : EmptyLandscapes)
+	{
+		if (Actor)
+		{
+			Actor->Destroy();
+		}
+	}
+
+	const SkyburnProtocolWorld::FPlanetWorldSpec Spec = SkyburnProtocolWorld::GetPlanetSpec(Planet);
+	const FVector SafeStart(Spec.PlayerStart.X, Spec.PlayerStart.Y, FMath::Max(Spec.PlayerStart.Z, 220.f));
+
+	TArray<AActor*> Starts;
+	UGameplayStatics::GetAllActorsOfClass(World, APlayerStart::StaticClass(), Starts);
+	APlayerStart* Start = Starts.Num() > 0 ? Cast<APlayerStart>(Starts[0]) : nullptr;
+	for (int32 Index = 1; Index < Starts.Num(); ++Index)
+	{
+		if (Starts[Index])
+		{
+			Starts[Index]->Destroy();
+		}
+	}
+	if (!Start)
+	{
+		Start = World->SpawnActor<APlayerStart>(APlayerStart::StaticClass(), SafeStart, FRotator::ZeroRotator);
+	}
+	if (Start)
+	{
+		FVector Loc = Start->GetActorLocation();
+		if (Loc.Z < 180.f || Loc.SizeSquared2D() < 50.f)
+		{
+			Loc = SafeStart;
+		}
+		else
+		{
+			Loc.Z = FMath::Max(Loc.Z, SafeStart.Z);
+		}
+		Start->SetActorLocation(Loc);
+	}
+
+	const FVector TraceStart = (Start ? Start->GetActorLocation() : SafeStart) + FVector(0.f, 0.f, 80.f);
+	const FVector TraceEnd = TraceStart - FVector(0.f, 0.f, 4000.f);
+	FHitResult Hit;
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(SkyburnProtocolStartGround), false, Start);
+	const bool bHitGround = World->LineTraceSingleByChannel(Hit, TraceStart, TraceEnd, ECC_WorldStatic, QueryParams);
+	if (!bHitGround)
+	{
+		const float FloorScale = Planet == ESkyburnProtocolPlanet::Ashwake ? 120.f : 90.f;
+		SpawnFloor(FLinearColor(0.42f, 0.4f, 0.36f), FloorScale);
+		if (Planet == ESkyburnProtocolPlanet::Haven)
+		{
+			SpawnCoverBlock(FVector(-1500.f, -3600.f, 220.f), FVector(2.f, 16.f, 5.f));
+			SpawnCoverBlock(FVector(1500.f, -3600.f, 220.f), FVector(2.f, 16.f, 5.f));
+			SpawnCoverBlock(FVector(0.f, -4400.f, 220.f), FVector(32.f, 1.2f, 5.f));
+		}
 	}
 }
 
@@ -281,6 +430,8 @@ AActor* AGreyboxBootstrap::SpawnMeshActor(const FVector& Location, const FVector
 			Mesh->SetStaticMesh(Cube);
 		}
 		Mesh->SetWorldScale3D(Scale);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
 		if (UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_SkyburnProtocolPBR.M_SkyburnProtocolPBR")))
 		{
 			Mesh->SetMaterial(0, Master);

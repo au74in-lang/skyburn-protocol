@@ -79,6 +79,7 @@ void APlanetSkyRig::SpawnIfMissing(ESkyburnProtocolPlanet InPlanet)
 				Dir->SetCastShadows(true);
 				Dir->ContactShadowLength = 0.06f;
 				Dir->SetAtmosphereSunLight(true);
+				Dir->ForwardShadingPriority = 1;
 				Dir->MarkRenderStateDirty();
 			}
 		}

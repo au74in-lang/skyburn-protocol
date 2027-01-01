@@ -330,7 +330,7 @@ void USkyburnProtocolLookLibrary::ApplyQualityPreset(ESkyburnProtocolQualityPres
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.DiffuseIndirect.Allow"), 0);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.Reflections.Allow"), 0);
 		SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 2.5f);
-		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 512);
+		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 2048);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("fx.Niagara.QualityLevel"), 0);
 		break;
 	case ESkyburnProtocolQualityPreset::Medium:
@@ -339,7 +339,7 @@ void USkyburnProtocolLookLibrary::ApplyQualityPreset(ESkyburnProtocolQualityPres
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.DiffuseIndirect.Allow"), 1);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.Reflections.Allow"), 0);
 		SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 1.6f);
-		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 1024);
+		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 4096);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("fx.Niagara.QualityLevel"), 1);
 		break;
 	case ESkyburnProtocolQualityPreset::High:
@@ -348,7 +348,7 @@ void USkyburnProtocolLookLibrary::ApplyQualityPreset(ESkyburnProtocolQualityPres
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.DiffuseIndirect.Allow"), 1);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.Reflections.Allow"), 1);
 		SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 1.0f);
-		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 2048);
+		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 6144);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("fx.Niagara.QualityLevel"), 2);
 		break;
 	case ESkyburnProtocolQualityPreset::Epic:
@@ -358,7 +358,7 @@ void USkyburnProtocolLookLibrary::ApplyQualityPreset(ESkyburnProtocolQualityPres
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.DiffuseIndirect.Allow"), 1);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.Reflections.Allow"), 1);
 		SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 1.0f);
-		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 4096);
+		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 8192);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("fx.Niagara.QualityLevel"), 3);
 		break;
 	}
