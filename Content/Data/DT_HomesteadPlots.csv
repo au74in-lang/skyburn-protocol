@@ -1,0 +1,6 @@
+PlotId,DisplayName,Size,Price,RaidRisk,bBusiness
+plot-local-1,Amber Meadow,Medium,90,Low,True
+plot-shore,Glass Shore,Small,75,Medium,False
+plot-ridge,Wind Ridge,Large,125,High,False
+plot-cross,Crosswind Flat,Medium,110,Medium,True
+plot-cove,Quiet Cove,Small,80,Low,False

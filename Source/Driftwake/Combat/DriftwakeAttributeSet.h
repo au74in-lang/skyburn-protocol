@@ -35,12 +35,12 @@ public:
 	FGameplayAttributeData MaxHealth;
 	DRIFTWAKE_ATTRIBUTE_ACCESSORS(UDriftwakeAttributeSet, MaxHealth)
 
-	/** Current shield fill, measured in bars (0 to ShieldTier). */
+	/** Current shield fill. Each bar is 25 points. */
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Shield, Category = "Vitals")
 	FGameplayAttributeData Shield;
 	DRIFTWAKE_ATTRIBUTE_ACCESSORS(UDriftwakeAttributeSet, Shield)
 
-	/** Equals shield tier: 0 to 4 bars. */
+	/** Shield points: ShieldTier * 25. No armor means 0. */
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxShield, Category = "Vitals")
 	FGameplayAttributeData MaxShield;
 	DRIFTWAKE_ATTRIBUTE_ACCESSORS(UDriftwakeAttributeSet, MaxShield)

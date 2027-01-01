@@ -35,7 +35,7 @@ public:
 	void SetPlotId(FName InId) { PlotId = InId; }
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Homestead")
-	int32 ClaimCost = 100;
+	int32 ClaimCost = 90;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Homestead")
 	EDriftwakeHomeTier GrantedTier = EDriftwakeHomeTier::T1;

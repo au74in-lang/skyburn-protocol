@@ -70,6 +70,7 @@ enum class EDriftwakeItemCategory : uint8
 	Armor		UMETA(DisplayName = "Armor"),
 	Shield		UMETA(DisplayName = "Shield"),
 	Consumable	UMETA(DisplayName = "Consumable"),
+	Ammo		UMETA(DisplayName = "Ammo"),
 	Material	UMETA(DisplayName = "Material"),
 	Cosmetic	UMETA(DisplayName = "Cosmetic"),
 	Quest		UMETA(DisplayName = "Quest"),
@@ -156,6 +157,13 @@ struct DRIFTWAKE_API FDriftwakeItemRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
 	bool bRaidLoot = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
+	int32 MagazineSize = 0;
+
+	/** Armor kit tier. Rare kits still grant the Uncommon shield tier. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
+	int32 ArmorTier = 0;
 };
 
 USTRUCT(BlueprintType)
@@ -196,6 +204,15 @@ struct DRIFTWAKE_API FDriftwakeShipRow : public FTableRowBase
 	/** Seconds to finish engine startup. Faster on higher ship tiers. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
 	float EngineStartupSeconds = 4.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
+	int32 Price = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
+	float Shield = 70.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
+	float BoostSpeed = 100.f;
 };
 
 USTRUCT(BlueprintType)
@@ -261,18 +278,45 @@ namespace DriftwakeConstants
 	constexpr int32 MaxShieldBars = 4;
 	constexpr float HeadDamageMultiplier = 2.0f;
 	constexpr float ChestDamageMultiplier = 1.0f;
-	constexpr float LimbDamageMultiplier = 0.7f;
-	constexpr float LootBagDespawnSeconds = 300.f;
+	constexpr float LimbDamageMultiplier = 0.75f;
+	constexpr float HelmetHeadshotScale = 0.85f;
+	constexpr float LootBagDespawnSeconds = 330.f;
 	constexpr float RespawnBaseSeconds = 15.f;
 	constexpr float RespawnSecondsPerDeath = 10.f;
 	constexpr float RespawnResetIdleSeconds = 300.f;
-	constexpr float AtmosphereExitHoldSeconds = 2.5f;
-	constexpr float VaultHackSeconds = 8.0f;
-	constexpr float VaultAlarmCountdownSeconds = 45.0f;
+	constexpr float AtmosphereExitHoldSeconds = 2.8f;
+	constexpr float AtmosphereCeiling = 78.f;
+	constexpr float ZoneRadius = 132.f;
+	constexpr float LeaveMargin = 36.f;
+	constexpr float VaultHackSeconds = 3.4f;
+	constexpr float VaultAlarmCountdownSeconds = 8.0f;
+	constexpr float RaidClockSeconds = 360.f;
 	constexpr int32 HotbarSize = 6;
 	constexpr int32 BackpackSize = 20;
+	constexpr int32 ShipHoldCapacity = 4;
+	constexpr int32 StartingScrip = 0;
 	constexpr float CharacterCapsuleRadius = 42.f;
-	constexpr float CharacterCapsuleHalfHeight = 96.f;
+	constexpr float CharacterCapsuleHalfHeight = 89.f;
 	constexpr float DefaultCameraFOV = 103.f;
 	constexpr float ADSCameraFOV = 78.f;
+	constexpr float MinCameraFOV = 70.f;
+	constexpr float MaxCameraFOV = 110.f;
+	constexpr float WalkSpeed = 600.f;
+	constexpr float SprintSpeed = 920.f;
+	constexpr float AimSpeed = 345.f;
+	constexpr float CrouchSpeed = 315.f;
+	constexpr float JumpVelocity = 740.f;
+	constexpr float GravityZ = -2200.f;
+	constexpr float PunchDamage = 8.f;
+	constexpr float PunchCooldown = 0.45f;
+	constexpr float PunchReach = 220.f;
+	constexpr float ReloadSeconds = 1.15f;
+	constexpr float HitStopHitSeconds = 0.045f;
+	constexpr float HitStopKillSeconds = 0.08f;
+	constexpr float ShieldPerBar = 25.f;
+	constexpr float ShieldRegenDelay = 3.2f;
+	constexpr float ShieldRegenPerSecond = 8.f;
+	constexpr float MedkitHeal = 40.f;
+	constexpr float ShieldCellRestore = 25.f;
+	constexpr int32 AmmoPackReserve = 16;
 }

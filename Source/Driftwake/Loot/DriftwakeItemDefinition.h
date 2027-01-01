@@ -43,6 +43,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
 	bool bRaidLoot = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
+	int32 MagazineSize = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
+	int32 ArmorTier = 0;
+
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override
 	{
 		return FPrimaryAssetId(TEXT("DriftwakeItem"), ItemId.IsNone() ? GetFName() : ItemId);

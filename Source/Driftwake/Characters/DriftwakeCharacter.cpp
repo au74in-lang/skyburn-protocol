@@ -10,6 +10,8 @@
 #include "Framework/DriftwakePlayerState.h"
 #include "Framework/DriftwakePlayerController.h"
 #include "Framework/DriftwakeGameState.h"
+#include "Framework/DriftwakeGameInstance.h"
+#include "Core/DriftwakeDataCatalog.h"
 #include "Raids/RespawnSubsystem.h"
 #include "Input/DriftwakeInputConfig.h"
 #include "Ships/DriftwakeShipPawn.h"
@@ -47,9 +49,10 @@ ADriftwakeCharacter::ADriftwakeCharacter()
 
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 500.f, 0.f);
-	GetCharacterMovement()->JumpZVelocity = 520.f;
-	GetCharacterMovement()->AirControl = 0.35f;
+	GetCharacterMovement()->JumpZVelocity = DriftwakeConstants::JumpVelocity;
+	GetCharacterMovement()->AirControl = 0.23f;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeedCrouched = DriftwakeConstants::CrouchSpeed;
 	GetCharacterMovement()->NavAgentProps.bCanCrouch = true;
 	GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
 
@@ -376,7 +379,15 @@ void ADriftwakeCharacter::NotifyHitReact(float Damage)
 {
 	bHitReact = true;
 	HitReactRemaining = 0.22f;
-	HitStopRemaining = FMath::Clamp(0.03f + Damage * 0.0015f, 0.03f, 0.07f);
+	bool bKill = false;
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		if (const UDriftwakeAttributeSet* Attr = ASC->GetSet<UDriftwakeAttributeSet>())
+		{
+			bKill = Attr->GetHealth() <= 0.f;
+		}
+	}
+	HitStopRemaining = bKill ? DriftwakeConstants::HitStopKillSeconds : DriftwakeConstants::HitStopHitSeconds;
 	CustomTimeDilation = 0.08f;
 
 	if (HasAuthority())
@@ -542,7 +553,7 @@ void ADriftwakeCharacter::ApplyCameraMode()
 
 void ADriftwakeCharacter::SetCameraFOV(float NewFOV)
 {
-	CameraFOV = FMath::Clamp(NewFOV, 70.f, 120.f);
+	CameraFOV = FMath::Clamp(NewFOV, DriftwakeConstants::MinCameraFOV, DriftwakeConstants::MaxCameraFOV);
 	ApplyCameraMode();
 }
 
@@ -666,18 +677,46 @@ void ADriftwakeCharacter::ServerFire_Implementation()
 
 	UInventoryComponent* Inv = GetInventory();
 	const FName Held = Inv ? Inv->GetVisibleHeldItemId() : NAME_None;
-	if (Held.IsNone())
+
+	float ShotDamage = DriftwakeConstants::PunchDamage;
+	float ShotRange = DriftwakeConstants::PunchReach;
+	float Cooldown = DriftwakeConstants::PunchCooldown;
+	bool bGun = false;
+
+	if (!Held.IsNone())
+	{
+		if (UDriftwakeGameInstance* GI = GetGameInstance<UDriftwakeGameInstance>())
+		{
+			if (UDriftwakeDataCatalog* Catalog = GI->GetCatalog())
+			{
+				if (const FDriftwakeItemRow* Row = Catalog->FindItem(Held))
+				{
+					if (Row->Category == EDriftwakeItemCategory::Weapon)
+					{
+						ShotDamage = Row->Damage;
+						ShotRange = 12000.f;
+						Cooldown = 0.18f;
+						bGun = true;
+					}
+				}
+			}
+		}
+	}
+
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	if (Now - LastFireTime < Cooldown)
 	{
 		return;
 	}
+	LastFireTime = Now;
 
-	MulticastPlayWorldFeel(static_cast<uint8>(EDriftwakeAudioEvent::Fire), static_cast<uint8>(EDriftwakeFX::Muzzle), GetActorLocation() + GetActorForwardVector() * 80.f);
+	MulticastPlayWorldFeel(static_cast<uint8>(bGun ? EDriftwakeAudioEvent::Fire : EDriftwakeAudioEvent::Hit), static_cast<uint8>(bGun ? EDriftwakeFX::Muzzle : EDriftwakeFX::Sparks), GetActorLocation() + GetActorForwardVector() * 80.f);
 	ClientPlayFireFeel();
 
 	FVector Start;
 	FRotator Rot;
 	GetActorEyesViewPoint(Start, Rot);
-	const FVector End = Start + Rot.Vector() * 12000.f;
+	const FVector End = Start + Rot.Vector() * ShotRange;
 
 	FHitResult Hit;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DriftwakeFire), true, this);
@@ -688,10 +727,10 @@ void ADriftwakeCharacter::ServerFire_Implementation()
 			const EDriftwakeHitZone Zone = UDriftwakeCombatLibrary::HitZoneFromBone(Hit.BoneName);
 			if (ADestructibleProp* Prop = Cast<ADestructibleProp>(Target))
 			{
-				Prop->TakeDamage(18.f, FDamageEvent(), GetController(), this);
+				Prop->TakeDamage(ShotDamage, FDamageEvent(), GetController(), this);
 			}
 
-			const float Dealt = UDriftwakeCombatLibrary::ApplyZonedDamage(Target, 18.f, Zone, this);
+			const float Dealt = UDriftwakeCombatLibrary::ApplyZonedDamage(Target, ShotDamage, Zone, this);
 			if (Dealt > 0.f)
 			{
 				if (ADriftwakePlayerController* PC = Cast<ADriftwakePlayerController>(GetController()))

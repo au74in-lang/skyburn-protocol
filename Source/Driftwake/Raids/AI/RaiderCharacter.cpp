@@ -55,8 +55,8 @@ void ARaiderCharacter::BeginPlay()
 	{
 		AttributeSet->ResetToSpawnDefaults();
 		AttributeSet->SetShieldTier(1.f);
-		AttributeSet->SetMaxShield(1.f);
-		AttributeSet->SetShield(1.f);
+		AttributeSet->SetMaxShield(DriftwakeConstants::ShieldPerBar);
+		AttributeSet->SetShield(DriftwakeConstants::ShieldPerBar);
 	}
 }
 

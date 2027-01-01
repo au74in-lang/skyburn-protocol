@@ -354,12 +354,25 @@ void AGreyboxBootstrap::SpawnHomestead()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	for (int32 i = 0; i < 4; ++i)
+	struct FPlotSpawn
 	{
-		const FVector Loc(-900.f + i * 600.f, 400.f, 20.f);
-		if (AHomesteadPlot* Plot = World->SpawnActor<AHomesteadPlot>(AHomesteadPlot::StaticClass(), Loc, FRotator::ZeroRotator, Params))
+		const TCHAR* Id;
+		int32 Price;
+		FVector Location;
+	};
+	const FPlotSpawn Plots[] = {
+		{ TEXT("plot-local-1"), 90, FVector(-1000.f, 400.f, 20.f) },
+		{ TEXT("plot-shore"), 75, FVector(3400.f, 3800.f, 20.f) },
+		{ TEXT("plot-ridge"), 125, FVector(-4800.f, -3400.f, 20.f) },
+		{ TEXT("plot-cross"), 110, FVector(2200.f, -3200.f, 20.f) },
+		{ TEXT("plot-cove"), 80, FVector(-4000.f, 4400.f, 20.f) },
+	};
+	for (const FPlotSpawn& Spawn : Plots)
+	{
+		if (AHomesteadPlot* Plot = World->SpawnActor<AHomesteadPlot>(AHomesteadPlot::StaticClass(), Spawn.Location, FRotator::ZeroRotator, Params))
 		{
-			Plot->SetPlotId(*FString::Printf(TEXT("Plot_%d"), i + 1));
+			Plot->SetPlotId(Spawn.Id);
+			Plot->ClaimCost = Spawn.Price;
 		}
 	}
 }

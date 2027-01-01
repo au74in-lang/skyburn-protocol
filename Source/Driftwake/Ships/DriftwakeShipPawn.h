@@ -119,8 +119,10 @@ protected:
 	float ExitHoldTime = 0.f;
 	bool bFirstPerson = false;
 	float AtmosphereAltitude = 18000.f;
-	float EngineStartupSeconds = 4.f;
+	float EngineStartupSeconds = 4.8f;
 	bool bHasWeapons = false;
 	float WeaponDamage = 0.f;
+	float CruiseSpeed = 5200.f;
+	float BoostSpeed = 10000.f;
 	float ExhaustTimer = 0.f;
 };

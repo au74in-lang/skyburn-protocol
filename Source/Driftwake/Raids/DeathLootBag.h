@@ -6,7 +6,7 @@
 #include "Loot/Inventory/LootContainer.h"
 #include "DeathLootBag.generated.h"
 
-/** Dropped on death. Despawns after about 5 minutes. */
+/** Dropped on death. Despawns after 330 seconds. */
 UCLASS()
 class DRIFTWAKE_API ADeathLootBag : public ALootContainer
 {
@@ -18,7 +18,7 @@ public:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Loot")
-	float DespawnSeconds = 300.f;
+	float DespawnSeconds = 330.f;
 
 protected:
 	FTimerHandle DespawnTimer;

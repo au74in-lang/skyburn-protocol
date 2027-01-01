@@ -8,6 +8,7 @@
 #include "Raids/VaultTerminal.h"
 #include "Raids/SearchlightPatrol.h"
 #include "Engine/World.h"
+#include "Core/DriftwakeTypes.h"
 
 AAshwakeGameMode::AAshwakeGameMode()
 {
@@ -51,6 +52,34 @@ void AAshwakeGameMode::SpawnRaidPopulation()
 		World->SpawnActor<ARaiderCharacter>(ARaiderCharacter::StaticClass(), Loc, FRotator::ZeroRotator, Params);
 	}
 
+	struct FStarterCache
+	{
+		const TCHAR* ItemId;
+		EDriftwakeRaidRarity Rarity;
+		FVector Location;
+	};
+	const FStarterCache Starters[] = {
+		{ TEXT("gun-1"), EDriftwakeRaidRarity::Common, FVector(-500.f, 5000.f, 50.f) },
+		{ TEXT("armor-1"), EDriftwakeRaidRarity::Common, FVector(500.f, 4800.f, 50.f) },
+		{ TEXT("ammo"), EDriftwakeRaidRarity::Common, FVector(0.f, 4400.f, 50.f) },
+		{ TEXT("medkit"), EDriftwakeRaidRarity::Common, FVector(-900.f, 4600.f, 50.f) },
+		{ TEXT("gun-1"), EDriftwakeRaidRarity::Common, FVector(-2800.f, -1000.f, 50.f) },
+		{ TEXT("armor-1"), EDriftwakeRaidRarity::Common, FVector(3600.f, 2000.f, 50.f) },
+	};
+	for (const FStarterCache& Starter : Starters)
+	{
+		if (ALootContainer* Crate = World->SpawnActor<ALootContainer>(ALootContainer::StaticClass(), Starter.Location, FRotator::ZeroRotator, Params))
+		{
+			TArray<FDriftwakeItemStack> Contents;
+			FDriftwakeItemStack Stack;
+			Stack.ItemId = Starter.ItemId;
+			Stack.Quantity = 1;
+			Stack.RaidRarity = Starter.Rarity;
+			Contents.Add(Stack);
+			Crate->SetContents(Contents);
+		}
+	}
+
 	for (int32 i = 0; i < 5; ++i)
 	{
 		const FVector Loc(300.f + i * 180.f, 200.f, 50.f);
@@ -58,9 +87,13 @@ void AAshwakeGameMode::SpawnRaidPopulation()
 		{
 			TArray<FDriftwakeItemStack> Contents;
 			FDriftwakeItemStack Stack;
-			Stack.ItemId = (i % 2 == 0) ? TEXT("scrap_plate") : TEXT("coil_wire");
+			Stack.ItemId = (i % 2 == 0) ? TEXT("scrap") : TEXT("plating");
 			Stack.Quantity = 2;
 			Stack.RaidRarity = (i == 4) ? EDriftwakeRaidRarity::Rare : EDriftwakeRaidRarity::Common;
+			if (i == 4)
+			{
+				Stack.ItemId = TEXT("azure");
+			}
 			Contents.Add(Stack);
 			Crate->SetContents(Contents);
 		}

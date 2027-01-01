@@ -61,10 +61,11 @@ Until that map exists, Play uses `/Engine/Maps/Entry` and C++ builds a greybox.
 
 ## 9. Play
 
-1. Click **Play**.
-2. WASD move, Shift sprint, C or Ctrl crouch, Space jump, right mouse ADS, V camera, X shoulder, E interact, Tab inventory, 1–6 hotbar, M map, F3 debug.
-3. Walk to the Loan Skiff, press E to enter, fly up, hold E above the atmosphere line to open the star map.
-4. F bail leaves the ship at any speed.
+1. Read `Docs/DesignBlueprint.md` for the version-3-stable rules.
+2. Click **Play**.
+3. WASD move, Shift sprint, C or Ctrl crouch, Space jump, right mouse ADS, V camera, X shoulder, E interact, Tab inventory, 1–6 hotbar, M map, F3 debug.
+4. Walk to the Loan Skiff, press E to enter, fly up, hold E above the atmosphere line to open the star map.
+5. F bail leaves the ship at any speed.
 
 ## 10. Hand work the scripts cannot finish
 

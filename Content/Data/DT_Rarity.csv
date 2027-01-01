@@ -1,0 +1,7 @@
+---,RaidRarity,DisplayName,Color,DropWeight
+Common,Common,Common,"(R=0.85,G=0.87,B=0.89,A=1)",540
+Uncommon,Uncommon,Uncommon,"(R=0.36,G=0.81,B=0.42,A=1)",260
+Rare,Rare,Rare,"(R=0.29,G=0.64,B=1,A=1)",120
+Epic,Epic,Epic,"(R=0.71,G=0.42,B=1,A=1)",60
+Legendary,Legendary,Legendary,"(R=1,G=0.70,B=0.28,A=1)",18
+Secret,Secret,Secret,"(R=1,G=0.30,B=0.43,A=1)",2

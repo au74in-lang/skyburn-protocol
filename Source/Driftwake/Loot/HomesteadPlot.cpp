@@ -62,7 +62,7 @@ void AHomesteadPlot::BeginClaim(APawn* InstigatorPawn)
 
 	const FText Title = FText::FromString(TEXT("Claim this plot?"));
 	const FText Body = FText::FromString(FString::Printf(
-		TEXT("You lose: %d Haven chips.\nYou gain: a T1 surface home on this plot.\nOwnership is instant."),
+		TEXT("You lose: %d scrip.\nYou gain: a T1 surface home on this plot.\nOwnership is instant."),
 		ClaimCost));
 	PC->SetPendingHomesteadPlot(PlotId);
 	PC->ShowConfirmMenu(Title, Body);

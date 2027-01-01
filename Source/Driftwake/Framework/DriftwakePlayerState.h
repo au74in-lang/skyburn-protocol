@@ -74,7 +74,7 @@ protected:
 	TObjectPtr<UInventoryComponent> Inventory;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Driftwake")
-	int32 Currency = 250;
+	int32 Currency = 0;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Driftwake")
 	EDriftwakeShipId OwnedShip = EDriftwakeShipId::LoanSkiff;

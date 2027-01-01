@@ -154,7 +154,7 @@ void AVaultTerminal::FinishCountdown()
 	{
 		TArray<FDriftwakeItemStack> Contents;
 		FDriftwakeItemStack Core;
-		Core.ItemId = TEXT("wake_core");
+		Core.ItemId = TEXT("coil");
 		Core.Quantity = 1;
 		Core.RaidRarity = EDriftwakeRaidRarity::Epic;
 		Contents.Add(Core);

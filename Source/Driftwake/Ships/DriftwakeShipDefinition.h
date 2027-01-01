@@ -23,10 +23,10 @@ public:
 	EDriftwakeProgressionTier Tier = EDriftwakeProgressionTier::Common;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
-	float MaxSpeed = 2400.f;
+	float MaxSpeed = 5200.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
-	float Acceleration = 1800.f;
+	float Acceleration = 3800.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
 	float Handling = 1.f;
@@ -35,7 +35,7 @@ public:
 	float Hull = 100.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
-	int32 CargoSlots = 8;
+	int32 CargoSlots = 6;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
 	bool bHasWeapons = false;
@@ -44,7 +44,16 @@ public:
 	float WeaponDamage = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
-	float EngineStartupSeconds = 4.0f;
+	float EngineStartupSeconds = 4.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
+	int32 Price = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
+	float Shield = 70.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ship")
+	float BoostSpeed = 10000.f;
 
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override
 	{

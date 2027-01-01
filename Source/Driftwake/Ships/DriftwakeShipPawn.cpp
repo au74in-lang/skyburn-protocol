@@ -11,6 +11,7 @@
 #include "Raids/StarMapSubsystem.h"
 #include "Input/DriftwakeInputConfig.h"
 #include "Combat/DriftwakeCombatLibrary.h"
+#include "Raids/AI/RaiderCharacter.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -63,9 +64,9 @@ ADriftwakeShipPawn::ADriftwakeShipPawn()
 	CockpitCamera->SetActive(false);
 
 	Movement = CreateDefaultSubobject<UFloatingPawnMovement>(TEXT("Movement"));
-	Movement->MaxSpeed = 2400.f;
-	Movement->Acceleration = 1800.f;
-	Movement->Deceleration = 1600.f;
+	Movement->MaxSpeed = 5200.f;
+	Movement->Acceleration = 3800.f;
+	Movement->Deceleration = 3200.f;
 
 	Cargo = CreateDefaultSubobject<UInventoryComponent>(TEXT("Cargo"));
 
@@ -96,6 +97,8 @@ void ADriftwakeShipPawn::ApplyShipId(EDriftwakeShipId InShipId)
 		{
 			if (const FDriftwakeShipRow* Row = Catalog->FindShip(InShipId))
 			{
+				CruiseSpeed = Row->MaxSpeed;
+				BoostSpeed = Row->BoostSpeed;
 				Movement->MaxSpeed = Row->MaxSpeed;
 				Movement->Acceleration = Row->Acceleration;
 				EngineStartupSeconds = Row->EngineStartupSeconds;
@@ -229,7 +232,12 @@ void ADriftwakeShipPawn::ServerFire_Implementation()
 	{
 		if (AActor* Target = Hit.GetActor())
 		{
-			UDriftwakeCombatLibrary::ApplyZonedDamage(Target, WeaponDamage, EDriftwakeHitZone::Chest, this);
+			float Damage = WeaponDamage;
+			if (Cast<ADriftwakeCharacter>(Target) || Cast<ARaiderCharacter>(Target))
+			{
+				Damage = FMath::Max(3.f, WeaponDamage * 0.22f);
+			}
+			UDriftwakeCombatLibrary::ApplyZonedDamage(Target, Damage, EDriftwakeHitZone::Chest, this);
 		}
 	}
 }
@@ -361,12 +369,17 @@ void ADriftwakeShipPawn::Tick(float DeltaSeconds)
 		}
 	}
 
+	if (Movement)
+	{
+		Movement->MaxSpeed = bBoost ? BoostSpeed : CruiseSpeed;
+	}
+
 	if (IsLocallyControlled() && bEnginesReady)
 	{
 		const FRotator ControlRot = GetControlRotation();
 		const FVector Forward = FRotationMatrix(ControlRot).GetUnitAxis(EAxis::X);
 		const FVector Right = FRotationMatrix(ControlRot).GetUnitAxis(EAxis::Y);
-		AddMovementInput(Forward, MoveAxis.Y * (bBoost ? 1.6f : 1.f));
+		AddMovementInput(Forward, MoveAxis.Y);
 		AddMovementInput(Right, MoveAxis.X);
 		AddMovementInput(FVector::UpVector, LiftAxis);
 	}

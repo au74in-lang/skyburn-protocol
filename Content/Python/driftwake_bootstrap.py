@@ -117,6 +117,7 @@ def create_material_folder():
     ensure_folder("/Game/Raids")
     ensure_folder("/Game/Data")
     log("Content folders ready. Create M_DriftwakePBR from Docs/BlenderToUnrealPBR.md if it is missing.")
+    log("Data CSVs are in Content/Data. Import DT_Items, DT_Ships, and DT_Rarity if you want editor tables. C++ defaults already match version-3-stable.")
 
 
 def run():

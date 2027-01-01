@@ -22,10 +22,10 @@ public:
 	UDriftwakeDataCatalog* GetCatalog();
 
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Driftwake")
-	int32 StartingCurrency = 250;
+	int32 StartingCurrency = 0;
 
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Driftwake")
-	float LootBagDespawnSeconds = 300.f;
+	float LootBagDespawnSeconds = 330.f;
 
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Driftwake")
 	float RespawnBaseSeconds = 15.f;

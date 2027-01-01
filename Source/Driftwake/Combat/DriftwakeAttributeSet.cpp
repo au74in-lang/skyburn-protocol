@@ -43,7 +43,7 @@ void UDriftwakeAttributeSet::PreAttributeChange(const FGameplayAttribute& Attrib
 	}
 	else if (Attribute == GetMaxShieldAttribute())
 	{
-		NewValue = FMath::Clamp(NewValue, 0.f, static_cast<float>(DriftwakeConstants::MaxShieldBars));
+		NewValue = FMath::Clamp(NewValue, 0.f, static_cast<float>(DriftwakeConstants::MaxShieldBars) * DriftwakeConstants::ShieldPerBar);
 	}
 	else if (Attribute == GetShieldAttribute())
 	{
@@ -66,9 +66,10 @@ void UDriftwakeAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModC
 	else if (Data.EvaluatedData.Attribute == GetShieldTierAttribute())
 	{
 		const float Tier = FMath::Clamp(GetShieldTier(), 0.f, static_cast<float>(DriftwakeConstants::MaxShieldBars));
+		const float MaxPoints = Tier * DriftwakeConstants::ShieldPerBar;
 		SetShieldTier(Tier);
-		SetMaxShield(Tier);
-		SetShield(FMath::Min(GetShield(), Tier));
+		SetMaxShield(MaxPoints);
+		SetShield(FMath::Min(GetShield(), MaxPoints));
 	}
 }
 

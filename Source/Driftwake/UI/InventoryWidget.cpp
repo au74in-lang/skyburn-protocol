@@ -46,7 +46,7 @@ void UInventoryWidget::RefreshFromController(APlayerController* PC)
 	FString Text = TEXT("INVENTORY\n");
 	if (ADriftwakePlayerState* PS = PC->GetPlayerState<ADriftwakePlayerState>())
 	{
-		Text += FString::Printf(TEXT("Currency: %d\n"), PS->GetCurrency());
+		Text += FString::Printf(TEXT("Scrip: %d\n"), PS->GetCurrency());
 		if (UInventoryComponent* Inv = PS->GetInventory())
 		{
 			for (const FDriftwakeItemStack& Stack : Inv->GetBackpack())

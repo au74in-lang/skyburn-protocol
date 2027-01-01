@@ -160,9 +160,9 @@ protected:
 	UPROPERTY(EditAnywhere, Replicated, BlueprintReadOnly, Category = "Driftwake")
 	uint8 BodyPresentation = 1;
 
-	float WalkSpeed = 500.f;
-	float SprintSpeed = 750.f;
-	float ADSSpeed = 280.f;
+	float WalkSpeed = 600.f;
+	float SprintSpeed = 920.f;
+	float ADSSpeed = 345.f;
 
 	/** Third-person and first-person field of view. Default 103. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
@@ -181,6 +181,7 @@ protected:
 	float HitStopRemaining = 0.f;
 	float FireAnticipationRemaining = 0.f;
 	float FootstepDistance = 0.f;
+	float LastFireTime = -100.f;
 	bool bWasInAir = false;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Driftwake")
