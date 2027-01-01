@@ -1,0 +1,5 @@
+---,Tier,Cost,bAddsOrbitalStation
+T1,T1,90,False
+T2,T2,170,False
+T3,T3,280,True
+T4,T4,420,True

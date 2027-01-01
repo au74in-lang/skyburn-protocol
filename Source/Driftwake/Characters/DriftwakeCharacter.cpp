@@ -1,0 +1,1115 @@
+// Copyright Driftwake. All Rights Reserved.
+
+#include "Characters/DriftwakeCharacter.h"
+#include "Characters/VaultComponent.h"
+#include "Core/Interactable.h"
+#include "Combat/DriftwakeCombatLibrary.h"
+#include "Combat/DriftwakeAttributeSet.h"
+#include "Combat/DriftwakeWeaponComponent.h"
+#include "Combat/DriftwakeHitboxComponent.h"
+#include "Combat/Abilities/DriftwakeGA_Fire.h"
+#include "Combat/Abilities/DriftwakeGA_Reload.h"
+#include "Loot/Inventory/InventoryComponent.h"
+#include "Loot/HavenCasinoActor.h"
+#include "Raids/DeathLootBag.h"
+#include "Raids/VaultTerminal.h"
+#include "Framework/DriftwakePlayerState.h"
+#include "Framework/DriftwakePlayerController.h"
+#include "Framework/DriftwakeGameState.h"
+#include "Framework/DriftwakeGameInstance.h"
+#include "Core/DriftwakeDataCatalog.h"
+#include "Raids/RespawnSubsystem.h"
+#include "Input/DriftwakeInputConfig.h"
+#include "Ships/DriftwakeShipPawn.h"
+#include "Loot/HomesteadPlot.h"
+#include "World/DestructibleProp.h"
+#include "Characters/Animation/DriftwakeAnimInstance.h"
+#include "Characters/Feel/DriftwakeCameraShake.h"
+#include "Characters/NPC/DriftwakeQuestNPC.h"
+#include "Characters/NPC/DriftwakeCosmeticsVendor.h"
+#include "Audio/DriftwakeAudioLibrary.h"
+#include "VFX/DriftwakeFXLibrary.h"
+#include "MotionWarpingComponent.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "EnhancedInputComponent.h"
+#include "InputActionValue.h"
+#include "AbilitySystemComponent.h"
+#include "GameplayAbilitySpec.h"
+#include "Engine/SkeletalMesh.h"
+#include "Net/UnrealNetwork.h"
+#include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+ADriftwakeCharacter::ADriftwakeCharacter()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+
+	GetCapsuleComponent()->InitCapsuleSize(DriftwakeConstants::CharacterCapsuleRadius, DriftwakeConstants::CharacterCapsuleHalfHeight);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationRoll = false;
+
+	GetCharacterMovement()->bOrientRotationToMovement = true;
+	GetCharacterMovement()->RotationRate = FRotator(0.f, 500.f, 0.f);
+	GetCharacterMovement()->JumpZVelocity = DriftwakeConstants::JumpVelocity;
+	GetCharacterMovement()->AirControl = 0.23f;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeedCrouched = DriftwakeConstants::CrouchSpeed;
+	GetCharacterMovement()->MaxAcceleration = 4680.f;
+	GetCharacterMovement()->BrakingDecelerationWalking = 2048.f;
+	GetCharacterMovement()->GravityScale = 1.f;
+	GetCharacterMovement()->NavAgentProps.bCanCrouch = true;
+	GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
+
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	CameraBoom->SetupAttachment(RootComponent);
+	CameraBoom->TargetArmLength = 320.f;
+	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->SocketOffset = FVector(0.f, 55.f, 60.f);
+	CameraBoom->bEnableCameraLag = true;
+
+	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	FollowCamera->bUsePawnControlRotation = false;
+	FollowCamera->SetFieldOfView(DriftwakeConstants::DefaultCameraFOV);
+
+	FirstPersonCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
+	FirstPersonCamera->SetupAttachment(GetCapsuleComponent());
+	FirstPersonCamera->SetRelativeLocation(FVector(0.f, 0.f, 64.f));
+	FirstPersonCamera->bUsePawnControlRotation = true;
+	FirstPersonCamera->SetActive(false);
+	FirstPersonCamera->SetFieldOfView(DriftwakeConstants::DefaultCameraFOV);
+
+	CameraFOV = DriftwakeConstants::DefaultCameraFOV;
+	HeadBob = EDriftwakeHeadBob::Low;
+
+	VaultComponent = CreateDefaultSubobject<UVaultComponent>(TEXT("VaultComponent"));
+	MotionWarping = CreateDefaultSubobject<UMotionWarpingComponent>(TEXT("MotionWarping"));
+	WeaponComponent = CreateDefaultSubobject<UDriftwakeWeaponComponent>(TEXT("WeaponComponent"));
+	HitboxComponent = CreateDefaultSubobject<UDriftwakeHitboxComponent>(TEXT("HitboxComponent"));
+
+	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -DriftwakeConstants::CharacterCapsuleHalfHeight));
+	GetMesh()->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+	GetMesh()->SetAnimInstanceClass(UDriftwakeAnimInstance::StaticClass());
+	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+}
+
+void ADriftwakeCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	TryLoadMannequin();
+	ApplyCameraMode();
+	InitAbilityActor();
+	CameraShake = NewObject<UDriftwakeCameraShake>(this, TEXT("CameraShake"));
+}
+
+void ADriftwakeCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	ApplyHeadBob(DeltaSeconds);
+	UpdateJumpFeel(DeltaSeconds);
+	ApplyCameraShake(DeltaSeconds);
+	UpdateFootsteps(DeltaSeconds);
+	UpdateMoveSpeed();
+	UpdateInteractPrompt();
+	TrySprintVault();
+	TickVitals(DeltaSeconds);
+
+	if (GetCharacterMovement() && GetCharacterMovement()->IsFalling())
+	{
+		LastFallSpeed = FMath::Max(LastFallSpeed, -GetVelocity().Z);
+		GetCharacterMovement()->MaxAcceleration = 1080.f;
+	}
+	else if (GetCharacterMovement())
+	{
+		GetCharacterMovement()->MaxAcceleration = 4680.f;
+	}
+
+	if (HitReactRemaining > 0.f)
+	{
+		HitReactRemaining -= DeltaSeconds;
+		if (HitReactRemaining <= 0.f)
+		{
+			bHitReact = false;
+		}
+	}
+
+	if (HitStopRemaining > 0.f)
+	{
+		HitStopRemaining -= DeltaSeconds;
+		CustomTimeDilation = HitStopRemaining > 0.f ? 0.08f : 1.f;
+	}
+
+	if (FireAnticipationRemaining > 0.f)
+	{
+		FireAnticipationRemaining -= DeltaSeconds;
+		if (FireAnticipationRemaining <= 0.f)
+		{
+			ServerFire();
+		}
+	}
+
+	if (bVaulting && GetCharacterMovement() && !GetCharacterMovement()->IsFalling())
+	{
+		bVaulting = false;
+	}
+
+	if (HasAuthority() && !bDead)
+	{
+		if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+		{
+			if (const UDriftwakeAttributeSet* Attr = ASC->GetSet<UDriftwakeAttributeSet>())
+			{
+				if (Attr->GetHealth() <= 0.f)
+				{
+					HandleDeath(nullptr);
+				}
+			}
+		}
+	}
+}
+
+void ADriftwakeCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADriftwakeCharacter, bDead);
+	DOREPLIFETIME(ADriftwakeCharacter, bFirstPerson);
+	DOREPLIFETIME(ADriftwakeCharacter, bRightShoulder);
+	DOREPLIFETIME(ADriftwakeCharacter, bADS);
+	DOREPLIFETIME(ADriftwakeCharacter, bSprinting);
+	DOREPLIFETIME(ADriftwakeCharacter, BodyPresentation);
+	DOREPLIFETIME(ADriftwakeCharacter, bVaulting);
+	DOREPLIFETIME(ADriftwakeCharacter, bHitReact);
+}
+
+UAbilitySystemComponent* ADriftwakeCharacter::GetAbilitySystemComponent() const
+{
+	if (const ADriftwakePlayerState* PS = GetPlayerState<ADriftwakePlayerState>())
+	{
+		return PS->GetAbilitySystemComponent();
+	}
+	return nullptr;
+}
+
+UInventoryComponent* ADriftwakeCharacter::GetInventory() const
+{
+	if (const ADriftwakePlayerState* PS = GetPlayerState<ADriftwakePlayerState>())
+	{
+		return PS->GetInventory();
+	}
+	return nullptr;
+}
+
+FName ADriftwakeCharacter::GetVisibleHeldItemId() const
+{
+	if (UInventoryComponent* Inv = GetInventory())
+	{
+		return Inv->GetVisibleHeldItemId();
+	}
+	return NAME_None;
+}
+
+void ADriftwakeCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	InitAbilityActor();
+}
+
+void ADriftwakeCharacter::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+	InitAbilityActor();
+}
+
+void ADriftwakeCharacter::InitAbilityActor()
+{
+	if (ADriftwakePlayerState* PS = GetPlayerState<ADriftwakePlayerState>())
+	{
+		BodyPresentation = PS->GetBodyPresentation();
+		if (UAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent())
+		{
+			ASC->InitAbilityActorInfo(PS, this);
+			if (HasAuthority())
+			{
+				if (UDriftwakeAttributeSet* Attr = PS->GetAttributeSet())
+				{
+					if (Attr->GetMaxHealth() <= 0.f)
+					{
+						Attr->ResetToSpawnDefaults();
+					}
+				}
+				GrantCombatAbilities();
+				PS->RefreshArmorFromInventory();
+			}
+		}
+	}
+}
+
+void ADriftwakeCharacter::GrantCombatAbilities()
+{
+	if (bAbilitiesGranted || !HasAuthority())
+	{
+		return;
+	}
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		ASC->GiveAbility(FGameplayAbilitySpec(UDriftwakeGA_Fire::StaticClass(), 1, INDEX_NONE, this));
+		ASC->GiveAbility(FGameplayAbilitySpec(UDriftwakeGA_Reload::StaticClass(), 1, INDEX_NONE, this));
+		bAbilitiesGranted = true;
+	}
+}
+
+void ADriftwakeCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	BindInput(PlayerInputComponent);
+}
+
+void ADriftwakeCharacter::BindInput(UInputComponent* PlayerInputComponent)
+{
+	ADriftwakePlayerController* PC = Cast<ADriftwakePlayerController>(GetController());
+	if (!PC)
+	{
+		return;
+	}
+
+	UDriftwakeInputConfig* Config = PC->GetInputConfig();
+	if (!Config)
+	{
+		return;
+	}
+	Config->EnsureReady(PC);
+
+	if (UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	{
+		EIC->BindAction(Config->Move, ETriggerEvent::Triggered, this, &ADriftwakeCharacter::Move);
+		EIC->BindAction(Config->Look, ETriggerEvent::Triggered, this, &ADriftwakeCharacter::Look);
+		EIC->BindAction(Config->Jump, ETriggerEvent::Started, this, &ADriftwakeCharacter::StartJump);
+		EIC->BindAction(Config->Jump, ETriggerEvent::Completed, this, &ADriftwakeCharacter::StopJump);
+		EIC->BindAction(Config->Sprint, ETriggerEvent::Started, this, &ADriftwakeCharacter::StartSprint);
+		EIC->BindAction(Config->Sprint, ETriggerEvent::Completed, this, &ADriftwakeCharacter::StopSprint);
+		EIC->BindAction(Config->Crouch, ETriggerEvent::Started, this, &ADriftwakeCharacter::ToggleCrouch);
+		EIC->BindAction(Config->ADS, ETriggerEvent::Started, this, &ADriftwakeCharacter::StartADS);
+		EIC->BindAction(Config->ADS, ETriggerEvent::Completed, this, &ADriftwakeCharacter::StopADS);
+		EIC->BindAction(Config->TogglePerspective, ETriggerEvent::Started, this, &ADriftwakeCharacter::TogglePerspective);
+		EIC->BindAction(Config->SwapShoulder, ETriggerEvent::Started, this, &ADriftwakeCharacter::SwapShoulder);
+		EIC->BindAction(Config->Interact, ETriggerEvent::Started, this, &ADriftwakeCharacter::Interact);
+		EIC->BindAction(Config->Interact, ETriggerEvent::Completed, this, &ADriftwakeCharacter::StopInteract);
+		EIC->BindAction(Config->Fire, ETriggerEvent::Started, this, &ADriftwakeCharacter::Fire);
+		EIC->BindAction(Config->Reload, ETriggerEvent::Started, this, &ADriftwakeCharacter::Reload);
+		EIC->BindAction(Config->HotbarScroll, ETriggerEvent::Triggered, this, &ADriftwakeCharacter::CycleHotbar);
+		EIC->BindAction(Config->Hotbar1, ETriggerEvent::Started, this, &ADriftwakeCharacter::SelectHotbar, 0);
+		EIC->BindAction(Config->Hotbar2, ETriggerEvent::Started, this, &ADriftwakeCharacter::SelectHotbar, 1);
+		EIC->BindAction(Config->Hotbar3, ETriggerEvent::Started, this, &ADriftwakeCharacter::SelectHotbar, 2);
+		EIC->BindAction(Config->Hotbar4, ETriggerEvent::Started, this, &ADriftwakeCharacter::SelectHotbar, 3);
+		EIC->BindAction(Config->Hotbar5, ETriggerEvent::Started, this, &ADriftwakeCharacter::SelectHotbar, 4);
+		EIC->BindAction(Config->Hotbar6, ETriggerEvent::Started, this, &ADriftwakeCharacter::SelectHotbar, 5);
+	}
+}
+
+bool ADriftwakeCharacter::CanJumpInternal_Implementation() const
+{
+	if (CoyoteTimeRemaining > 0.f && JumpCurrentCount == 0)
+	{
+		if (const UCharacterMovementComponent* Move = GetCharacterMovement())
+		{
+			if (Move->IsJumpAllowed() && Move->IsFalling())
+			{
+				return true;
+			}
+		}
+	}
+	return Super::CanJumpInternal_Implementation();
+}
+
+void ADriftwakeCharacter::Move(const FInputActionValue& Value)
+{
+	if (bDead)
+	{
+		return;
+	}
+	const FVector2D Axis = Value.Get<FVector2D>();
+	if (Controller)
+	{
+		const FRotator Yaw(0.f, Controller->GetControlRotation().Yaw, 0.f);
+		const FVector Forward = FRotationMatrix(Yaw).GetUnitAxis(EAxis::X);
+		const FVector Right = FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y);
+		AddMovementInput(Forward, Axis.Y);
+		AddMovementInput(Right, Axis.X);
+	}
+}
+
+void ADriftwakeCharacter::Look(const FInputActionValue& Value)
+{
+	const FVector2D Axis = Value.Get<FVector2D>();
+	AddControllerYawInput(Axis.X);
+	AddControllerPitchInput(Axis.Y);
+}
+
+void ADriftwakeCharacter::StartJump()
+{
+	if (bDead)
+	{
+		return;
+	}
+	JumpBufferRemaining = JumpBufferSeconds;
+	TryCommitJump();
+}
+
+void ADriftwakeCharacter::TryCommitJump()
+{
+	if (bDead)
+	{
+		return;
+	}
+
+	if (VaultComponent && VaultComponent->TryVault())
+	{
+		bVaulting = true;
+		JumpBufferRemaining = 0.f;
+		UDriftwakeAudioLibrary::PlayEvent(this, EDriftwakeAudioEvent::Vault, GetActorLocation());
+		UDriftwakeFXLibrary::SpawnFX(this, EDriftwakeFX::Dust, GetActorLocation(), GetActorRotation());
+		return;
+	}
+
+	const bool bCanCoyote = CoyoteTimeRemaining > 0.f;
+	const bool bOnGround = GetCharacterMovement() && GetCharacterMovement()->IsMovingOnGround();
+	if (bOnGround || bCanCoyote)
+	{
+		Jump();
+		JumpBufferRemaining = 0.f;
+		CoyoteTimeRemaining = 0.f;
+		UDriftwakeAudioLibrary::PlayEvent(this, EDriftwakeAudioEvent::Jump, GetActorLocation());
+	}
+}
+
+void ADriftwakeCharacter::UpdateJumpFeel(float DeltaSeconds)
+{
+	const bool bInAir = GetCharacterMovement() && GetCharacterMovement()->IsFalling();
+	if (bWasInAir && !bInAir)
+	{
+		NotifyLandedFeel();
+	}
+	if (!bInAir)
+	{
+		CoyoteTimeRemaining = CoyoteTimeSeconds;
+	}
+	else
+	{
+		CoyoteTimeRemaining = FMath::Max(0.f, CoyoteTimeRemaining - DeltaSeconds);
+	}
+	bWasInAir = bInAir;
+
+	if (JumpBufferRemaining > 0.f)
+	{
+		JumpBufferRemaining -= DeltaSeconds;
+		if (JumpBufferRemaining > 0.f)
+		{
+			TryCommitJump();
+		}
+	}
+}
+
+void ADriftwakeCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	ApplyFallDamage(LastFallSpeed);
+	LastFallSpeed = 0.f;
+}
+
+void ADriftwakeCharacter::ApplyFallDamage(float ImpactSpeed)
+{
+	if (!HasAuthority() || bDead)
+	{
+		return;
+	}
+
+	const ADriftwakeGameState* GS = GetWorld() ? GetWorld()->GetGameState<ADriftwakeGameState>() : nullptr;
+	if (GS && !GS->bCombatEnabled)
+	{
+		return;
+	}
+
+	// Blueprint impact is m/s. Unreal velocity is cm/s.
+	const float Impact = ImpactSpeed / 100.f;
+	if (Impact > 26.f)
+	{
+		UDriftwakeCombatLibrary::ApplyZonedDamage(this, 200.f, EDriftwakeHitZone::Chest, this);
+	}
+	else if (Impact > 16.f)
+	{
+		const float Damage = FMath::RoundToFloat((Impact - 14.f) * 6.f);
+		UDriftwakeCombatLibrary::ApplyZonedDamage(this, Damage, EDriftwakeHitZone::Chest, this);
+	}
+}
+
+void ADriftwakeCharacter::NotifyLandedFeel()
+{
+	UDriftwakeAudioLibrary::PlayEvent(this, EDriftwakeAudioEvent::Land, GetActorLocation());
+	UDriftwakeFXLibrary::SpawnFX(this, EDriftwakeFX::Dust, GetActorLocation(), FRotator::ZeroRotator);
+	PlayLocalRumble(0.18f, 0.08f);
+}
+
+void ADriftwakeCharacter::NotifyHitReact(float Damage)
+{
+	bHitReact = true;
+	HitReactRemaining = 0.22f;
+	bool bKill = false;
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		if (const UDriftwakeAttributeSet* Attr = ASC->GetSet<UDriftwakeAttributeSet>())
+		{
+			bKill = Attr->GetHealth() <= 0.f;
+		}
+	}
+	HitStopRemaining = bKill ? DriftwakeConstants::HitStopKillSeconds : DriftwakeConstants::HitStopHitSeconds;
+	CustomTimeDilation = 0.08f;
+
+	if (HasAuthority())
+	{
+		ClientPlayHitFeel(Damage);
+		MulticastPlayWorldFeel(static_cast<uint8>(EDriftwakeAudioEvent::Hit), static_cast<uint8>(EDriftwakeFX::Sparks), GetActorLocation());
+	}
+	else if (IsLocallyControlled())
+	{
+		ClientPlayHitFeel_Implementation(Damage);
+	}
+}
+
+void ADriftwakeCharacter::ClientPlayHitFeel_Implementation(float Damage)
+{
+	if (CameraShake)
+	{
+		CameraShake->Start(Damage / 18.f);
+	}
+	PlayLocalRumble(FMath::Clamp(Damage / 30.f, 0.2f, 0.8f), 0.12f);
+}
+
+void ADriftwakeCharacter::ClientPlayFireFeel_Implementation()
+{
+	const float Scale = WeaponComponent ? FMath::Max(0.6f, WeaponComponent->GetStats().Damage / 18.f) : 1.f;
+	if (CameraShake)
+	{
+		CameraShake->Start(Scale);
+	}
+	PlayLocalRumble(0.28f, 0.06f);
+}
+
+void ADriftwakeCharacter::ClientApplyRecoil_Implementation(FRotator Recoil)
+{
+	AddControllerPitchInput(-Recoil.Pitch);
+	AddControllerYawInput(Recoil.Yaw);
+}
+
+void ADriftwakeCharacter::MulticastPlayWorldFeel_Implementation(uint8 AudioEvent, uint8 FX, FVector_NetQuantize Location)
+{
+	UDriftwakeAudioLibrary::PlayEvent(this, static_cast<EDriftwakeAudioEvent>(AudioEvent), Location);
+	UDriftwakeFXLibrary::SpawnFX(this, static_cast<EDriftwakeFX>(FX), Location, GetActorRotation());
+}
+
+void ADriftwakeCharacter::UpdateFootsteps(float DeltaSeconds)
+{
+	if (bDead || !GetCharacterMovement() || !GetCharacterMovement()->IsMovingOnGround())
+	{
+		FootstepDistance = 0.f;
+		return;
+	}
+
+	const float Speed = GetVelocity().Size2D();
+	if (Speed < 40.f)
+	{
+		return;
+	}
+
+	FootstepDistance += Speed * DeltaSeconds;
+	const float Stride = bIsCrouched ? 90.f : (bSprinting ? 180.f : 140.f);
+	if (FootstepDistance >= Stride)
+	{
+		FootstepDistance = 0.f;
+		UDriftwakeAudioLibrary::PlayEvent(this, EDriftwakeAudioEvent::Footstep, GetActorLocation());
+	}
+}
+
+void ADriftwakeCharacter::ApplyCameraShake(float DeltaSeconds)
+{
+	if (!CameraShake || !IsLocallyControlled())
+	{
+		return;
+	}
+	const FRotator Kick = CameraShake->TickShake(DeltaSeconds);
+	if (!Kick.IsNearlyZero())
+	{
+		AddControllerPitchInput(Kick.Pitch);
+		AddControllerYawInput(Kick.Yaw);
+	}
+}
+
+void ADriftwakeCharacter::PlayLocalRumble(float Intensity, float Duration)
+{
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (PC->IsLocalController())
+		{
+			PC->PlayDynamicForceFeedback(Intensity, Duration, true, true, true, true);
+		}
+	}
+}
+
+void ADriftwakeCharacter::StopJump()
+{
+	StopJumping();
+}
+
+void ADriftwakeCharacter::StartSprint()
+{
+	bSprinting = true;
+	UpdateMoveSpeed();
+}
+
+void ADriftwakeCharacter::StopSprint()
+{
+	bSprinting = false;
+	UpdateMoveSpeed();
+}
+
+void ADriftwakeCharacter::ToggleCrouch()
+{
+	if (bIsCrouched)
+	{
+		UnCrouch();
+	}
+	else
+	{
+		Crouch();
+	}
+}
+
+void ADriftwakeCharacter::StartADS()
+{
+	bADS = true;
+	bUseControllerRotationYaw = true;
+	GetCharacterMovement()->bOrientRotationToMovement = false;
+	UpdateMoveSpeed();
+	FollowCamera->SetFieldOfView(DriftwakeConstants::ADSCameraFOV);
+	FirstPersonCamera->SetFieldOfView(DriftwakeConstants::ADSCameraFOV);
+}
+
+void ADriftwakeCharacter::StopADS()
+{
+	bADS = false;
+	bUseControllerRotationYaw = bFirstPerson;
+	GetCharacterMovement()->bOrientRotationToMovement = !bFirstPerson;
+	UpdateMoveSpeed();
+	FollowCamera->SetFieldOfView(CameraFOV);
+	FirstPersonCamera->SetFieldOfView(CameraFOV);
+}
+
+void ADriftwakeCharacter::TogglePerspective()
+{
+	bFirstPerson = !bFirstPerson;
+	ApplyCameraMode();
+}
+
+void ADriftwakeCharacter::SwapShoulder()
+{
+	bRightShoulder = !bRightShoulder;
+	ApplyCameraMode();
+}
+
+void ADriftwakeCharacter::ApplyCameraMode()
+{
+	FollowCamera->SetActive(!bFirstPerson);
+	FirstPersonCamera->SetActive(bFirstPerson);
+	CameraBoom->SocketOffset.Y = bRightShoulder ? 55.f : -55.f;
+	bUseControllerRotationYaw = bFirstPerson || bADS;
+	GetCharacterMovement()->bOrientRotationToMovement = !(bFirstPerson || bADS);
+	if (USkeletalMeshComponent* MeshComp = GetMesh())
+	{
+		MeshComp->SetOwnerNoSee(bFirstPerson);
+	}
+
+	const float TargetFOV = bADS ? DriftwakeConstants::ADSCameraFOV : CameraFOV;
+	FollowCamera->SetFieldOfView(TargetFOV);
+	FirstPersonCamera->SetFieldOfView(TargetFOV);
+}
+
+void ADriftwakeCharacter::SetCameraFOV(float NewFOV)
+{
+	CameraFOV = FMath::Clamp(NewFOV, DriftwakeConstants::MinCameraFOV, DriftwakeConstants::MaxCameraFOV);
+	ApplyCameraMode();
+}
+
+void ADriftwakeCharacter::SetHeadBob(EDriftwakeHeadBob NewHeadBob)
+{
+	HeadBob = NewHeadBob;
+	if (HeadBob == EDriftwakeHeadBob::None)
+	{
+		HeadBobOffset = FVector::ZeroVector;
+		ApplyHeadBob(0.f);
+	}
+}
+
+void ADriftwakeCharacter::ApplyHeadBob(float DeltaSeconds)
+{
+	if (!FollowCamera || !FirstPersonCamera)
+	{
+		return;
+	}
+
+	float Amplitude = 0.f;
+	float Frequency = 0.f;
+	switch (HeadBob)
+	{
+	case EDriftwakeHeadBob::Low:
+		Amplitude = 1.15f;
+		Frequency = 7.5f;
+		break;
+	case EDriftwakeHeadBob::Full:
+		Amplitude = 2.8f;
+		Frequency = 10.f;
+		break;
+	case EDriftwakeHeadBob::None:
+	default:
+		Amplitude = 0.f;
+		break;
+	}
+
+	const float Speed = GetVelocity().Size2D();
+	if (Amplitude > 0.f && Speed > 20.f && !bDead)
+	{
+		HeadBobTime += DeltaSeconds * Frequency * FMath::Clamp(Speed / WalkSpeed, 0.6f, 1.6f);
+		HeadBobOffset.Z = FMath::Sin(HeadBobTime) * Amplitude;
+		HeadBobOffset.Y = FMath::Cos(HeadBobTime * 0.5f) * Amplitude * 0.35f;
+	}
+	else
+	{
+		HeadBobOffset = FMath::VInterpTo(HeadBobOffset, FVector::ZeroVector, DeltaSeconds, 8.f);
+	}
+
+	const FVector Shoulder(0.f, bRightShoulder ? 55.f : -55.f, 60.f);
+	CameraBoom->SocketOffset = Shoulder + HeadBobOffset;
+	FirstPersonCamera->SetRelativeLocation(FVector(0.f, 0.f, 64.f) + HeadBobOffset);
+}
+
+void ADriftwakeCharacter::UpdateMoveSpeed()
+{
+	if (!GetCharacterMovement())
+	{
+		return;
+	}
+
+	float Speed = WalkSpeed;
+	if (bIsCrouched)
+	{
+		Speed = DriftwakeConstants::CrouchSpeed;
+	}
+	else if (bADS)
+	{
+		Speed = ADSSpeed;
+	}
+	else if (bSprinting)
+	{
+		Speed = SprintSpeed;
+	}
+
+	float Load = 0.f;
+	if (UInventoryComponent* Inv = GetInventory())
+	{
+		Load = static_cast<float>(Inv->GetBackpack().Num());
+	}
+	const float Carry = FMath::Max(0.92f, 1.f - Load * 0.012f);
+	GetCharacterMovement()->MaxWalkSpeed = Speed * Carry;
+}
+
+void ADriftwakeCharacter::TrySprintVault()
+{
+	if (!bSprinting || bVaulting || bDead || !VaultComponent)
+	{
+		return;
+	}
+	if (GetCharacterMovement() && GetCharacterMovement()->IsMovingOnGround() && GetVelocity().Size2D() > 500.f)
+	{
+		if (VaultComponent->TryVault())
+		{
+			bVaulting = true;
+			UDriftwakeAudioLibrary::PlayEvent(this, EDriftwakeAudioEvent::Vault, GetActorLocation());
+		}
+	}
+}
+
+void ADriftwakeCharacter::UpdateInteractPrompt()
+{
+	CachedInteractPrompt = FText::GetEmpty();
+	if (!IsLocallyControlled() || bDead)
+	{
+		return;
+	}
+
+	FVector Start;
+	FRotator Rot;
+	GetActorEyesViewPoint(Start, Rot);
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DriftwakePrompt), false, this);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Rot.Vector() * 280.f, ECC_Visibility, Params))
+	{
+		if (AActor* Actor = Hit.GetActor())
+		{
+			if (IDriftwakeInteractable* Interactable = Cast<IDriftwakeInteractable>(Actor))
+			{
+				CachedInteractPrompt = Interactable->GetInteractPrompt();
+			}
+			else if (Cast<ADriftwakeShipPawn>(Actor))
+			{
+				CachedInteractPrompt = FText::FromString(TEXT("Enter ship"));
+			}
+		}
+	}
+}
+
+void ADriftwakeCharacter::TickVitals(float DeltaSeconds)
+{
+	if (!HasAuthority() || bDead)
+	{
+		return;
+	}
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		if (UDriftwakeAttributeSet* Attr = const_cast<UDriftwakeAttributeSet*>(ASC->GetSet<UDriftwakeAttributeSet>()))
+		{
+			const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+			Attr->TickRegen(DeltaSeconds, Now);
+		}
+	}
+	if (ADriftwakePlayerState* PS = GetPlayerState<ADriftwakePlayerState>())
+	{
+		PS->RefreshArmorFromInventory();
+	}
+}
+
+void ADriftwakeCharacter::Interact()
+{
+	bInteractHeld = true;
+	ServerInteract();
+}
+
+void ADriftwakeCharacter::StopInteract()
+{
+	bInteractHeld = false;
+	ServerStopInteract();
+}
+
+void ADriftwakeCharacter::ServerInteract_Implementation()
+{
+	if (bDead)
+	{
+		return;
+	}
+
+	FVector Start;
+	FRotator Rot;
+	GetActorEyesViewPoint(Start, Rot);
+	const FVector End = Start + Rot.Vector() * 280.f;
+
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DriftwakeInteract), false, this);
+	AActor* Actor = nullptr;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+	{
+		Actor = Hit.GetActor();
+	}
+	if (!Actor)
+	{
+		TArray<FHitResult> Overlaps;
+		FCollisionShape Sphere = FCollisionShape::MakeSphere(90.f);
+		GetWorld()->SweepMultiByChannel(Overlaps, GetActorLocation(), GetActorLocation() + GetActorForwardVector() * 80.f, FQuat::Identity, ECC_Pawn, Sphere, Params);
+		for (const FHitResult& Overlap : Overlaps)
+		{
+			if (Overlap.GetActor() && Overlap.GetActor() != this)
+			{
+				Actor = Overlap.GetActor();
+				break;
+			}
+		}
+	}
+	if (!Actor)
+	{
+		return;
+	}
+
+	ADriftwakePlayerController* PC = Cast<ADriftwakePlayerController>(GetController());
+
+	if (ADriftwakeShipPawn* Ship = Cast<ADriftwakeShipPawn>(Actor))
+	{
+		Ship->TryEnter(this);
+		return;
+	}
+	if (AHomesteadPlot* Plot = Cast<AHomesteadPlot>(Actor))
+	{
+		if (ADriftwakePlayerState* PS = GetPlayerState<ADriftwakePlayerState>())
+		{
+			if (PS->GetHomePlotId() == Plot->GetPlotId() && PS->IsHomeowner())
+			{
+				if (PC)
+				{
+					PC->ShowHomeMenu();
+				}
+				return;
+			}
+		}
+		Plot->BeginClaim(this);
+		return;
+	}
+	if (AHavenCasinoActor* Casino = Cast<AHavenCasinoActor>(Actor))
+	{
+		if (PC)
+		{
+			PC->ShowCasinoMenu(Casino->Game);
+		}
+		return;
+	}
+	if (ADriftwakeQuestNPC* QuestNPC = Cast<ADriftwakeQuestNPC>(Actor))
+	{
+		if (PC)
+		{
+			PC->ShowQuestMenu(QuestNPC->GetNPCId());
+		}
+		return;
+	}
+	if (ADriftwakeCosmeticsVendor* Vendor = Cast<ADriftwakeCosmeticsVendor>(Actor))
+	{
+		if (PC)
+		{
+			PC->ShowCosmeticsMenu();
+		}
+		return;
+	}
+	if (IDriftwakeInteractable* Interactable = Cast<IDriftwakeInteractable>(Actor))
+	{
+		if (Interactable->CanInteract(this))
+		{
+			Interactable->Interact(this);
+			if (ADriftwakePlayerState* PS = GetPlayerState<ADriftwakePlayerState>())
+			{
+				PS->RefreshArmorFromInventory();
+				if (UInventoryComponent* Inv = PS->GetInventory())
+				{
+					for (const FDriftwakeItemStack& Stack : Inv->DumpAllItems())
+					{
+						PS->NotifyQuestItem(Stack.ItemId, Stack.Quantity);
+					}
+				}
+			}
+		}
+	}
+}
+
+void ADriftwakeCharacter::ServerStopInteract_Implementation()
+{
+	TArray<AActor*> Vaults;
+	UGameplayStatics::GetAllActorsOfClass(this, AVaultTerminal::StaticClass(), Vaults);
+	for (AActor* Actor : Vaults)
+	{
+		if (AVaultTerminal* Vault = Cast<AVaultTerminal>(Actor))
+		{
+			Vault->CancelHack(this);
+		}
+	}
+}
+
+void ADriftwakeCharacter::Fire()
+{
+	if (bDead)
+	{
+		return;
+	}
+	if (ADriftwakePlayerController* PC = Cast<ADriftwakePlayerController>(GetController()))
+	{
+		if (PC->IsAnyMenuOpen())
+		{
+			return;
+		}
+	}
+	FireAnticipationRemaining = FireAnticipationSeconds;
+}
+
+void ADriftwakeCharacter::Reload()
+{
+	if (!bDead)
+	{
+		ServerReload();
+	}
+}
+
+void ADriftwakeCharacter::ServerReload_Implementation()
+{
+	if (bDead)
+	{
+		return;
+	}
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		ASC->TryActivateAbilityByClass(UDriftwakeGA_Reload::StaticClass());
+	}
+	else if (WeaponComponent)
+	{
+		WeaponComponent->TryReload();
+	}
+}
+
+void ADriftwakeCharacter::ServerFire_Implementation()
+{
+	if (bDead)
+	{
+		return;
+	}
+
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		ASC->TryActivateAbilityByClass(UDriftwakeGA_Fire::StaticClass());
+	}
+	else if (WeaponComponent)
+	{
+		WeaponComponent->TryFire();
+	}
+
+	ClientPlayFireFeel();
+	if (WeaponComponent)
+	{
+		ClientApplyRecoil(WeaponComponent->ConsumeRecoil());
+	}
+}
+
+void ADriftwakeCharacter::SelectHotbar(const FInputActionValue& Value, int32 Index)
+{
+	(void)Value;
+	ServerSelectHotbar(Index);
+}
+
+void ADriftwakeCharacter::CycleHotbar(const FInputActionValue& Value)
+{
+	const float Axis = Value.Get<float>();
+	UInventoryComponent* Inv = GetInventory();
+	if (!Inv)
+	{
+		return;
+	}
+	int32 Next = Inv->GetActiveHotbarIndex() + (Axis > 0.f ? -1 : 1);
+	if (Next < 0) Next = DriftwakeConstants::HotbarSize - 1;
+	if (Next >= DriftwakeConstants::HotbarSize) Next = 0;
+	ServerSelectHotbar(Next);
+}
+
+void ADriftwakeCharacter::ServerSelectHotbar_Implementation(int32 Index)
+{
+	if (UInventoryComponent* Inv = GetInventory())
+	{
+		Inv->SetActiveHotbarIndex(Index);
+	}
+	if (WeaponComponent)
+	{
+		WeaponComponent->RefreshFromInventory();
+	}
+}
+
+float ADriftwakeCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	if (HasAuthority())
+	{
+		UDriftwakeCombatLibrary::ApplyZonedDamage(this, DamageAmount, EDriftwakeHitZone::Chest, DamageCauser);
+	}
+	return Applied;
+}
+
+void ADriftwakeCharacter::HandleDeath(AController* Killer)
+{
+	if (bDead || !HasAuthority())
+	{
+		return;
+	}
+
+	bDead = true;
+	GetCharacterMovement()->DisableMovement();
+
+	if (UInventoryComponent* Inv = GetInventory())
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (ADeathLootBag* Bag = GetWorld()->SpawnActor<ADeathLootBag>(ADeathLootBag::StaticClass(), GetActorLocation(), FRotator::ZeroRotator, Params))
+		{
+			Bag->SetContents(Inv->DumpAllItems());
+		}
+		Inv->ClearAll();
+	}
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (URespawnSubsystem* Respawn = GetWorld()->GetSubsystem<URespawnSubsystem>())
+		{
+			Respawn->NotifyDied(PC);
+		}
+	}
+
+	if (Killer)
+	{
+		if (APlayerController* KillerPC = Cast<APlayerController>(Killer))
+		{
+			if (URespawnSubsystem* Respawn = GetWorld()->GetSubsystem<URespawnSubsystem>())
+			{
+				Respawn->NotifyKill(KillerPC);
+			}
+		}
+	}
+}
+
+void ADriftwakeCharacter::ResetForRespawn()
+{
+	bDead = false;
+	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	if (ADriftwakePlayerState* PS = GetPlayerState<ADriftwakePlayerState>())
+	{
+		if (UDriftwakeAttributeSet* Attr = PS->GetAttributeSet())
+		{
+			Attr->ResetToSpawnDefaults();
+		}
+	}
+}
+
+void ADriftwakeCharacter::RefreshAppearance()
+{
+	if (ADriftwakePlayerState* PS = GetPlayerState<ADriftwakePlayerState>())
+	{
+		BodyPresentation = PS->GetBodyPresentation();
+	}
+	TryLoadMannequin();
+}
+
+void ADriftwakeCharacter::TryLoadMannequin()
+{
+	const bool bFemale = BodyPresentation == 2;
+	USkeletalMesh* Mannequin = nullptr;
+	if (bFemale)
+	{
+		Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"));
+	}
+	if (!Mannequin)
+	{
+		Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+	}
+	if (!Mannequin)
+	{
+		Mannequin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"));
+	}
+	if (Mannequin)
+	{
+		GetMesh()->SetSkeletalMesh(Mannequin);
+	}
+}

@@ -1,0 +1,29 @@
+---,ItemId,DisplayName,Category,DefaultRaidRarity,ProgressionTier,MaxStack,VendorValue,Damage,ShieldBars,bRaidLoot,MagazineSize,ArmorTier
+scrap,scrap,Scrap alloy,Material,Common,Common,20,18,0,0,True,0,0
+plating,plating,Hull plating,Material,Common,Common,20,28,0,0,True,0,0
+coolant,coolant,Coolant cells,Material,Uncommon,Common,20,36,0,0,True,0,0
+wafer,wafer,Nav wafers,Material,Uncommon,Common,20,52,0,0,True,0,0
+azure,azure,Azure crystal,Material,Rare,Uncommon,10,68,0,0,True,0,0
+glyph,glyph,Signal glyph,Material,Rare,Uncommon,10,74,0,0,True,0,0
+coil,coil,Pulse coil,Material,Epic,Epic,5,96,0,0,True,0,0
+cipher,cipher,Drift cipher,Material,Epic,Epic,5,110,0,0,True,0,0
+relic,relic,Drift relic,Quest,Legendary,Legendary,1,190,0,0,True,0,0
+voidheart,voidheart,Voidheart,Quest,Secret,Legendary,1,480,0,0,True,0,0
+prismseed,prismseed,Prism seed,Quest,Secret,Legendary,1,520,0,0,True,0,0
+echomask,echomask,Echo mask,Quest,Secret,Legendary,1,500,0,0,True,0,0
+ammo,ammo,Ammo pack,Ammo,Common,Common,10,12,0,0,True,0,0
+medkit,medkit,Medkit,Consumable,Common,Common,5,22,0,0,True,0,0
+cell,cell,Shield cell,Consumable,Uncommon,Common,5,26,0,0,True,0,0
+gun-1,gun-1,Scrap pistol,Weapon,Common,Common,1,30,14,0,True,8,0
+gun-2,gun-2,Drift rifle,Weapon,Uncommon,Uncommon,1,55,18,0,True,12,0
+gun-3,gun-3,Pulse carbine,Weapon,Rare,Uncommon,1,80,24,0,True,14,0
+gun-4,gun-4,Coil lance,Weapon,Epic,Epic,1,120,30,0,True,16,0
+gun-5,gun-5,Relic sidearm,Weapon,Legendary,Legendary,1,210,38,0,True,18,0
+armor-1,armor-1,Common armor kit,Armor,Common,Common,1,34,0,1,True,0,1
+armor-2,armor-2,Uncommon armor kit,Armor,Uncommon,Uncommon,1,62,0,2,True,0,2
+armor-3,armor-3,Rare armor kit,Armor,Rare,Uncommon,1,88,0,2,True,0,2
+armor-4,armor-4,Epic armor kit,Armor,Epic,Epic,1,140,0,3,True,0,3
+armor-5,armor-5,Legendary armor kit,Armor,Legendary,Legendary,1,230,0,4,True,0,4
+alloy,alloy,Refined alloy,Material,Uncommon,Uncommon,10,58,0,0,False,0,0
+seal,seal,Sealed plate,Material,Rare,Uncommon,10,96,0,0,False,0,0
+core,core,Pulse core,Material,Epic,Epic,5,150,0,0,False,0,0

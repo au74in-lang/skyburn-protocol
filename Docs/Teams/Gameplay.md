@@ -1,0 +1,46 @@
+# Gameplay team
+
+On-foot character, combat, input, camera, HUD, Haven services UI, homestead menus, and raider brain hooks.
+
+## What Play already does from C++
+
+- WASD, Shift sprint, C or Ctrl crouch, Space jump, coyote 0.12 s, jump buffer 0.12 s
+- Shift into low cover vaults. Jump still vaults when a ledge is in front
+- Right mouse ADS in third person, V first person, X shoulder swap
+- R reload (1.15 s), 1–6 and mouse wheel hotbar, Tab inventory, M planet map, Esc pause, F3 debug
+- FOV default 103, pause menu FOV step 5, head bob default Low
+- Cursor stays hidden in the world and appears only while a menu is open
+- Hitscan guns and a projectile coil lance, recoil, spread, magazines
+- Health locked at 100. Shield bars 0–4 at 25 each, smooth fill, no numbers
+- Head 2.0, chest 1.0, limbs 0.75. Helmet scales headshots by 0.85
+- White body hitmarkers. Red headshot and kill markers
+- Hit stop, camera shake, rumble
+- Male and female frames share capsule and hitboxes
+- Haven: casino tables open a scrip UI, Mira Quill, Orrin Bell, cosmetics vendor
+- Homestead: E on a plot, confirm lose/gain, instant claim. Owned plot opens home tiers 1–4 and research
+- Ashwake: Gameplay attaches a raider brain for patrol, hearing, search, cover, flank, downed crawl, alarm listen
+- Other players never see enemy shield bars, tiers, rarity, or backpack contents
+
+## Editor steps Austin still clicks
+
+1. Add Third Person mannequins so `/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple` and `SKM_Quinn_Simple` exist. Female frame loads Quinn. Missing meshes stay as the default capsule.
+2. Create `ABP_Driftwake` from `UDriftwakeAnimInstance` and the state machine listed in `ROADMAP.md`.
+3. Optional input assets under `/Game/Input/`. If they are missing, C++ builds the mapping contexts at runtime, including R, Esc, mouse wheel, and arrow look.
+4. Optional tables:
+   - `/Game/Data/DT_Weapons` using `DriftwakeItemRow` for damage and magazine overrides
+   - `/Game/Data/DT_CasinoPayouts` using `FDriftwakeCasinoPayoutRow` (`GameId`, payouts). Missing tables use the version-3-stable defaults in C++
+5. MetaSounds: add `MS_Reload_T0_V1` through `V3` if reload audio should play. Missing sounds stay silent.
+6. Niagara muzzle path is unchanged: `/Game/FX/NS_Muzzle`.
+
+## Contracts Gameplay calls and does not rewrite
+
+- Loot: inventory, casino actors, homestead plots
+- Raids: raider pawns, vault terminals, respawn, death bags
+- Vehicles: ship enter
+- World: greybox, destructible props
+- Art: `UDriftwakeFXLibrary::SpawnFX`
+- Shared: `IDriftwakeInteractable`, `DriftwakeConstants`, catalog
+
+## Raider ownership
+
+Raids still owns `ARaiderCharacter` and `ARaiderAIController`. Gameplay attaches `UDriftwakeRaiderBrainComponent` at runtime on Ashwake and reports gunshot noise. A finishing shot on a downed raider hides the pawn. If Raids later authors its own brain, remove the runtime attach in `ADriftwakeGameMode::AttachRaiderBrains`.

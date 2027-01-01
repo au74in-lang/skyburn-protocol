@@ -1,0 +1,5 @@
+---,ShipId,DisplayName,Tier,MaxSpeed,Acceleration,Handling,Hull,CargoSlots,bHasWeapons,WeaponDamage,EngineStartupSeconds,Price,Shield,BoostSpeed
+LoanSkiff,LoanSkiff,Loan Skiff,Common,5200,3800,1.00,100,6,False,0,4.8,0,70,10000
+Needlewake,Needlewake,Needlewake,Uncommon,6800,4800,1.25,82,4,True,16,3.6,180,58,11800
+Keelrunner,Keelrunner,Keelrunner,Epic,5200,3800,1.00,100,6,True,14,4.4,240,70,10000
+Holdfast,Holdfast,Holdfast,Legendary,4200,3000,0.82,140,10,True,15,5.4,340,96,8400

@@ -1,0 +1,64 @@
+// Copyright Driftwake. All Rights Reserved.
+
+#include "UI/PlanetMapWidget.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/TextBlock.h"
+#include "Components/Border.h"
+#include "Framework/DriftwakeGameState.h"
+#include "GameFramework/PlayerController.h"
+#include "Core/DriftwakeTypes.h"
+
+void UPlanetMapWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	if (!WidgetTree)
+	{
+		return;
+	}
+
+	UCanvasPanel* Root = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("MapRoot"));
+	WidgetTree->RootWidget = Root;
+	UBorder* Panel = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("MapPanel"));
+	Panel->SetBrushColor(FLinearColor(0.05f, 0.05f, 0.06f, 0.9f));
+	Body = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("MapBody"));
+	Panel->AddChild(Body);
+
+	if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Panel))
+	{
+		Slot->SetAnchors(FAnchors(0.5f, 0.5f));
+		Slot->SetAlignment(FVector2D(0.5f, 0.5f));
+		Slot->SetSize(FVector2D(640.f, 480.f));
+	}
+}
+
+void UPlanetMapWidget::RefreshForCurrentPlanet(APlayerController* PC)
+{
+	if (!Body)
+	{
+		return;
+	}
+
+	FString Text = TEXT("PLANET MAP\n");
+	if (PC && PC->GetWorld())
+	{
+		if (const ADriftwakeGameState* GS = PC->GetWorld()->GetGameState<ADriftwakeGameState>())
+		{
+			switch (GS->GetCurrentPlanet())
+			{
+			case EDriftwakePlanet::Homestead:
+				Text += TEXT("Homestead districts\n[Hex grid placeholder]\nPlots, homes, research.");
+				break;
+			case EDriftwakePlanet::Ashwake:
+				Text += TEXT("Ashwake districts\n[Hex grid placeholder]\nLoot routes, vaults, extract lanes.");
+				break;
+			case EDriftwakePlanet::Haven:
+			default:
+				Text += TEXT("Haven districts\n[Hex grid placeholder]\nCasino, cosmetics, quest hall.");
+				break;
+			}
+		}
+	}
+	Body->SetText(FText::FromString(Text));
+}
