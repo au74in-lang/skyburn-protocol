@@ -4,15 +4,34 @@ Spawn planet and the only safe zone. No combat.
 
 ## Districts
 
-- Arrival pad and rental Loan Skiff.
-- Casino district: roulette, slots, blackjack, and dice. NPC-staffed. In-game currency only.
-- Cosmetics and quest counters off the casino floor.
+- Arrival pads and hangar, south of Player Start. Rental Loan Skiff still spawns beside the pawn.
+- Neon Wake casino: walk-in interior, four tables reachable on foot.
+- Cosmetics shop east of the plaza.
+- Quest NPC spots: Mira Quill west, Orrin Bell east.
 - No raid loot loop and no homestead claims.
+
+Heightmap: `Content/Planets/Haven/HM_Haven.r16` (505×505). Landscape scale `100, 100, 80`.
+
+## Layout (Unreal cm)
+
+| Site | Location |
+| --- | --- |
+| Player Start | `(0, -2200, 130)` |
+| Landing pad A | `(-900, -2400, 20)` |
+| Landing pad B | `(900, -2400, 20)` |
+| Hangar | `(0, -3600, 280)` |
+| Casino floor | `(0, 1800, 40)` |
+| Roulette / Slots / Blackjack / Dice | `(-450, 1700)` … `(450, 1700)` |
+| Cosmetics shop | `(2200, 400, 180)` |
+| Mira Quill | `(-1800, 200, 90)` |
+| Orrin Bell | `(1800, -400, 90)` |
+
+Atmosphere shell: radius 21000 cm, ceiling 12400 cm, leave margin 5700 cm.
 
 ## Casino district blockout
 
-The greybox already places a casino hall, side walls, a rear street, and the four tables. The art pass replaces those blocks with full-size architecture. Keep the tables reachable on foot from Player Start.
+The greybox places a casino hall with a door gap, side walls, a roof, interior cover, and the four tables. The art pass replaces those blocks with full-size architecture. Keep the tables reachable on foot from Player Start.
 
 ## Layout drops
 
-Put drawings in `Docs/MapLayouts/Haven/`.
+Put drawings in `Docs/MapLayouts/Haven/`. Working ASCII layout: `Docs/MapLayouts/Haven/LAYOUT.md`.
