@@ -28,7 +28,7 @@ inline USkeletalMesh* SkyburnProtocolLoadPilotMesh(bool bFemale)
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn.SKM_Quinn"),
 	};
 	const TCHAR* MalePaths[] = {
-		TEXT("/Game/Art/Characters/SKM_Pilot_Male.SKM_Pilot_Male"),
+		TEXT("/Game/Art/Characters/PilotRetarget/SKM_Pilot_Male.SKM_Pilot_Male"),
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"),
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny.SKM_Manny"),
 	};
@@ -47,6 +47,7 @@ inline USkeletalMesh* SkyburnProtocolLoadPilotMesh(bool bFemale)
 inline UClass* SkyburnProtocolLoadMannequinAnimClass()
 {
 	const TCHAR* Paths[] = {
+		TEXT("/Game/Pilot_ABP_Unarmed.Pilot_ABP_Unarmed_C"),
 		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C"),
 		TEXT("/Game/Characters/Mannequins/Rigs/ABP_Manny.ABP_Manny_C"),
 		TEXT("/Game/Characters/Mannequins/Anims/ABP_Manny.ABP_Manny_C"),

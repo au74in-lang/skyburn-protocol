@@ -288,12 +288,19 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 			if (GearLeft)    { GearLeft->SetVisibility(false); }
 			if (GearRight)   { GearRight->SetVisibility(false); }
 			bImportedHull = true;
+			TArray<UPointLightComponent*> ExistingLights;
+			GetComponents<UPointLightComponent>(ExistingLights);
+			for (UPointLightComponent* OldL : ExistingLights)
+			{
+				if (OldL) { OldL->DestroyComponent(); }
+			}
 			const TCHAR* ThrusterSockets[] = { TEXT("Thruster_FL"), TEXT("Thruster_FR"), TEXT("Thruster_RL"), TEXT("Thruster_RR") };
 			for (const TCHAR* Sock : ThrusterSockets)
 			{
 				if (HullMesh->DoesSocketExist(Sock))
 				{
 					UPointLightComponent* TL = NewObject<UPointLightComponent>(this);
+					TL->ComponentTags.Add(TEXT("SkiffThrusterLight"));
 					TL->SetLightColor(FLinearColor(0.18f, 0.88f, 1.0f));
 					TL->SetIntensity(2400.f);
 					TL->SetAttenuationRadius(420.f);

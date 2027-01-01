@@ -51,12 +51,19 @@ void ASkyburnProtocolParkedShip::BeginPlay()
 		if (EngineL) { EngineL->SetVisibility(false); EngineL->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
 		if (EngineR) { EngineR->SetVisibility(false); EngineR->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
 		if (Gear)    { Gear->SetVisibility(false);    Gear->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+		TArray<UPointLightComponent*> ExistingLights;
+		GetComponents<UPointLightComponent>(ExistingLights);
+		for (UPointLightComponent* OldL : ExistingLights)
+		{
+			if (OldL) { OldL->DestroyComponent(); }
+		}
 		const TCHAR* ThrusterSockets[] = { TEXT("Thruster_FL"), TEXT("Thruster_FR"), TEXT("Thruster_RL"), TEXT("Thruster_RR") };
 		for (const TCHAR* Sock : ThrusterSockets)
 		{
 			if (Hull->DoesSocketExist(Sock))
 			{
 				UPointLightComponent* TL = NewObject<UPointLightComponent>(this);
+				TL->ComponentTags.Add(TEXT("SkiffThrusterLight"));
 				TL->SetLightColor(FLinearColor(0.18f, 0.88f, 1.0f));
 				TL->SetIntensity(1800.f);
 				TL->SetAttenuationRadius(320.f);
