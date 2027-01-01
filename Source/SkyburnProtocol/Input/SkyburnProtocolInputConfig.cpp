@@ -101,6 +101,26 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 		BuildDefaultMappings();
 	}
 
+	auto HasKey = [](const UInputMappingContext* Context, const UInputAction* Action, const FKey& Key) -> bool
+	{
+		if (!Context || !Action)
+		{
+			return false;
+		}
+		for (const FEnhancedActionKeyMapping& Mapping : Context->GetMappings())
+		{
+			if (Mapping.Action == Action && Mapping.Key == Key)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	if (OnFootContext && Map && !HasKey(OnFootContext, Map, EKeys::M))
+	{
+		OnFootContext->MapKey(Map, EKeys::M);
+	}
+
 	bReady = true;
 }
 

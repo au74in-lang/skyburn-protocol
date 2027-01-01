@@ -11,6 +11,7 @@
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/SkyLight.h"
 #include "Engine/World.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "EngineUtils.h"
 
 APlanetSkyRig::APlanetSkyRig()
@@ -68,73 +69,135 @@ void APlanetSkyRig::SpawnIfMissing(ESkyburnProtocolPlanet InPlanet)
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	Params.Owner = this;
 
-	if (!WorldHasActorOfClass(ADirectionalLight::StaticClass()))
+	ADirectionalLight* Sun = nullptr;
+	for (TActorIterator<ADirectionalLight> It(World); It; ++It)
 	{
-		if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(), FVector(0.f, 0.f, 800.f), Spec.SunRotation, Params))
+		if (*It)
 		{
-			if (UDirectionalLightComponent* Dir = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
-			{
-				Dir->SetIntensity(Spec.SunIntensity);
-				Dir->SetLightColor(Spec.SunColor);
-				Dir->SetCastShadows(true);
-				Dir->ContactShadowLength = 0.06f;
-				Dir->SetAtmosphereSunLight(true);
-				Dir->ForwardShadingPriority = 1;
-				Dir->MarkRenderStateDirty();
-			}
+			Sun = *It;
+			break;
+		}
+	}
+	if (!Sun)
+	{
+		Sun = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(), FVector(0.f, 0.f, 800.f), Spec.SunRotation, Params);
+	}
+	if (Sun)
+	{
+		Sun->SetActorRotation(Spec.SunRotation);
+		if (UDirectionalLightComponent* Dir = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
+		{
+			Dir->SetMobility(EComponentMobility::Movable);
+			Dir->SetIntensity(FMath::Max(Spec.SunIntensity, 10.f));
+			Dir->SetLightColor(Spec.SunColor);
+			Dir->SetCastShadows(true);
+			Dir->ContactShadowLength = 0.06f;
+			Dir->SetAtmosphereSunLight(true);
+			Dir->SetAtmosphereSunLightIndex(0);
+			Dir->ForwardShadingPriority = 1;
+			Dir->MarkRenderStateDirty();
 		}
 	}
 
-	if (!WorldHasActorOfClass(ASkyLight::StaticClass()))
+	ASkyLight* Sky = nullptr;
+	for (TActorIterator<ASkyLight> It(World); It; ++It)
 	{
-		if (ASkyLight* Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(), FVector(0.f, 0.f, 600.f), FRotator::ZeroRotator, Params))
+		if (*It)
 		{
-			if (USkyLightComponent* SkyComp = Sky->GetLightComponent())
-			{
-				SkyComp->SetIntensity(1.f);
-				SkyComp->bRealTimeCapture = true;
-			}
+			Sky = *It;
+			break;
+		}
+	}
+	if (!Sky)
+	{
+		Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(), FVector(0.f, 0.f, 600.f), FRotator::ZeroRotator, Params);
+	}
+	if (Sky)
+	{
+		if (USkyLightComponent* SkyComp = Sky->GetLightComponent())
+		{
+			SkyComp->SetMobility(EComponentMobility::Movable);
+			SkyComp->SetIntensity(1.2f);
+			SkyComp->bRealTimeCapture = true;
+			SkyComp->SourceType = ESkyLightSourceType::SLS_CapturedScene;
+			SkyComp->bLowerHemisphereIsBlack = false;
+			SkyComp->MarkRenderStateDirty();
+			SkyComp->RecaptureSky();
 		}
 	}
 
-	if (!WorldHasActorOfClass(ASkyAtmosphere::StaticClass()))
+	ASkyAtmosphere* Atmosphere = nullptr;
+	for (TActorIterator<ASkyAtmosphere> It(World); It; ++It)
 	{
-		if (ASkyAtmosphere* Atmosphere = World->SpawnActor<ASkyAtmosphere>(ASkyAtmosphere::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params))
+		if (*It)
 		{
-			if (USkyAtmosphereComponent* Comp = Atmosphere->GetComponent())
-			{
-				Comp->SetRayleighScatteringScale(Spec.RayleighScale);
-				Comp->SetMieScatteringScale(Spec.MieScale);
-				Comp->SetAtmosphereHeight(60.f);
-			}
+			Atmosphere = *It;
+			break;
+		}
+	}
+	if (!Atmosphere)
+	{
+		Atmosphere = World->SpawnActor<ASkyAtmosphere>(ASkyAtmosphere::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
+	if (Atmosphere)
+	{
+		if (USkyAtmosphereComponent* Comp = Atmosphere->GetComponent())
+		{
+			Comp->SetRayleighScatteringScale(Spec.RayleighScale);
+			Comp->SetMieScatteringScale(Spec.MieScale);
+			Comp->SetAtmosphereHeight(60.f);
+			Comp->SetSkyLuminanceFactor(FLinearColor(1.f, 1.f, 1.f));
+			Comp->MarkRenderStateDirty();
 		}
 	}
 
-	if (!WorldHasActorOfClass(AVolumetricCloud::StaticClass()))
+	AVolumetricCloud* Clouds = nullptr;
+	for (TActorIterator<AVolumetricCloud> It(World); It; ++It)
 	{
-		if (AVolumetricCloud* Clouds = World->SpawnActor<AVolumetricCloud>(AVolumetricCloud::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params))
+		if (*It)
 		{
-			if (UVolumetricCloudComponent* Comp = Clouds->FindComponentByClass<UVolumetricCloudComponent>())
-			{
-				Comp->SetLayerBottomAltitude(2.4f);
-				Comp->SetLayerHeight(6.5f);
-				Comp->SetTracingStartMaxDistance(350.f);
-				Comp->SetPlanetRadius(6360.f);
-			}
+			Clouds = *It;
+			break;
+		}
+	}
+	if (!Clouds)
+	{
+		Clouds = World->SpawnActor<AVolumetricCloud>(AVolumetricCloud::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
+	if (Clouds)
+	{
+		if (UVolumetricCloudComponent* Comp = Clouds->FindComponentByClass<UVolumetricCloudComponent>())
+		{
+			Comp->SetLayerBottomAltitude(2.4f);
+			Comp->SetLayerHeight(6.5f);
+			Comp->SetTracingStartMaxDistance(350.f);
+			Comp->SetPlanetRadius(6360.f);
+			Comp->MarkRenderStateDirty();
 		}
 	}
 
-	if (!WorldHasActorOfClass(AExponentialHeightFog::StaticClass()))
+	AExponentialHeightFog* Fog = nullptr;
+	for (TActorIterator<AExponentialHeightFog> It(World); It; ++It)
 	{
-		if (AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params))
+		if (*It)
 		{
-			if (UExponentialHeightFogComponent* Comp = Fog->GetComponent())
-			{
-				Comp->SetFogDensity(Spec.FogDensity);
-				Comp->SetFogInscatteringColor(Spec.FogColor);
-				Comp->SetFogHeightFalloff(0.18f);
-				Comp->SetVolumetricFog(true);
-			}
+			Fog = *It;
+			break;
+		}
+	}
+	if (!Fog)
+	{
+		Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
+	if (Fog)
+	{
+		if (UExponentialHeightFogComponent* Comp = Fog->GetComponent())
+		{
+			Comp->SetFogDensity(Spec.FogDensity);
+			Comp->SetFogInscatteringColor(Spec.FogColor);
+			Comp->SetFogHeightFalloff(0.18f);
+			Comp->SetVolumetricFog(true);
+			Comp->MarkRenderStateDirty();
 		}
 	}
 }
@@ -150,6 +213,7 @@ APlanetSkyRig* APlanetSkyRig::EnsureInWorld(UWorld* World, ESkyburnProtocolPlane
 	{
 		if (APlanetSkyRig* Existing = *It)
 		{
+			Existing->bBuilt = false;
 			Existing->BuildForPlanet(Planet);
 			return Existing;
 		}

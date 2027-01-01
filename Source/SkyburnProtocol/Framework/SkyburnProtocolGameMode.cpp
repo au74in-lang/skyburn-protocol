@@ -76,9 +76,9 @@ void ASkyburnProtocolGameMode::SpawnHavenServices()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	const FVector MiraLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_MiraQuill"), FVector(-1800.f, 200.f, 90.f), 6.f);
-	const FVector OrrinLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_OrrinBell"), FVector(1800.f, -400.f, 90.f), 6.f);
-	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(2200.f, 400.f, 180.f), -84.f);
+	const FVector MiraLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_MiraQuill"), FVector(-1400.f, -2000.f, 90.f), 6.f);
+	const FVector OrrinLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_OrrinBell"), FVector(1200.f, -2500.f, 90.f), 6.f);
+	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(1400.f, -1800.f, 120.f), -84.f);
 
 	if (ASkyburnProtocolQuestNPC* Mira = GetWorld()->SpawnActor<ASkyburnProtocolQuestNPC>(ASkyburnProtocolQuestNPC::StaticClass(), MiraLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{

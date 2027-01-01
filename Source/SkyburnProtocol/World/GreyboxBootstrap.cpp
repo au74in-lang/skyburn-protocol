@@ -120,6 +120,8 @@ void AGreyboxBootstrap::SpawnLighting(ESkyburnProtocolPlanet Planet)
 			Dir->SetCastShadows(true);
 			Dir->ContactShadowLength = 0.06f;
 			Dir->SetAtmosphereSunLight(true);
+			Dir->SetAtmosphereSunLightIndex(0);
+			Dir->SetMobility(EComponentMobility::Movable);
 			Dir->ForwardShadingPriority = 1;
 			Dir->MarkRenderStateDirty();
 		}

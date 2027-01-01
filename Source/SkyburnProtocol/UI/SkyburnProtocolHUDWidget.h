@@ -11,9 +11,10 @@ class UProgressBar;
 class UTextBlock;
 class UBorder;
 class UVerticalBox;
+class USkyburnProtocolCompassWidget;
 class APawn;
 
-/** Rob Run-style HUD: vitals bottom-left with no numbers, hotbar right, minimap top-left, banners top-center. */
+/** HUD: slim vitals bottom-left, hotbar right, circular minimap top-right, compass top-center. */
 UCLASS()
 class SKYBURNPROTOCOL_API USkyburnProtocolHUDWidget : public UUserWidget
 {
@@ -32,6 +33,9 @@ public:
 
 protected:
 	void BuildLayout();
+	float HudScale() const;
+	void ApplyMinimapShape(float MapSize);
+	void BuildMinimapFace(float FaceSize);
 	UProgressBar* MakeBar(const FName& Name, const FLinearColor& Fill);
 	UTextBlock* MakeLabel(const FName& Name, const FString& Text, int32 Size);
 	void BindBanner();
@@ -43,9 +47,13 @@ protected:
 	UPROPERTY() TObjectPtr<UProgressBar> HealthBar;
 	UPROPERTY() TArray<TObjectPtr<UProgressBar>> ShieldBars;
 	UPROPERTY() TObjectPtr<UBorder> Minimap;
-	UPROPERTY() TObjectPtr<UBorder> MinimapPlayer;
+	UPROPERTY() TObjectPtr<UBorder> MinimapRim;
+	UPROPERTY() TObjectPtr<UCanvasPanel> MinimapFace;
+	UPROPERTY() TObjectPtr<UTextBlock> MinimapPlayer;
 	UPROPERTY() TObjectPtr<UTextBlock> MinimapLabel;
-	UPROPERTY() TObjectPtr<UTextBlock> CompassLabel;
+	UPROPERTY(EditAnywhere, Category = "HUD")
+	bool bCircularMinimap = true;
+	UPROPERTY() TObjectPtr<USkyburnProtocolCompassWidget> Compass;
 	UPROPERTY() TObjectPtr<UVerticalBox> HotbarBox;
 	UPROPERTY() TArray<TObjectPtr<UTextBlock>> HotbarSlots;
 	UPROPERTY() TObjectPtr<UTextBlock> BannerLabel;

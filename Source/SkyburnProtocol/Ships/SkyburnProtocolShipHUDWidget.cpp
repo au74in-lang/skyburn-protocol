@@ -2,6 +2,8 @@
 
 #include "Ships/SkyburnProtocolShipHUDWidget.h"
 #include "Ships/SkyburnProtocolShipPawn.h"
+#include "UI/SkyburnProtocolCompassWidget.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -32,6 +34,7 @@ void USkyburnProtocolShipHUDWidget::BuildLayout()
 	PromptLabel = MakeLabel(TEXT("PromptLabel"), TEXT(""), 15);
 	StartupLabel = MakeLabel(TEXT("StartupLabel"), TEXT("Hold W or F to start engines"), 15);
 	ExitLabel = MakeLabel(TEXT("ExitLabel"), TEXT("Leaving ship"), 15);
+	Compass = WidgetTree->ConstructWidget<USkyburnProtocolCompassWidget>(USkyburnProtocolCompassWidget::StaticClass(), TEXT("ShipCompass"));
 
 	auto Place = [this](UWidget* Widget, const FAnchors& Anchors, const FVector2D& Align, const FVector2D& Pos, const FVector2D& Size)
 	{
@@ -44,6 +47,9 @@ void USkyburnProtocolShipHUDWidget::BuildLayout()
 		}
 	};
 
+	const FVector2D Viewport = UWidgetLayoutLibrary::GetViewportSize(this);
+	const float Scale = Viewport.Y > 1.f ? FMath::Clamp(Viewport.Y / 1080.f, 0.65f, 2.f) : 1.f;
+	Place(Compass, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 10.f), FVector2D(600.f * Scale, 46.f * Scale));
 	Place(ShipLabel, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -92.f), FVector2D(280.f, 24.f));
 	Place(HullBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -68.f), FVector2D(260.f, 14.f));
 	Place(ShieldBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -48.f), FVector2D(260.f, 12.f));
@@ -85,6 +91,11 @@ void USkyburnProtocolShipHUDWidget::RefreshFromShip(const ASkyburnProtocolShipPa
 		return;
 	}
 
+	if (Compass)
+	{
+		const float Yaw = Ship->GetController() ? Ship->GetControlRotation().Yaw : Ship->GetActorRotation().Yaw;
+		Compass->SetHeadingYaw(Yaw);
+	}
 	if (ShipLabel)
 	{
 		ShipLabel->SetText(Ship->GetShipDisplayName());

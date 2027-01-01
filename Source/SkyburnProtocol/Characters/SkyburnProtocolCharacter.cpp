@@ -41,6 +41,7 @@
 #include "GameplayAbilitySpec.h"
 #include "Engine/SkeletalMesh.h"
 #include "Characters/SkyburnProtocolPilotMesh.h"
+#include "Animation/AnimSequence.h"
 #include "Net/UnrealNetwork.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
@@ -73,9 +74,9 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = 320.f;
+	CameraBoom->TargetArmLength = 280.f;
 	CameraBoom->bUsePawnControlRotation = true;
-	CameraBoom->SocketOffset = FVector(0.f, 55.f, 60.f);
+	CameraBoom->SocketOffset = FVector(0.f, 70.f, 55.f);
 	CameraBoom->bEnableCameraLag = true;
 
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
@@ -121,6 +122,18 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 	ApplyCameraShake(DeltaSeconds);
 	UpdateFootsteps(DeltaSeconds);
 	UpdateMoveSpeed();
+	if (USkeletalMeshComponent* MeshComp = GetMesh())
+	{
+		const float Speed2D = GetVelocity().Size2D();
+		const TCHAR* Token = Speed2D > 700.f ? TEXT("Run") : (Speed2D > 40.f ? TEXT("Walk") : TEXT("Idle"));
+		if (UAnimSequence* Clip = SkyburnProtocolFindPilotAnim(Token))
+		{
+			if (MeshComp->AnimationData.AnimToPlay != Clip)
+			{
+				MeshComp->PlayAnimation(Clip, true);
+			}
+		}
+	}
 	UpdateInteractPrompt();
 	TrySprintVault();
 	TickVitals(DeltaSeconds);
@@ -630,7 +643,7 @@ void ASkyburnProtocolCharacter::ApplyCameraMode()
 {
 	FollowCamera->SetActive(!bFirstPerson);
 	FirstPersonCamera->SetActive(bFirstPerson);
-	CameraBoom->SocketOffset.Y = bRightShoulder ? 55.f : -55.f;
+	CameraBoom->SocketOffset.Y = bRightShoulder ? 70.f : -70.f;
 	bUseControllerRotationYaw = bFirstPerson || bADS;
 	GetCharacterMovement()->bOrientRotationToMovement = !(bFirstPerson || bADS);
 	if (USkeletalMeshComponent* MeshComp = GetMesh())
@@ -696,7 +709,7 @@ void ASkyburnProtocolCharacter::ApplyHeadBob(float DeltaSeconds)
 		HeadBobOffset = FMath::VInterpTo(HeadBobOffset, FVector::ZeroVector, DeltaSeconds, 8.f);
 	}
 
-	const FVector Shoulder(0.f, bRightShoulder ? 55.f : -55.f, 60.f);
+	const FVector Shoulder(0.f, bRightShoulder ? 70.f : -70.f, 55.f);
 	CameraBoom->SocketOffset = Shoulder + HeadBobOffset;
 	FirstPersonCamera->SetRelativeLocation(FVector(0.f, 0.f, 64.f) + HeadBobOffset);
 }

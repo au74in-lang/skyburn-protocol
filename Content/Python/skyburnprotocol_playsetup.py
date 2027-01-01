@@ -104,6 +104,7 @@ def configure_sun(sun, planet):
         return
     set_prop(light, ("forward_shading_priority",), 1)
     set_prop(light, ("atmosphere_sun_light", "b_atmosphere_sun_light", "used_as_atmosphere_sun_light"), True)
+    set_prop(light, ("atmosphere_sun_light_index",), 0)
     set_prop(light, ("intensity",), intensity)
     set_prop(light, ("light_color",), color)
     set_prop(light, ("cast_shadows",), True)
@@ -149,8 +150,19 @@ def ensure_sky(planet):
 
     if not actors_of(unreal.SkyAtmosphere):
         spawn(unreal.SkyAtmosphere, unreal.Vector(0.0, 0.0, 0.0), label="SkyAtmosphere_" + planet)
-    if not actors_of(unreal.ExponentialHeightFog):
-        spawn(unreal.ExponentialHeightFog, unreal.Vector(0.0, 0.0, 0.0), label="HeightFog_" + planet)
+    cloud_cls = getattr(unreal, "VolumetricCloud", None)
+    if cloud_cls and not actors_of(cloud_cls):
+        spawn(cloud_cls, unreal.Vector(0.0, 0.0, 0.0), label="VolumetricCloud_" + planet)
+    fogs = actors_of(unreal.ExponentialHeightFog)
+    fog = fogs[0] if fogs else spawn(unreal.ExponentialHeightFog, unreal.Vector(0.0, 0.0, 0.0), label="HeightFog_" + planet)
+    fog_comp = component(fog, getattr(unreal, "ExponentialHeightFogComponent", None))
+    fog_colors = {
+        "Haven": unreal.LinearColor(0.62, 0.70, 0.78, 1.0),
+        "Homestead": unreal.LinearColor(0.70, 0.78, 0.72, 1.0),
+        "Ashwake": unreal.LinearColor(0.55, 0.42, 0.32, 1.0),
+    }
+    set_prop(fog_comp, ("fog_inscattering_color", "fog_in_scattering_color"), fog_colors.get(planet, fog_colors["Haven"]))
+    set_prop(fog_comp, ("fog_density",), 0.016)
 
 
 def apply_exposure(volume):
@@ -195,18 +207,49 @@ def ensure_post_process(planet):
         apply_exposure(volume)
 
 
-def spawn_mesh(location, scale, label):
+def apply_surface(comp, texture_name, tint):
+    if not comp:
+        return
+    parent_path = "/Game/Materials/M_SkyburnProtocolPBR"
+    parent = unreal.EditorAssetLibrary.load_asset(parent_path) if unreal.EditorAssetLibrary.does_asset_exist(parent_path) else None
+    if not parent:
+        return
+    try:
+        mid = comp.create_dynamic_material_instance(0, parent)
+    except Exception:
+        mid = None
+    if not mid:
+        return
+    tex_path = "/Game/Models/Textures/" + texture_name
+    if unreal.EditorAssetLibrary.does_asset_exist(tex_path):
+        try:
+            mid.set_texture_parameter_value("BaseColor", unreal.EditorAssetLibrary.load_asset(tex_path))
+        except Exception:
+            pass
+    try:
+        mid.set_vector_parameter_value("BaseColorTint", tint)
+        mid.set_scalar_parameter_value("Roughness", 0.78)
+    except Exception:
+        pass
+
+
+def spawn_mesh(location, scale, label, mesh_path="/Engine/BasicShapes/Cube.Cube", texture_name="T_StationFloor_BC", yaw=0.0):
     existing = find_label(label)
-    if existing:
-        return existing
-    actor = spawn(unreal.StaticMeshActor, location, label=label)
+    actor = existing if existing else spawn(unreal.StaticMeshActor, location, unreal.Rotator(0.0, yaw, 0.0), label)
     if not actor:
         return None
-    mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube")
+    actor.set_actor_location(location, False, False)
+    actor.set_actor_rotation(unreal.Rotator(0.0, yaw, 0.0), False)
+    mesh = None
+    if unreal.EditorAssetLibrary.does_asset_exist(mesh_path):
+        mesh = unreal.EditorAssetLibrary.load_asset(mesh_path)
+    if not mesh:
+        mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube")
     comp = actor.static_mesh_component
     if mesh and comp:
         comp.set_static_mesh(mesh)
         actor.set_actor_scale3d(scale)
+        apply_surface(comp, texture_name, unreal.LinearColor(0.72, 0.68, 0.60, 1.0))
         try:
             comp.set_mobility(unreal.ComponentMobility.STATIC)
             comp.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
@@ -236,13 +279,30 @@ def remove_empty_landscapes():
 
 def ensure_ground(planet):
     start = STARTS[planet]
-    spawn_mesh(unreal.Vector(start.x, start.y, -50.0), unreal.Vector(90.0, 90.0, 1.0), planet + "_PlayGround")
+    spawn_mesh(unreal.Vector(start.x, start.y, -50.0), unreal.Vector(90.0, 90.0, 1.0), planet + "_PlayGround", texture_name="T_StationFloor_BC")
     if planet == "Haven":
-        spawn_mesh(unreal.Vector(0.0, -3600.0, -40.0), unreal.Vector(36.0, 22.0, 0.4), "Haven_HangarFloor")
-        spawn_mesh(unreal.Vector(-1500.0, -3600.0, 220.0), unreal.Vector(2.0, 16.0, 5.0), "Haven_HangarWall_L")
-        spawn_mesh(unreal.Vector(1500.0, -3600.0, 220.0), unreal.Vector(2.0, 16.0, 5.0), "Haven_HangarWall_R")
-        spawn_mesh(unreal.Vector(0.0, -4400.0, 220.0), unreal.Vector(32.0, 1.2, 5.0), "Haven_HangarWall_Back")
-        spawn_mesh(unreal.Vector(0.0, -3600.0, 500.0), unreal.Vector(32.0, 18.0, 0.35), "Haven_HangarRoof")
+        # Hub sits within about 30 m of PlayerStart at (0, -2200), facing the start.
+        spawn_mesh(unreal.Vector(0.0, -3000.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(-700.0, -3000.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
+        spawn_mesh(unreal.Vector(700.0, -3000.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
+        spawn_mesh(unreal.Vector(0.0, -3400.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_Back", "/Game/Models/Props/SM_StationWallDoor.SM_StationWallDoor", "T_StationWallDoor_BC")
+        spawn_mesh(unreal.Vector(0.0, -3000.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
+        spawn_mesh(unreal.Vector(-700.0, -2600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_L", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
+        spawn_mesh(unreal.Vector(700.0, -2600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_R", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
+        spawn_mesh(unreal.Vector(900.0, -2800.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", -90.0)
+        spawn_mesh(unreal.Vector(0.0, -700.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(-800.0, -700.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
+        spawn_mesh(unreal.Vector(800.0, -700.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC", 90.0)
+        spawn_mesh(unreal.Vector(0.0, -200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_Back", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
+        spawn_mesh(unreal.Vector(-450.0, -1200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_FrontL", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
+        spawn_mesh(unreal.Vector(450.0, -1200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_FrontR", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
+        spawn_mesh(unreal.Vector(0.0, -700.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
+        spawn_mesh(unreal.Vector(-360.0, -700.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Roulette", "/Game/Models/Props/SM_CasinoRoulette.SM_CasinoRoulette", "T_CasinoRoulette_BC")
+        spawn_mesh(unreal.Vector(-120.0, -700.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Slots", "/Game/Models/Props/SM_CasinoSlots.SM_CasinoSlots", "T_CasinoSlots_BC")
+        spawn_mesh(unreal.Vector(120.0, -700.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Blackjack", "/Game/Models/Props/SM_CasinoBlackjack.SM_CasinoBlackjack", "T_CasinoBlackjack_BC")
+        spawn_mesh(unreal.Vector(360.0, -700.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Dice", "/Game/Models/Props/SM_CasinoDice.SM_CasinoDice", "T_CasinoDice_BC")
+        spawn_mesh(unreal.Vector(1400.0, -1800.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(1400.0, -1500.0, 120.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopCase", "/Game/Models/Props/SM_DisplayCase.SM_DisplayCase", "T_DisplayCase_BC", 180.0)
 
 
 def ensure_player_start(planet):
@@ -261,6 +321,9 @@ def ensure_player_start(planet):
     y = loc.y if abs(loc.x) + abs(loc.y) > 50.0 else start.y
     z = max(loc.z, start.z)
     keep.set_actor_location(unreal.Vector(x, y, z), False, False)
+    if planet == "Haven":
+        # Face +Y so the casino sits in front of spawn and the hangar sits behind.
+        keep.set_actor_rotation(unreal.Rotator(0.0, 90.0, 0.0), False)
     return keep
 
 

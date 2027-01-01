@@ -9,9 +9,12 @@ On-foot character, combat, input, camera, HUD, Haven services UI, homestead menu
 - Right mouse ADS in third person, V first person, X shoulder swap
 - R reload (1.15 s), 1–6 and mouse wheel hotbar, Tab inventory, M planet map, Esc pause, F3 debug
 - FOV default 103, pause menu FOV step 5, head bob default Low
+- Top-center compass strip follows camera yaw on foot and ship yaw in the cockpit. North is world +Y.
+- Minimap sits top right as a circle about 270 px across at 1080p. `bCircularMinimap` switches it back to a square.
+- M opens the current planet map on foot. M or Esc closes it. In the ship, M does nothing. The star map stays separate.
 - Cursor stays hidden in the world and appears only while a menu is open
 - Hitscan guns and a projectile coil lance, recoil, spread, magazines
-- Health locked at 100. Shield bars 0–4 at 25 each, smooth fill, no numbers
+- Health locked at 100. Shield bars 0–4 at 25 each, smooth fill, no numbers. HUD shows the shield pips directly above the slim health bar, bottom left.
 - Head 2.0, chest 1.0, limbs 0.75. Helmet scales headshots by 0.85
 - White body hitmarkers. Red headshot and kill markers
 - Hit stop, camera shake, rumble

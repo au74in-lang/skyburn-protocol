@@ -276,6 +276,10 @@ void ASkyburnProtocolPlayerController::OnMapPressed()
 	{
 		return;
 	}
+	if (Cast<ASkyburnProtocolShipPawn>(GetPawn()))
+	{
+		return;
+	}
 	TogglePlanetMap();
 }
 
@@ -307,6 +311,7 @@ void ASkyburnProtocolPlayerController::TogglePlanetMap()
 		if (bPlanetMapOpen)
 		{
 			PlanetMapWidget->AddToViewport(10);
+			PlanetMapWidget->SetKeyboardFocus();
 			PlanetMapWidget->RefreshForCurrentPlanet(this);
 		}
 		else
@@ -427,7 +432,15 @@ void ASkyburnProtocolPlayerController::ToggleDebugOverlay()
 	}
 }
 
-void ASkyburnProtocolPlayerController::OnPausePressed() { TogglePauseMenu(); }
+void ASkyburnProtocolPlayerController::OnPausePressed()
+{
+	if (bPlanetMapOpen)
+	{
+		TogglePlanetMap();
+		return;
+	}
+	TogglePauseMenu();
+}
 
 void ASkyburnProtocolPlayerController::TogglePauseMenu()
 {

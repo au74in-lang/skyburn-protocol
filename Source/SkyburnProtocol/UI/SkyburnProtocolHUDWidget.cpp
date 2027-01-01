@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "UI/SkyburnProtocolHUDWidget.h"
+#include "UI/SkyburnProtocolCompassWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -19,6 +20,9 @@
 #include "Core/SkyburnProtocolTypes.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Styling/SlateBrush.h"
+#include "Styling/SlateTypes.h"
 
 void USkyburnProtocolHUDWidget::NativeOnInitialized()
 {
@@ -61,12 +65,15 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	WidgetTree->RootWidget = RootCanvas;
 
 	HealthBar = MakeBar(TEXT("HealthBar"), FLinearColor(0.85f, 0.85f, 0.82f));
+	MinimapRim = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("MinimapRim"));
 	Minimap = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Minimap"));
-	Minimap->SetBrushColor(FLinearColor(0.05f, 0.06f, 0.07f, 0.72f));
-	MinimapPlayer = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("MinimapPlayer"));
-	MinimapPlayer->SetBrushColor(FLinearColor(0.95f, 0.82f, 0.35f, 1.f));
+	MinimapFace = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("MinimapFace"));
+	MinimapPlayer = MakeLabel(TEXT("MinimapPlayer"), TEXT("^"), 16);
+	MinimapPlayer->SetJustification(ETextJustify::Center);
+	MinimapPlayer->SetColorAndOpacity(FSlateColor(FLinearColor(0.95f, 0.82f, 0.35f, 1.f)));
 	MinimapLabel = MakeLabel(TEXT("MinimapLabel"), TEXT(""), 12);
-	CompassLabel = MakeLabel(TEXT("Compass"), TEXT("N"), 16);
+	MinimapLabel->SetJustification(ETextJustify::Center);
+	Compass = WidgetTree->ConstructWidget<USkyburnProtocolCompassWidget>(USkyburnProtocolCompassWidget::StaticClass(), TEXT("Compass"));
 	BannerLabel = MakeLabel(TEXT("Banner"), TEXT(""), 22);
 	HitmarkerLabel = MakeLabel(TEXT("Hitmarker"), TEXT(""), 28);
 	PromptLabel = MakeLabel(TEXT("Prompt"), TEXT(""), 16);
@@ -94,26 +101,111 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 		}
 	};
 
-	Place(HealthBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -56.f), FVector2D(260.f, 16.f));
+	const float Scale = HudScale();
+	const float BarWidth = 320.f * Scale;
+	const float HealthHeight = 7.f * Scale;
+	const float ShieldHeight = 5.f * Scale;
+	const float Gap = 4.f * Scale;
+	const float Left = 28.f * Scale;
+	const float Bottom = 28.f * Scale;
+	const float ShieldGap = 4.f * Scale;
+	const float ShieldWidth = (BarWidth - ShieldGap * 3.f) / 4.f;
+
+	Place(HealthBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(Left, -Bottom), FVector2D(BarWidth, HealthHeight));
 
 	ShieldBars.Reset();
 	for (int32 i = 0; i < SkyburnProtocolConstants::MaxShieldBars; ++i)
 	{
 		UProgressBar* Bar = MakeBar(*FString::Printf(TEXT("ShieldBar%d"), i), FLinearColor(0.35f, 0.65f, 0.95f));
 		ShieldBars.Add(Bar);
-		Place(Bar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f + i * 66.f, -32.f), FVector2D(60.f, 12.f));
+		const float ShieldX = Left + i * (ShieldWidth + ShieldGap);
+		const float ShieldY = -(Bottom + HealthHeight + Gap);
+		Place(Bar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(ShieldX, ShieldY), FVector2D(ShieldWidth, ShieldHeight));
 	}
 
-	Place(Minimap, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FVector2D(24.f, 24.f), FVector2D(180.f, 180.f));
-	Place(MinimapPlayer, FAnchors(0.f, 0.f), FVector2D(0.5f, 0.5f), FVector2D(114.f, 114.f), FVector2D(10.f, 10.f));
-	Place(MinimapLabel, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FVector2D(28.f, 206.f), FVector2D(180.f, 20.f));
-	Place(CompassLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 18.f), FVector2D(240.f, 24.f));
-	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 46.f), FVector2D(520.f, 36.f));
+	const float MapSize = 270.f * Scale;
+	const float MapMargin = 24.f * Scale;
+	const float Rim = 3.f * Scale;
+	ApplyMinimapShape(MapSize);
+	Place(MinimapRim, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FVector2D(-MapMargin, MapMargin), FVector2D(MapSize, MapSize));
+	Place(Minimap, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FVector2D(-(MapMargin + Rim), MapMargin + Rim), FVector2D(MapSize - Rim * 2.f, MapSize - Rim * 2.f));
+	if (Minimap)
+	{
+		Minimap->SetContent(MinimapFace);
+		Minimap->SetClipping(EWidgetClipping::ClipToBounds);
+	}
+	BuildMinimapFace(MapSize - Rim * 2.f);
+	Place(MinimapPlayer, FAnchors(1.f, 0.f), FVector2D(0.5f, 0.5f), FVector2D(-(MapMargin + MapSize * 0.5f), MapMargin + MapSize * 0.5f), FVector2D(18.f * Scale, 18.f * Scale));
+	Place(MinimapLabel, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FVector2D(-MapMargin, MapMargin + MapSize + 4.f * Scale), FVector2D(MapSize, 18.f * Scale));
+	Place(Compass, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 10.f), FVector2D(600.f * Scale, 46.f * Scale));
+	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 58.f * Scale), FVector2D(520.f, 36.f));
 	Place(HotbarBox, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-24.f, -28.f), FVector2D(200.f, 170.f));
 	Place(HitmarkerLabel, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(40.f, 40.f));
 	Place(PromptLabel, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -80.f), FVector2D(360.f, 28.f));
 	Place(AmmoLabel, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-24.f, -210.f), FVector2D(160.f, 22.f));
-	Place(DebugLabel, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FVector2D(-24.f, 24.f), FVector2D(280.f, 120.f));
+	Place(DebugLabel, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FVector2D(24.f, 24.f), FVector2D(280.f, 120.f));
+}
+
+void USkyburnProtocolHUDWidget::ApplyMinimapShape(float MapSize)
+{
+	auto Paint = [this, MapSize](UBorder* Border, const FLinearColor& Fill, const FLinearColor& RimColor, float RimWidth)
+	{
+		if (!Border)
+		{
+			return;
+		}
+		FSlateBrush Brush;
+		Brush.DrawAs = bCircularMinimap ? ESlateBrushDrawType::RoundedBox : ESlateBrushDrawType::Box;
+		Brush.TintColor = FSlateColor(Fill);
+		const float Radius = bCircularMinimap ? MapSize * 0.5f : 0.f;
+		Brush.OutlineSettings.CornerRadii = FVector4(Radius, Radius, Radius, Radius);
+		Brush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
+		Brush.OutlineSettings.Width = RimWidth;
+		Brush.OutlineSettings.Color = RimColor;
+		Border->SetBrush(Brush);
+		Border->SetBrushColor(Fill);
+	};
+
+	Paint(MinimapRim, FLinearColor(0.78f, 0.74f, 0.62f, 0.9f), FLinearColor(0.78f, 0.74f, 0.62f, 0.9f), 0.f);
+	Paint(Minimap, FLinearColor(0.05f, 0.06f, 0.07f, 0.82f), FLinearColor(0.05f, 0.06f, 0.07f, 0.82f), 0.f);
+}
+
+void USkyburnProtocolHUDWidget::BuildMinimapFace(float FaceSize)
+{
+	if (!MinimapFace || !WidgetTree)
+	{
+		return;
+	}
+
+	auto AddMark = [this, FaceSize](const TCHAR* Name, const TCHAR* Text, const FVector2D& Normalized, const FLinearColor& Color)
+	{
+		UTextBlock* Mark = MakeLabel(Name, Text, 11);
+		Mark->SetJustification(ETextJustify::Center);
+		Mark->SetColorAndOpacity(FSlateColor(Color));
+		if (UCanvasPanelSlot* MarkSlot = MinimapFace->AddChildToCanvas(Mark))
+		{
+			MarkSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+			MarkSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+			MarkSlot->SetPosition(FVector2D(Normalized.X * FaceSize * 0.32f, Normalized.Y * FaceSize * 0.32f));
+			MarkSlot->SetSize(FVector2D(28.f, 16.f));
+		}
+	};
+
+	// North is world +Y, drawn toward the top of the unrotated face.
+	AddMark(TEXT("MapNorth"), TEXT("N"), FVector2D(0.f, -1.f), FLinearColor(0.95f, 0.86f, 0.45f));
+	AddMark(TEXT("MapHangar"), TEXT("H"), FVector2D(0.f, -0.55f), FLinearColor(0.7f, 0.74f, 0.78f));
+	AddMark(TEXT("MapCasino"), TEXT("C"), FVector2D(0.f, 0.7f), FLinearColor(0.35f, 0.7f, 0.85f));
+	MinimapFace->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
+}
+
+float USkyburnProtocolHUDWidget::HudScale() const
+{
+	const FVector2D Viewport = UWidgetLayoutLibrary::GetViewportSize(this);
+	if (Viewport.Y > 1.f)
+	{
+		return FMath::Clamp(Viewport.Y / 1080.f, 0.65f, 2.f);
+	}
+	return 1.f;
 }
 
 UProgressBar* USkyburnProtocolHUDWidget::MakeBar(const FName& Name, const FLinearColor& Fill)
@@ -121,6 +213,18 @@ UProgressBar* USkyburnProtocolHUDWidget::MakeBar(const FName& Name, const FLinea
 	UProgressBar* Bar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass(), Name);
 	Bar->SetPercent(1.f);
 	Bar->SetFillColorAndOpacity(Fill);
+
+	FProgressBarStyle Style = Bar->GetWidgetStyle();
+	const FVector4 Radius(3.f, 3.f, 3.f, 3.f);
+	Style.BackgroundImage.DrawAs = ESlateBrushDrawType::RoundedBox;
+	Style.BackgroundImage.TintColor = FSlateColor(FLinearColor(0.04f, 0.05f, 0.06f, 0.72f));
+	Style.BackgroundImage.OutlineSettings.CornerRadii = Radius;
+	Style.BackgroundImage.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
+	Style.FillImage.DrawAs = ESlateBrushDrawType::RoundedBox;
+	Style.FillImage.TintColor = FSlateColor(Fill);
+	Style.FillImage.OutlineSettings.CornerRadii = Radius;
+	Style.FillImage.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
+	Bar->SetWidgetStyle(Style);
 	return Bar;
 }
 
@@ -201,14 +305,14 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 			AmmoLabel->SetText(FText::GetEmpty());
 		}
 
-		if (CompassLabel)
+		if (Compass)
 		{
-			const float Yaw = FMath::Fmod(Pawn->GetControlRotation().Yaw + 360.f, 360.f);
-			const TCHAR* Dir = TEXT("N");
-			if (Yaw >= 45.f && Yaw < 135.f) Dir = TEXT("E");
-			else if (Yaw >= 135.f && Yaw < 225.f) Dir = TEXT("S");
-			else if (Yaw >= 225.f && Yaw < 315.f) Dir = TEXT("W");
-			CompassLabel->SetText(FText::FromString(Dir));
+			Compass->SetHeadingYaw(Pawn->GetControlRotation().Yaw);
+		}
+		if (MinimapFace)
+		{
+			// Face the direction of travel: rotate the map so up is where the player looks.
+			MinimapFace->SetRenderTransformAngle(-USkyburnProtocolCompassWidget::HeadingFromYaw(Pawn->GetControlRotation().Yaw));
 		}
 	}
 

@@ -9,6 +9,7 @@
 class UCanvasPanel;
 class UProgressBar;
 class UTextBlock;
+class USkyburnProtocolCompassWidget;
 class ASkyburnProtocolShipPawn;
 
 /** In-cockpit ship HUD. Hold bars show no numbers or percentages. */
@@ -35,4 +36,5 @@ protected:
 	UPROPERTY() TObjectPtr<UTextBlock> PromptLabel;
 	UPROPERTY() TObjectPtr<UTextBlock> StartupLabel;
 	UPROPERTY() TObjectPtr<UTextBlock> ExitLabel;
+	UPROPERTY() TObjectPtr<USkyburnProtocolCompassWidget> Compass;
 };

@@ -25,17 +25,30 @@ def ensure_folder(path):
         unreal.EditorAssetLibrary.make_directory(path)
 
 
+def _character_has_locomotion(dest):
+    if not unreal.EditorAssetLibrary.does_directory_exist(dest):
+        return False
+    for asset_path in unreal.EditorAssetLibrary.list_assets(dest, recursive=True):
+        asset = unreal.EditorAssetLibrary.load_asset(asset_path)
+        if isinstance(asset, unreal.AnimSequence) and ("Idle" in asset_path or "Walk" in asset_path):
+            return True
+    return False
+
+
 def import_fbx(fbx_path, dest, skeletal):
     name = os.path.splitext(os.path.basename(fbx_path))[0]
     asset_path = dest + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
-        log(name + " already imported")
-        return
+        if skeletal and not _character_has_locomotion(dest):
+            log(name + " is imported but idle/walk clips are missing. Reimporting animations.")
+        else:
+            log(name + " already imported")
+            return
     task = unreal.AssetImportTask()
     task.filename = fbx_path
     task.destination_path = dest
     task.destination_name = name
-    task.replace_existing = False
+    task.replace_existing = skeletal
     task.automated = True
     task.save = True
     options = unreal.FbxImportUI()
