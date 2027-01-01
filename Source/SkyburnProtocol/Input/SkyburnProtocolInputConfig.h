@@ -52,6 +52,8 @@ public:
 	UPROPERTY() TObjectPtr<UInputAction> ShipBail;
 	UPROPERTY() TObjectPtr<UInputAction> AtmosphereExitHold;
 	UPROPERTY() TObjectPtr<UInputAction> DebugOverlay;
+	UPROPERTY() TObjectPtr<UInputAction> UsePlate;
+	UPROPERTY() TObjectPtr<UInputAction> Ping;
 
 private:
 	UInputAction* LoadOrCreateAction(UObject* Outer, const TCHAR* AssetPath, const TCHAR* Name, uint8 ValueType);

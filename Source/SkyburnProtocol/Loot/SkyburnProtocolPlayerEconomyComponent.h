@@ -44,6 +44,9 @@ public:
 	bool TrySellItem(FName ItemId, int32 Quantity);
 
 	UFUNCTION(BlueprintCallable, Category = "Economy")
+	bool TryBuyItem(FName ItemId, int32 Quantity);
+
+	UFUNCTION(BlueprintCallable, Category = "Economy")
 	bool OwnsCosmetic(FName CosmeticId) const;
 
 	UFUNCTION(BlueprintCallable, Category = "Economy")

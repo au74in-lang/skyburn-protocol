@@ -74,7 +74,8 @@ enum class ESkyburnProtocolItemCategory : uint8
 	Material	UMETA(DisplayName = "Material"),
 	Cosmetic	UMETA(DisplayName = "Cosmetic"),
 	Quest		UMETA(DisplayName = "Quest"),
-	ShipPart	UMETA(DisplayName = "Ship Part")
+	ShipPart	UMETA(DisplayName = "Ship Part"),
+	Rig			UMETA(DisplayName = "Rig")
 };
 
 UENUM(BlueprintType)
@@ -278,7 +279,7 @@ namespace SkyburnProtocolConstants
 	constexpr int32 MaxShieldBars = 4;
 	constexpr float HeadDamageMultiplier = 2.0f;
 	constexpr float ChestDamageMultiplier = 1.0f;
-	constexpr float LimbDamageMultiplier = 0.75f;
+	constexpr float LimbDamageMultiplier = 0.6f;
 	constexpr float HelmetHeadshotScale = 0.85f;
 	constexpr float LootBagDespawnSeconds = 330.f;
 	constexpr float RespawnBaseSeconds = 15.f;
@@ -292,6 +293,8 @@ namespace SkyburnProtocolConstants
 	constexpr float VaultAlarmCountdownSeconds = 8.0f;
 	constexpr float RaidClockSeconds = 360.f;
 	constexpr int32 HotbarSize = 6;
+	constexpr int32 WeaponHotbarSlots = 2;
+	constexpr int32 MaxGearHotbarSlots = 4;
 	constexpr int32 BackpackSize = 20;
 	constexpr int32 ShipHoldCapacity = 4;
 	constexpr int32 StartingScrip = 0;
@@ -314,9 +317,10 @@ namespace SkyburnProtocolConstants
 	constexpr float HitStopHitSeconds = 0.045f;
 	constexpr float HitStopKillSeconds = 0.08f;
 	constexpr float ShieldPerBar = 25.f;
-	constexpr float ShieldRegenDelay = 3.2f;
-	constexpr float ShieldRegenPerSecond = 8.f;
 	constexpr float MedkitHeal = 40.f;
-	constexpr float ShieldCellRestore = 25.f;
+	constexpr float PlateUseSeconds = 1.5f;
+	constexpr int32 PlateMaxStack = 5;
 	constexpr int32 AmmoPackReserve = 16;
+	constexpr float CrouchBlendSeconds = 0.2f;
+	constexpr float CrouchPelvisDropCm = 40.f;
 }

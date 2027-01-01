@@ -14,6 +14,11 @@ echomask,echomask,Echo mask,Quest,Secret,Legendary,1,500,0,0,True,0,0
 ammo,ammo,Ammo pack,Ammo,Common,Common,10,12,0,0,True,0,0
 medkit,medkit,Medkit,Consumable,Common,Common,5,22,0,0,True,0,0
 cell,cell,Shield cell,Consumable,Uncommon,Common,5,26,0,0,True,0,0
+plate,plate,Armor plate,Consumable,Common,Common,5,18,0,0,True,0,0
+rig-1,rig-1,Light rig,Rig,Common,Common,1,28,0,1,True,0,1
+rig-2,rig-2,Field rig,Rig,Uncommon,Uncommon,1,48,0,2,True,0,2
+rig-3,rig-3,Raid rig,Rig,Rare,Uncommon,1,72,0,3,True,0,3
+rig-4,rig-4,Heavy rig,Rig,Epic,Epic,1,110,0,4,True,0,4
 gun-1,gun-1,Scrap pistol,Weapon,Common,Common,1,30,14,0,True,8,0
 gun-2,gun-2,Drift rifle,Weapon,Uncommon,Uncommon,1,55,18,0,True,12,0
 gun-3,gun-3,Pulse carbine,Weapon,Rare,Uncommon,1,80,24,0,True,14,0

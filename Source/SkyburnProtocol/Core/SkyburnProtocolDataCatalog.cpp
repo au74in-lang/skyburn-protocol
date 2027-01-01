@@ -61,6 +61,11 @@ void USkyburnProtocolDataCatalog::LoadDefaults()
 	AddItem(TEXT("ammo"), TEXT("Ammo pack"), ESkyburnProtocolItemCategory::Ammo, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 10, 12, 0.f, 0, true, 0, 0);
 	AddItem(TEXT("medkit"), TEXT("Medkit"), ESkyburnProtocolItemCategory::Consumable, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 5, 22, 0.f, 0, true, 0, 0);
 	AddItem(TEXT("cell"), TEXT("Shield cell"), ESkyburnProtocolItemCategory::Consumable, ESkyburnProtocolRaidRarity::Uncommon, ESkyburnProtocolProgressionTier::Common, 5, 26, 0.f, 0, true, 0, 0);
+	AddItem(TEXT("plate"), TEXT("Armor plate"), ESkyburnProtocolItemCategory::Consumable, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 5, 18, 0.f, 0, true, 0, 0);
+	AddItem(TEXT("rig-1"), TEXT("Light rig"), ESkyburnProtocolItemCategory::Rig, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 1, 28, 0.f, 1, true, 0, 1);
+	AddItem(TEXT("rig-2"), TEXT("Field rig"), ESkyburnProtocolItemCategory::Rig, ESkyburnProtocolRaidRarity::Uncommon, ESkyburnProtocolProgressionTier::Uncommon, 1, 48, 0.f, 2, true, 0, 2);
+	AddItem(TEXT("rig-3"), TEXT("Raid rig"), ESkyburnProtocolItemCategory::Rig, ESkyburnProtocolRaidRarity::Rare, ESkyburnProtocolProgressionTier::Uncommon, 1, 72, 0.f, 3, true, 0, 3);
+	AddItem(TEXT("rig-4"), TEXT("Heavy rig"), ESkyburnProtocolItemCategory::Rig, ESkyburnProtocolRaidRarity::Epic, ESkyburnProtocolProgressionTier::Epic, 1, 110, 0.f, 4, true, 0, 4);
 	AddItem(TEXT("gun-1"), TEXT("Scrap pistol"), ESkyburnProtocolItemCategory::Weapon, ESkyburnProtocolRaidRarity::Common, ESkyburnProtocolProgressionTier::Common, 1, 30, 14.f, 0, true, 8, 0);
 	AddItem(TEXT("gun-2"), TEXT("Drift rifle"), ESkyburnProtocolItemCategory::Weapon, ESkyburnProtocolRaidRarity::Uncommon, ESkyburnProtocolProgressionTier::Uncommon, 1, 55, 18.f, 0, true, 12, 0);
 	AddItem(TEXT("gun-3"), TEXT("Pulse carbine"), ESkyburnProtocolItemCategory::Weapon, ESkyburnProtocolRaidRarity::Rare, ESkyburnProtocolProgressionTier::Uncommon, 1, 80, 24.f, 0, true, 14, 0);
@@ -186,6 +191,30 @@ void USkyburnProtocolDataCatalog::TryLoadTables()
 			}
 		}
 	}
+
+	auto EnsureItem = [this](const TCHAR* Id, const TCHAR* Name, ESkyburnProtocolItemCategory Cat, int32 Stack, int32 Value, int32 Bars, int32 ArmorTier)
+	{
+		const FName ItemId(Id);
+		if (Items.ContainsByPredicate([ItemId](const FSkyburnProtocolItemRow& Row) { return Row.ItemId == ItemId; }))
+		{
+			return;
+		}
+		FSkyburnProtocolItemRow Row;
+		Row.ItemId = ItemId;
+		Row.DisplayName = FText::FromString(Name);
+		Row.Category = Cat;
+		Row.MaxStack = Stack;
+		Row.VendorValue = Value;
+		Row.ShieldBars = Bars;
+		Row.ArmorTier = ArmorTier;
+		Row.bRaidLoot = true;
+		Items.Add(Row);
+	};
+	EnsureItem(TEXT("plate"), TEXT("Armor plate"), ESkyburnProtocolItemCategory::Consumable, 5, 18, 0, 0);
+	EnsureItem(TEXT("rig-1"), TEXT("Light rig"), ESkyburnProtocolItemCategory::Rig, 1, 28, 1, 1);
+	EnsureItem(TEXT("rig-2"), TEXT("Field rig"), ESkyburnProtocolItemCategory::Rig, 1, 48, 2, 2);
+	EnsureItem(TEXT("rig-3"), TEXT("Raid rig"), ESkyburnProtocolItemCategory::Rig, 1, 72, 3, 3);
+	EnsureItem(TEXT("rig-4"), TEXT("Heavy rig"), ESkyburnProtocolItemCategory::Rig, 1, 110, 4, 4);
 
 	UE_LOG(LogSkyburnProtocol, Log, TEXT("Data catalog loaded: %d items, %d ships"), Items.Num(), Ships.Num());
 }

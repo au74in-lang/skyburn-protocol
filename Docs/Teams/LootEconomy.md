@@ -12,7 +12,8 @@ This pass keeps every price, weight, and payout in data that matches `Docs/Desig
 - Other players can still see the held weapon id and worn armor / backpack ids.
 - Hotbar slots 1–6 are backpack slots 1–6. Tab inventory does not pause the world; that flow stays on the Skyburns Gameplay player controller.
 - Homestead has a stash, loot vendor, ship shop, home upgrade, research terminal, and three raidable businesses.
-- Haven has cosmetic counters using the blueprint prices.
+- Haven has cosmetic counters using the blueprint prices, plus a gear shop that sells vests, armor plates, and rigs.
+- Armor plates stack to 5. A vest found, bought, or crafted arrives fully plated.
 - Each spawned ship gets a cargo hatch that stows or withdraws the backpack.
 
 ## Data tables

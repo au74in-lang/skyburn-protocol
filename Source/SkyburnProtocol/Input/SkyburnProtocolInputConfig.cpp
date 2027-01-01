@@ -69,6 +69,8 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 	ShipBail = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ShipBail.IA_ShipBail"), TEXT("IA_ShipBail"), static_cast<uint8>(EInputActionValueType::Boolean));
 	AtmosphereExitHold = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_AtmosphereExitHold.IA_AtmosphereExitHold"), TEXT("IA_AtmosphereExitHold"), static_cast<uint8>(EInputActionValueType::Boolean));
 	DebugOverlay = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_DebugOverlay.IA_DebugOverlay"), TEXT("IA_DebugOverlay"), static_cast<uint8>(EInputActionValueType::Boolean));
+	UsePlate = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_UsePlate.IA_UsePlate"), TEXT("IA_UsePlate"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Ping = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Ping.IA_Ping"), TEXT("IA_Ping"), static_cast<uint8>(EInputActionValueType::Boolean));
 
 	auto NeedsMoveSwizzle = [](const UInputMappingContext* Context, const UInputAction* Action) -> bool
 	{
@@ -119,6 +121,14 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 	if (OnFootContext && Map && !HasKey(OnFootContext, Map, EKeys::M))
 	{
 		OnFootContext->MapKey(Map, EKeys::M);
+	}
+	if (OnFootContext && UsePlate && !HasKey(OnFootContext, UsePlate, EKeys::H))
+	{
+		OnFootContext->MapKey(UsePlate, EKeys::H);
+	}
+	if (OnFootContext && Ping && !HasKey(OnFootContext, Ping, EKeys::MiddleMouseButton))
+	{
+		OnFootContext->MapKey(Ping, EKeys::MiddleMouseButton);
 	}
 
 	bReady = true;
@@ -195,6 +205,8 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 		BindKey(OnFootContext, Hotbar5, EKeys::Five);
 		BindKey(OnFootContext, Hotbar6, EKeys::Six);
 		BindKey(OnFootContext, DebugOverlay, EKeys::F3);
+		BindKey(OnFootContext, UsePlate, EKeys::H);
+		BindKey(OnFootContext, Ping, EKeys::MiddleMouseButton);
 	}
 
 	if (ShipContext && ShipContext->GetMappings().Num() == 0)

@@ -24,7 +24,8 @@ enum class ESkyburnProtocolEquipSlot : uint8
 {
 	Gun			UMETA(DisplayName = "Gun"),
 	Armor		UMETA(DisplayName = "Armor / Shield"),
-	Backpack	UMETA(DisplayName = "Backpack")
+	Backpack	UMETA(DisplayName = "Backpack"),
+	Secondary	UMETA(DisplayName = "Secondary Gun")
 };
 
 UENUM(BlueprintType)

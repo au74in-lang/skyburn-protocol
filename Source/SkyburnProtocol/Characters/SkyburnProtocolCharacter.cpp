@@ -42,12 +42,14 @@
 #include "GameplayAbilitySpec.h"
 #include "Engine/SkeletalMesh.h"
 #include "Characters/SkyburnProtocolPilotMesh.h"
+#include "Characters/Animation/SkyburnProtocolCrouchPose.h"
 #include "Animation/AnimSequence.h"
 #include "Net/UnrealNetwork.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "Engine/DamageEvents.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 
 ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 {
@@ -133,6 +135,8 @@ void ASkyburnProtocolCharacter::BeginPlay()
 	Super::BeginPlay();
 	TryLoadMannequin();
 	SkyburnProtocolHideExtraMeshes(this);
+	SkyburnProtocolCrouchPose::SearchCrouchSequences(CrouchIdleClip, CrouchWalkClip);
+	BindCrouchPose();
 	ApplyCameraMode();
 	InitAbilityActor();
 	CameraShake = NewObject<USkyburnProtocolCameraShake>(this, TEXT("CameraShake"));
@@ -147,6 +151,8 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 	UpdateFootsteps(DeltaSeconds);
 	UpdateMoveSpeed();
 	UpdateLocomotionClip();
+	TickCrouchPose(DeltaSeconds);
+	TickPlateUse(DeltaSeconds);
 	UpdateInteractPrompt();
 	TrySprintVault();
 	TickVitals(DeltaSeconds);
@@ -216,6 +222,7 @@ void ASkyburnProtocolCharacter::GetLifetimeReplicatedProps(TArray<FLifetimePrope
 	DOREPLIFETIME(ASkyburnProtocolCharacter, BodyPresentation);
 	DOREPLIFETIME(ASkyburnProtocolCharacter, bVaulting);
 	DOREPLIFETIME(ASkyburnProtocolCharacter, bHitReact);
+	DOREPLIFETIME(ASkyburnProtocolCharacter, PlateUseProgress);
 }
 
 UAbilitySystemComponent* ASkyburnProtocolCharacter::GetAbilitySystemComponent() const
@@ -340,6 +347,19 @@ void ASkyburnProtocolCharacter::BindInput(UInputComponent* PlayerInputComponent)
 		EIC->BindAction(Config->Hotbar4, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::SelectHotbar, 3);
 		EIC->BindAction(Config->Hotbar5, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::SelectHotbar, 4);
 		EIC->BindAction(Config->Hotbar6, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::SelectHotbar, 5);
+		if (Config->UsePlate)
+		{
+			EIC->BindAction(Config->UsePlate, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::StartPlateUse);
+		}
+		if (Config->Ping)
+		{
+			EIC->BindAction(Config->Ping, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::PingCrosshair);
+		}
+	}
+	if (PlayerInputComponent)
+	{
+		PlayerInputComponent->BindKey(EKeys::H, IE_Pressed, this, &ASkyburnProtocolCharacter::StartPlateUse);
+		PlayerInputComponent->BindKey(EKeys::MiddleMouseButton, IE_Pressed, this, &ASkyburnProtocolCharacter::PingCrosshair);
 	}
 }
 
@@ -364,6 +384,13 @@ void ASkyburnProtocolCharacter::Move(const FInputActionValue& Value)
 	{
 		return;
 	}
+	if (const ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(GetController()))
+	{
+		if (PC->IsAnyMenuOpen())
+		{
+			return;
+		}
+	}
 	const FVector2D Axis = Value.Get<FVector2D>();
 	if (Controller)
 	{
@@ -377,6 +404,13 @@ void ASkyburnProtocolCharacter::Move(const FInputActionValue& Value)
 
 void ASkyburnProtocolCharacter::Look(const FInputActionValue& Value)
 {
+	if (const ASkyburnProtocolPlayerController* MenuPC = Cast<ASkyburnProtocolPlayerController>(GetController()))
+	{
+		if (MenuPC->IsAnyMenuOpen())
+		{
+			return;
+		}
+	}
 	const FVector2D Axis = Value.Get<FVector2D>();
 	float Sensitivity = 0.35f;
 	if (const ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(GetController()))
@@ -604,6 +638,7 @@ void ASkyburnProtocolCharacter::StopJump()
 void ASkyburnProtocolCharacter::StartSprint()
 {
 	bSprinting = true;
+	CancelPlateUse();
 	UpdateMoveSpeed();
 }
 
@@ -622,6 +657,26 @@ void ASkyburnProtocolCharacter::ToggleCrouch()
 	else
 	{
 		Crouch();
+	}
+}
+
+void ASkyburnProtocolCharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	SyncMeshToCapsule();
+}
+
+void ASkyburnProtocolCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	SyncMeshToCapsule();
+}
+
+void ASkyburnProtocolCharacter::SyncMeshToCapsule()
+{
+	if (GetMesh() && GetCapsuleComponent())
+	{
+		GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
 	}
 }
 
@@ -830,14 +885,6 @@ void ASkyburnProtocolCharacter::TickVitals(float DeltaSeconds)
 	{
 		return;
 	}
-	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
-	{
-		if (USkyburnProtocolAttributeSet* Attr = const_cast<USkyburnProtocolAttributeSet*>(ASC->GetSet<USkyburnProtocolAttributeSet>()))
-		{
-			const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
-			Attr->TickRegen(DeltaSeconds, Now);
-		}
-	}
 	if (ASkyburnProtocolPlayerState* PS = GetPlayerState<ASkyburnProtocolPlayerState>())
 	{
 		PS->RefreshArmorFromInventory();
@@ -1001,6 +1048,16 @@ void ASkyburnProtocolCharacter::Fire()
 			return;
 		}
 	}
+	CancelPlateUse();
+	if (UInventoryComponent* Inv = GetInventory())
+	{
+		const FName Held = Inv->GetVisibleHeldItemId();
+		if (Held == TEXT("plate") || Held == TEXT("cell"))
+		{
+			StartPlateUse();
+			return;
+		}
+	}
 	FireAnticipationRemaining = FireAnticipationSeconds;
 }
 
@@ -1065,9 +1122,10 @@ void ASkyburnProtocolCharacter::CycleHotbar(const FInputActionValue& Value)
 	{
 		return;
 	}
+	const int32 Unlocked = FMath::Max(1, Inv->GetUnlockedHotbarSlots());
 	int32 Next = Inv->GetActiveHotbarIndex() + (Axis > 0.f ? -1 : 1);
-	if (Next < 0) Next = SkyburnProtocolConstants::HotbarSize - 1;
-	if (Next >= SkyburnProtocolConstants::HotbarSize) Next = 0;
+	if (Next < 0) Next = Unlocked - 1;
+	if (Next >= Unlocked) Next = 0;
 	ServerSelectHotbar(Next);
 }
 
@@ -1159,4 +1217,155 @@ void ASkyburnProtocolCharacter::RefreshAppearance()
 void ASkyburnProtocolCharacter::TryLoadMannequin()
 {
 	SkyburnProtocolApplyPilotMesh(this, BodyPresentation == 2, FLinearColor(0.30f, 0.34f, 0.26f));
+	SyncMeshToCapsule();
+	BindCrouchPose();
+}
+
+void ASkyburnProtocolCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (GetMesh() && CrouchPoseHandle.IsValid())
+	{
+		GetMesh()->UnregisterOnBoneTransformsFinalizedDelegate(CrouchPoseHandle);
+		CrouchPoseHandle.Reset();
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+void ASkyburnProtocolCharacter::BindCrouchPose()
+{
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	if (!MeshComp)
+	{
+		return;
+	}
+	if (CrouchPoseHandle.IsValid())
+	{
+		MeshComp->UnregisterOnBoneTransformsFinalizedDelegate(CrouchPoseHandle);
+		CrouchPoseHandle.Reset();
+	}
+	CrouchPoseHandle = MeshComp->RegisterOnBoneTransformsFinalizedDelegate(
+		FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateUObject(this, &ASkyburnProtocolCharacter::HandleBonesFinalized));
+}
+
+void ASkyburnProtocolCharacter::HandleBonesFinalized()
+{
+	SkyburnProtocolCrouchPose::Apply(GetMesh(), this, CrouchPoseAlpha, CrouchIdleClip, CrouchWalkClip, CrouchClipTime);
+}
+
+void ASkyburnProtocolCharacter::TickCrouchPose(float DeltaSeconds)
+{
+	const float Target = bIsCrouched ? 1.f : 0.f;
+	const float Speed = SkyburnProtocolConstants::CrouchBlendSeconds > KINDA_SMALL_NUMBER
+		? (1.f / SkyburnProtocolConstants::CrouchBlendSeconds)
+		: 5.f;
+	CrouchPoseAlpha = FMath::FInterpConstantTo(CrouchPoseAlpha, Target, DeltaSeconds, Speed);
+	CrouchClipTime += DeltaSeconds;
+	SyncMeshToCapsule();
+}
+
+bool ASkyburnProtocolCharacter::CanRepairPlate() const
+{
+	const UInventoryComponent* Inv = GetInventory();
+	if (!Inv || Inv->GetVisibleArmorItemId().IsNone())
+	{
+		return false;
+	}
+	if (Inv->CountItem(TEXT("plate")) <= 0 && Inv->CountItem(TEXT("cell")) <= 0)
+	{
+		return false;
+	}
+	if (const UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		if (const USkyburnProtocolAttributeSet* Attr = ASC->GetSet<USkyburnProtocolAttributeSet>())
+		{
+			return Attr->GetShield() < Attr->GetMaxShield() - KINDA_SMALL_NUMBER;
+		}
+	}
+	return false;
+}
+
+void ASkyburnProtocolCharacter::StartPlateUse()
+{
+	if (bDead || bSprinting)
+	{
+		return;
+	}
+	ServerStartPlateUse();
+}
+
+void ASkyburnProtocolCharacter::CancelPlateUse()
+{
+	if (bPlateUseActive || PlateUseProgress > 0.f)
+	{
+		ServerCancelPlateUse();
+	}
+	bPlateUseActive = false;
+	PlateUseProgress = 0.f;
+}
+
+void ASkyburnProtocolCharacter::ServerStartPlateUse_Implementation()
+{
+	if (bDead || bSprinting || !CanRepairPlate())
+	{
+		return;
+	}
+	bPlateUseActive = true;
+	PlateUseProgress = 0.f;
+}
+
+void ASkyburnProtocolCharacter::ServerCancelPlateUse_Implementation()
+{
+	bPlateUseActive = false;
+	PlateUseProgress = 0.f;
+}
+
+void ASkyburnProtocolCharacter::TickPlateUse(float DeltaSeconds)
+{
+	if (!HasAuthority() || !bPlateUseActive)
+	{
+		return;
+	}
+	if (bDead || bSprinting || !CanRepairPlate())
+	{
+		bPlateUseActive = false;
+		PlateUseProgress = 0.f;
+		return;
+	}
+	PlateUseProgress = FMath::Clamp(PlateUseProgress + DeltaSeconds / SkyburnProtocolConstants::PlateUseSeconds, 0.f, 1.f);
+	if (PlateUseProgress >= 1.f)
+	{
+		if (UInventoryComponent* Inv = GetInventory())
+		{
+			Inv->RepairVestWithPlate();
+		}
+		bPlateUseActive = false;
+		PlateUseProgress = 0.f;
+	}
+}
+
+void ASkyburnProtocolCharacter::PingCrosshair()
+{
+	ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(GetController());
+	if (!PC || PC->IsPlanetMapOpen() || PC->IsAnyMenuOpen() || !GetWorld())
+	{
+		return;
+	}
+
+	FVector Start;
+	FRotator Rot;
+	GetActorEyesViewPoint(Start, Rot);
+	if (PC->PlayerCameraManager)
+	{
+		Start = PC->PlayerCameraManager->GetCameraLocation();
+		Rot = PC->PlayerCameraManager->GetCameraRotation();
+	}
+
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolPing), false, this);
+	const FVector End = Start + Rot.Vector() * 80000.f;
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+	{
+		Hit.Location = End;
+	}
+	PC->PlaceOrTogglePing(Hit.Location);
 }

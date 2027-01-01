@@ -157,6 +157,13 @@ bool USkyburnProtocolPlayerEconomyComponent::TryBuyResearch(ESkyburnProtocolRese
 	}
 
 	ResearchRanks[static_cast<int32>(Node)] = NextRank;
+	if (Node == ESkyburnProtocolResearchNode::Armor)
+	{
+		if (UInventoryComponent* Pack = PS->GetInventory())
+		{
+			Pack->GrantVest(NextRank);
+		}
+	}
 	return true;
 }
 
@@ -237,6 +244,31 @@ bool USkyburnProtocolPlayerEconomyComponent::TryBuyCosmetic(FName CosmeticId)
 		return false;
 	}
 	OwnedCosmetics.AddUnique(CosmeticId);
+	return true;
+}
+
+bool USkyburnProtocolPlayerEconomyComponent::TryBuyItem(FName ItemId, int32 Quantity)
+{
+	ASkyburnProtocolPlayerState* PS = GetSkyburnProtocolPS();
+	if (!PS || !PS->HasAuthority() || Quantity <= 0)
+	{
+		return false;
+	}
+	USkyburnProtocolEconomyCatalog* Catalog = USkyburnProtocolEconomyCatalog::Get(this);
+	const int32 Unit = Catalog ? Catalog->GetItemSellPrice(ItemId) : 0;
+	if (Unit <= 0 || !PS->SpendCurrency(Unit * Quantity))
+	{
+		return false;
+	}
+	UInventoryComponent* Inventory = PS->GetInventory();
+	FSkyburnProtocolItemStack Stack;
+	Stack.ItemId = ItemId;
+	Stack.Quantity = Quantity;
+	if (!Inventory || !Inventory->AddItem(Stack))
+	{
+		PS->AddCurrency(Unit * Quantity);
+		return false;
+	}
 	return true;
 }
 

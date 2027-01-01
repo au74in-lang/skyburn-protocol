@@ -23,6 +23,9 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/SlateTypes.h"
+#include "Framework/SkyburnProtocolPlayerController.h"
+#include "World/SkyburnProtocolEventManager.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 
 void USkyburnProtocolHUDWidget::NativeOnInitialized()
 {
@@ -83,19 +86,81 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 
 	HotbarBox = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("HotbarBox"));
 	HotbarSlots.Reset();
+	HotbarFrames.Reset();
+	HotbarIcons.Reset();
+	HotbarCounts.Reset();
 	for (int32 i = 0; i < SkyburnProtocolConstants::HotbarSize; ++i)
 	{
-		UTextBlock* SlotLabel = MakeLabel(*FString::Printf(TEXT("Hotbar%d"), i + 1), FString::Printf(TEXT("%d"), i + 1), 18);
-		SlotLabel->SetJustification(ETextJustify::Center);
-		SlotLabel->SetShadowOffset(FVector2D(1.f, 1.f));
-		SlotLabel->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-		HotbarSlots.Add(SlotLabel);
-		if (UHorizontalBoxSlot* HotbarSlot = HotbarBox->AddChildToHorizontalBox(SlotLabel))
+		UBorder* Frame = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), *FString::Printf(TEXT("HotbarFrame%d"), i + 1));
+		FSlateBrush FrameBrush;
+		FrameBrush.DrawAs = ESlateBrushDrawType::RoundedBox;
+		FrameBrush.TintColor = FSlateColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.72f));
+		FrameBrush.OutlineSettings.CornerRadii = FVector4(3.f, 3.f, 3.f, 3.f);
+		FrameBrush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
+		FrameBrush.OutlineSettings.Width = 1.5f;
+		FrameBrush.OutlineSettings.Color = FLinearColor(0.92f, 0.93f, 0.95f, 0.85f);
+		Frame->SetBrush(FrameBrush);
+		Frame->SetPadding(FMargin(4.f));
+
+		UCanvasPanel* SlotCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), *FString::Printf(TEXT("HotbarCanvas%d"), i + 1));
+		Frame->SetContent(SlotCanvas);
+
+		UTextBlock* Number = MakeLabel(*FString::Printf(TEXT("HotbarNum%d"), i + 1), FString::Printf(TEXT("%d"), i + 1), 10);
+		Number->SetColorAndOpacity(FSlateColor(FLinearColor(0.85f, 0.86f, 0.88f, 0.9f)));
+		if (UCanvasPanelSlot* NumSlot = SlotCanvas->AddChildToCanvas(Number))
 		{
-			HotbarSlot->SetPadding(FMargin(8.f, 2.f));
+			NumSlot->SetPosition(FVector2D(2.f, 1.f));
+			NumSlot->SetSize(FVector2D(16.f, 14.f));
+		}
+
+		UTextBlock* Icon = MakeLabel(*FString::Printf(TEXT("HotbarIcon%d"), i + 1), TEXT(""), 16);
+		Icon->SetJustification(ETextJustify::Center);
+		if (UCanvasPanelSlot* IconSlot = SlotCanvas->AddChildToCanvas(Icon))
+		{
+			IconSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+			IconSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+			IconSlot->SetSize(FVector2D(40.f, 22.f));
+		}
+
+		UTextBlock* Count = MakeLabel(*FString::Printf(TEXT("HotbarCount%d"), i + 1), TEXT(""), 10);
+		Count->SetJustification(ETextJustify::Right);
+		if (UCanvasPanelSlot* CountSlot = SlotCanvas->AddChildToCanvas(Count))
+		{
+			CountSlot->SetAnchors(FAnchors(1.f, 1.f));
+			CountSlot->SetAlignment(FVector2D(1.f, 1.f));
+			CountSlot->SetPosition(FVector2D(-2.f, -1.f));
+			CountSlot->SetSize(FVector2D(22.f, 14.f));
+		}
+
+		HotbarFrames.Add(Frame);
+		HotbarIcons.Add(Icon);
+		HotbarCounts.Add(Count);
+		HotbarSlots.Add(Number);
+		if (UHorizontalBoxSlot* HotbarSlot = HotbarBox->AddChildToHorizontalBox(Frame))
+		{
+			HotbarSlot->SetPadding(FMargin(4.f, 0.f));
 			HotbarSlot->SetHorizontalAlignment(HAlign_Center);
 		}
 	}
+
+	PlateUseBar = MakeBar(TEXT("PlateUseBar"), FLinearColor(0.96f, 0.97f, 1.f));
+	PlateUseBar->SetVisibility(ESlateVisibility::Collapsed);
+	WaypointWorldLabel = MakeLabel(TEXT("WaypointWorld"), TEXT(""), 14);
+	WaypointWorldLabel->SetJustification(ETextJustify::Center);
+	WaypointWorldLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.35f, 0.9f, 1.f)));
+	WaypointWorldLabel->SetVisibility(ESlateVisibility::Collapsed);
+	WaypointToastLabel = MakeLabel(TEXT("WaypointToast"), TEXT(""), 16);
+	WaypointToastLabel->SetJustification(ETextJustify::Center);
+	WaypointToastLabel->SetVisibility(ESlateVisibility::Collapsed);
+	MinimapWaypoint = MakeLabel(TEXT("MinimapWaypoint"), TEXT("◆"), 12);
+	MinimapWaypoint->SetColorAndOpacity(FSlateColor(FLinearColor(0.35f, 0.9f, 1.f)));
+	MinimapWaypoint->SetVisibility(ESlateVisibility::Collapsed);
+	EventBanner = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("EventBanner"));
+	EventBanner->SetBrushColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.82f));
+	EventBannerLabel = MakeLabel(TEXT("EventBannerLabel"), TEXT(""), 22);
+	EventBannerLabel->SetJustification(ETextJustify::Center);
+	EventBanner->SetContent(EventBannerLabel);
+	EventBanner->SetVisibility(ESlateVisibility::Collapsed);
 
 	auto Place = [this](UWidget* Widget, const FAnchors& Anchors, const FVector2D& Align, const FVector2D& Pos, const FVector2D& Size)
 	{
@@ -133,6 +198,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 		ShieldStyle.BackgroundImage.OutlineSettings.Color = FLinearColor(0.98f, 0.99f, 1.f, 1.f);
 		Bar->SetWidgetStyle(ShieldStyle);
 		Bar->SetPercent(0.f);
+		Bar->SetVisibility(ESlateVisibility::Collapsed);
 		ShieldBars.Add(Bar);
 		const float ShieldX = Left + i * (ShieldWidth + ShieldGap);
 		const float ShieldY = -(Bottom + HealthHeight + Gap);
@@ -153,15 +219,19 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	BuildMinimapFace(MapSize - Rim * 2.f);
 	Place(MinimapPlayer, FAnchors(1.f, 0.f), FVector2D(0.5f, 0.5f), FVector2D(-(MapMargin + MapSize * 0.5f), MapMargin + MapSize * 0.5f), FVector2D(18.f * Scale, 18.f * Scale));
 	Place(MinimapLabel, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FVector2D(-MapMargin, MapMargin + MapSize + 4.f * Scale), FVector2D(MapSize, 18.f * Scale));
-	Place(Compass, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 10.f), FVector2D(600.f * Scale, 46.f * Scale));
-	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 58.f * Scale), FVector2D(520.f, 36.f));
-	UBorder* HotbarBack = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("HotbarBack"));
-	HotbarBack->SetBrushColor(FLinearColor(0.01f, 0.01f, 0.02f, 0.62f));
-	Place(HotbarBack, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -18.f * Scale), FVector2D(440.f * Scale, 36.f * Scale));
-	Place(HotbarBox, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -22.f * Scale), FVector2D(420.f * Scale, 28.f * Scale));
+	Place(Compass, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 10.f), FVector2D(600.f * Scale, 64.f * Scale));
+	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 78.f * Scale), FVector2D(520.f, 36.f));
+	Place(EventBanner, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 86.f * Scale), FVector2D(560.f * Scale, 52.f * Scale));
+	Place(WaypointToastLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 146.f * Scale), FVector2D(420.f, 24.f));
+	const float HotbarSlot = 60.f * Scale;
+	const float HotbarWidth = HotbarSlot * 6.f + 8.f * 5.f * Scale;
+	Place(HotbarBox, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-28.f * Scale, -28.f * Scale), FVector2D(HotbarWidth, HotbarSlot));
+	Place(MinimapWaypoint, FAnchors(1.f, 0.f), FVector2D(0.5f, 0.5f), FVector2D(-(MapMargin + MapSize * 0.5f), MapMargin + MapSize * 0.5f), FVector2D(16.f * Scale, 16.f * Scale));
 	Place(HitmarkerLabel, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(40.f, 40.f));
 	Place(PromptLabel, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -80.f), FVector2D(360.f, 28.f));
-	Place(AmmoLabel, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-24.f, -210.f), FVector2D(160.f, 22.f));
+	Place(PlateUseBar, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -112.f), FVector2D(180.f * Scale, 8.f * Scale));
+	Place(WaypointWorldLabel, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FVector2D(0.f, -80.f), FVector2D(120.f, 36.f));
+	Place(AmmoLabel, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-28.f * Scale, -100.f * Scale), FVector2D(160.f, 22.f));
 	Place(DebugLabel, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FVector2D(24.f, 24.f), FVector2D(280.f, 120.f));
 }
 
@@ -185,8 +255,8 @@ void USkyburnProtocolHUDWidget::ApplyMinimapShape(float MapSize)
 		Border->SetBrushColor(Fill);
 	};
 
-	Paint(MinimapRim, FLinearColor(0.78f, 0.74f, 0.62f, 0.9f), FLinearColor(0.78f, 0.74f, 0.62f, 0.9f), 0.f);
-	Paint(Minimap, FLinearColor(0.05f, 0.06f, 0.07f, 0.82f), FLinearColor(0.05f, 0.06f, 0.07f, 0.82f), 0.f);
+	Paint(MinimapRim, FLinearColor(0.18f, 0.42f, 0.48f, 0.95f), FLinearColor(0.18f, 0.42f, 0.48f, 0.95f), 0.f);
+	Paint(Minimap, FLinearColor(0.90f, 0.86f, 0.74f, 1.f), FLinearColor(0.90f, 0.86f, 0.74f, 1.f), 0.f);
 }
 
 void USkyburnProtocolHUDWidget::BuildMinimapFace(float FaceSize)
@@ -222,8 +292,9 @@ void USkyburnProtocolHUDWidget::BuildMinimapFace(float FaceSize)
 			DotSlot->SetSize(FVector2D(7.f, 7.f));
 		}
 	};
-	AddDot(TEXT("MapHangar"), FVector2D(0.35f, 0.f), FLinearColor(0.78f, 0.8f, 0.82f, 0.95f));
-	AddDot(TEXT("MapCasino"), FVector2D(0.45f, 0.28f), FLinearColor(0.45f, 0.72f, 0.82f, 0.95f));
+	AddDot(TEXT("MapRoad"), FVector2D(0.f, 0.f), FLinearColor(0.55f, 0.56f, 0.58f, 0.9f));
+	AddDot(TEXT("MapHangar"), FVector2D(0.35f, 0.f), FLinearColor(0.25f, 0.55f, 0.95f, 1.f));
+	AddDot(TEXT("MapCasino"), FVector2D(0.45f, 0.28f), FLinearColor(0.15f, 0.15f, 0.16f, 1.f));
 	MinimapFace->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
 }
 
@@ -285,19 +356,39 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 			}
 
 			const int32 Bars = FMath::Clamp(FMath::RoundToInt(Attr->GetShieldTier()), 0, SkyburnProtocolConstants::MaxShieldBars);
+			if (ShieldFade.Num() != ShieldBars.Num())
+			{
+				ShieldFade.Init(0.f, ShieldBars.Num());
+			}
+			const float Scale = HudScale();
+			const float BarWidth = 340.f * Scale;
+			const float ShieldGap = 4.f * Scale;
+			const float Left = 28.f * Scale;
+			const float ShieldWidth = Bars > 0 ? (BarWidth - ShieldGap * FMath::Max(0, Bars - 1)) / static_cast<float>(Bars) : 0.f;
 			for (int32 i = 0; i < ShieldBars.Num(); ++i)
 			{
 				if (!ShieldBars[i])
 				{
 					continue;
 				}
-				ShieldBars[i]->SetVisibility(ESlateVisibility::HitTestInvisible);
-				const float Start = i * SkyburnProtocolConstants::ShieldPerBar;
-				const float Fill = (i < Bars)
-					? FMath::Clamp((Attr->GetShield() - Start) / SkyburnProtocolConstants::ShieldPerBar, 0.f, 1.f)
-					: 0.f;
-				ShieldBars[i]->SetPercent(Fill);
+				const bool bShow = i < Bars;
+				const float TargetFade = bShow ? 1.f : 0.f;
+				ShieldFade[i] = FMath::FInterpConstantTo(ShieldFade[i], TargetFade, 0.016f, 1.f / 0.2f);
+				ShieldBars[i]->SetRenderOpacity(ShieldFade[i]);
+				ShieldBars[i]->SetVisibility(ShieldFade[i] > 0.02f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+				if (bShow)
+				{
+					if (UCanvasPanelSlot* ShieldSlot = Cast<UCanvasPanelSlot>(ShieldBars[i]->Slot))
+					{
+						ShieldSlot->SetPosition(FVector2D(Left + i * (ShieldWidth + ShieldGap), ShieldSlot->GetPosition().Y));
+						ShieldSlot->SetSize(FVector2D(ShieldWidth, ShieldSlot->GetSize().Y));
+					}
+					const float Start = i * SkyburnProtocolConstants::ShieldPerBar;
+					const float Fill = FMath::Clamp((Attr->GetShield() - Start) / SkyburnProtocolConstants::ShieldPerBar, 0.f, 1.f);
+					ShieldBars[i]->SetPercent(Fill);
+				}
 			}
+			LastShieldBars = Bars;
 		}
 	}
 
@@ -306,12 +397,43 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 		if (UInventoryComponent* Inv = Character->GetInventory())
 		{
 			const int32 Active = Inv->GetActiveHotbarIndex();
-			for (int32 i = 0; i < HotbarSlots.Num(); ++i)
+			const int32 Unlocked = Inv->GetUnlockedHotbarSlots();
+			for (int32 i = 0; i < HotbarFrames.Num(); ++i)
 			{
+				const bool bShow = i < Unlocked;
+				if (HotbarFrames[i])
+				{
+					HotbarFrames[i]->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+					FSlateBrush FrameBrush;
+					FrameBrush.DrawAs = ESlateBrushDrawType::RoundedBox;
+					FrameBrush.TintColor = FSlateColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.72f));
+					FrameBrush.OutlineSettings.CornerRadii = FVector4(3.f, 3.f, 3.f, 3.f);
+					FrameBrush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
+					FrameBrush.OutlineSettings.Width = (i == Active) ? 2.5f : 1.5f;
+					FrameBrush.OutlineSettings.Color = (i == Active) ? FLinearColor(1.f, 1.f, 1.f, 1.f) : FLinearColor(0.92f, 0.93f, 0.95f, 0.85f);
+					HotbarFrames[i]->SetBrush(FrameBrush);
+				}
 				const FSkyburnProtocolItemStack HotbarItem = Inv->GetHotbarSlot(i);
-				const FString Name = HotbarItem.IsValid() ? HotbarItem.ItemId.ToString() : TEXT("-");
-				const FString Prefix = (i == Active) ? TEXT("> ") : TEXT("  ");
-				HotbarSlots[i]->SetText(FText::FromString(FString::Printf(TEXT("%s%d  %s"), *Prefix, i + 1, *Name)));
+				FString Icon;
+				if (HotbarItem.IsValid())
+				{
+					const FString Id = HotbarItem.ItemId.ToString();
+					if (Id.StartsWith(TEXT("gun-1")) || Id.StartsWith(TEXT("gun-5"))) Icon = TEXT("PISTOL");
+					else if (Id.StartsWith(TEXT("gun-"))) Icon = TEXT("RIFLE");
+					else if (Id == TEXT("plate") || Id == TEXT("cell")) Icon = TEXT("PLATE");
+					else if (Id == TEXT("medkit")) Icon = TEXT("MED");
+					else if (Id == TEXT("ammo")) Icon = TEXT("AMMO");
+					else Icon = TEXT("GEAR");
+				}
+				if (HotbarIcons.IsValidIndex(i) && HotbarIcons[i])
+				{
+					HotbarIcons[i]->SetText(FText::FromString(Icon));
+				}
+				if (HotbarCounts.IsValidIndex(i) && HotbarCounts[i])
+				{
+					const bool bStack = HotbarItem.IsValid() && HotbarItem.Quantity > 1;
+					HotbarCounts[i]->SetText(bStack ? FText::AsNumber(HotbarItem.Quantity) : FText::GetEmpty());
+				}
 			}
 		}
 
@@ -340,6 +462,70 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 		if (Compass)
 		{
 			Compass->SetHeadingYaw(Pawn->GetControlRotation().Yaw);
+		}
+
+		if (PlateUseBar)
+		{
+			const float PlateProgress = Character->GetPlateUseProgress();
+			PlateUseBar->SetVisibility(PlateProgress > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+			PlateUseBar->SetPercent(PlateProgress);
+		}
+
+		ASkyburnProtocolPlayerController* WaypointPC = Cast<ASkyburnProtocolPlayerController>(Pawn->GetController());
+		const bool bWaypoint = WaypointPC && WaypointPC->HasWorldPing();
+		if (Compass)
+		{
+			if (bWaypoint)
+			{
+				const FVector To = WaypointPC->GetWorldPing() - Pawn->GetActorLocation();
+				const float Bearing = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
+				const float Relative = FMath::FindDeltaAngleDegrees(Pawn->GetControlRotation().Yaw, Bearing);
+				const bool bClamped = FMath::Abs(Relative) > 90.f;
+				Compass->SetWaypointMarker(true, Relative, To.Size() / 100.f, bClamped);
+			}
+			else
+			{
+				Compass->SetWaypointMarker(false, 0.f, 0.f, false);
+			}
+		}
+		if (WaypointWorldLabel)
+		{
+			if (bWaypoint && WaypointPC)
+			{
+				const float Meters = FVector::Dist(Pawn->GetActorLocation(), WaypointPC->GetWorldPing()) / 100.f;
+				const float Fade = FMath::Clamp((Meters - 5.f) / 8.f, 0.15f, 1.f);
+				WaypointWorldLabel->SetText(FText::FromString(FString::Printf(TEXT("◆\n%.0f m"), Meters)));
+				WaypointWorldLabel->SetRenderOpacity(Fade);
+				WaypointWorldLabel->SetVisibility(ESlateVisibility::HitTestInvisible);
+				FVector2D Screen;
+				if (WaypointPC->ProjectWorldLocationToScreen(WaypointPC->GetWorldPing() + FVector(0.f, 0.f, 180.f), Screen))
+				{
+					if (UCanvasPanelSlot* WaySlot = Cast<UCanvasPanelSlot>(WaypointWorldLabel->Slot))
+					{
+						WaySlot->SetAnchors(FAnchors(0.f, 0.f));
+						WaySlot->SetAlignment(FVector2D(0.5f, 1.f));
+						WaySlot->SetPosition(Screen);
+					}
+				}
+			}
+			else
+			{
+				WaypointWorldLabel->SetVisibility(ESlateVisibility::Collapsed);
+			}
+		}
+		if (MinimapWaypoint)
+		{
+			MinimapWaypoint->SetVisibility(bWaypoint ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		}
+		if (WaypointPC)
+		{
+			const FString Toast = WaypointPC->ConsumeWaypointToast();
+			if (!Toast.IsEmpty() && WaypointToastLabel)
+			{
+				WaypointToastLabel->SetText(FText::FromString(Toast));
+				WaypointToastLabel->SetVisibility(ESlateVisibility::HitTestInvisible);
+				WaypointToastTime = 2.2f;
+			}
 		}
 		if (MinimapFace)
 		{
@@ -434,6 +620,43 @@ void USkyburnProtocolHUDWidget::NativeTick(const FGeometry& MyGeometry, float In
 		if (BannerTime <= 0.f && BannerLabel)
 		{
 			BannerLabel->SetText(FText::GetEmpty());
+		}
+	}
+
+	if (WaypointToastTime > 0.f)
+	{
+		WaypointToastTime -= InDeltaTime;
+		if (WaypointToastTime <= 0.f && WaypointToastLabel)
+		{
+			WaypointToastLabel->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	}
+
+	if (const ASkyburnProtocolEventManager* Events = ASkyburnProtocolEventManager::Get(this))
+	{
+		if (Events->IsEventActive() && EventBanner && ShownEventId != Events->GetActiveEventId() && !Events->GetActiveTitle().IsEmpty())
+		{
+			if (EventBannerLabel)
+			{
+				EventBannerLabel->SetText(Events->GetActiveTitle());
+			}
+			EventBanner->SetVisibility(ESlateVisibility::HitTestInvisible);
+			EventBannerTime = 4.f;
+			ShownEventId = Events->GetActiveEventId();
+		}
+		if (!Events->IsEventActive())
+		{
+			ShownEventId = NAME_None;
+		}
+	}
+	if (EventBannerTime > 0.f && EventBanner)
+	{
+		EventBannerTime -= InDeltaTime;
+		const float Alpha = FMath::Clamp(EventBannerTime / 0.4f, 0.f, 1.f);
+		EventBanner->SetRenderOpacity(EventBannerTime > 3.6f ? (4.f - EventBannerTime) / 0.4f : Alpha);
+		if (EventBannerTime <= 0.f)
+		{
+			EventBanner->SetVisibility(ESlateVisibility::Collapsed);
 		}
 	}
 }

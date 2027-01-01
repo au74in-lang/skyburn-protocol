@@ -35,24 +35,20 @@ public:
 	FGameplayAttributeData MaxHealth;
 	SKYBURNPROTOCOL_ATTRIBUTE_ACCESSORS(USkyburnProtocolAttributeSet, MaxHealth)
 
-	/** Current shield fill. Each bar is 25 points. */
+	/** Current plate fill. Each plate is 25 points. No passive regen. */
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Shield, Category = "Vitals")
 	FGameplayAttributeData Shield;
 	SKYBURNPROTOCOL_ATTRIBUTE_ACCESSORS(USkyburnProtocolAttributeSet, Shield)
 
-	/** Shield points: ShieldTier * 25. No armor means 0. */
+	/** Plate points: ShieldTier * 25. No vest means 0. */
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxShield, Category = "Vitals")
 	FGameplayAttributeData MaxShield;
 	SKYBURNPROTOCOL_ATTRIBUTE_ACCESSORS(USkyburnProtocolAttributeSet, MaxShield)
 
+	/** Equipped vest tier. Common 1, Uncommon 2, Epic 3, Legendary 4. */
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_ShieldTier, Category = "Vitals")
 	FGameplayAttributeData ShieldTier;
 	SKYBURNPROTOCOL_ATTRIBUTE_ACCESSORS(USkyburnProtocolAttributeSet, ShieldTier)
-
-	/** Wear reduces the regen cap. Each absorbed hit adds 22% of absorbed, cap 55% of max. */
-	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_ShieldWear, Category = "Vitals")
-	FGameplayAttributeData ShieldWear;
-	SKYBURNPROTOCOL_ATTRIBUTE_ACCESSORS(USkyburnProtocolAttributeSet, ShieldWear)
 
 	UFUNCTION()
 	void OnRep_Health(const FGameplayAttributeData& OldHealth);
@@ -69,13 +65,10 @@ public:
 	UFUNCTION()
 	void OnRep_ShieldTier(const FGameplayAttributeData& OldShieldTier);
 
-	UFUNCTION()
-	void OnRep_ShieldWear(const FGameplayAttributeData& OldShieldWear);
-
 	void ResetToSpawnDefaults();
-	void NotifyDamaged(float WorldTime);
-	void TickRegen(float DeltaSeconds, float WorldTime);
-	float GetRegenCap() const;
+
+	/** Fill the rightmost plate that is not full. Returns false if every plate is already full or no vest is worn. */
+	bool RepairOnePlate();
 
 	float LastDamageWorldTime = -10000.f;
 };

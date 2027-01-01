@@ -54,6 +54,8 @@ ACTION_TYPES = {
     "IA_ShipBail": "bool",
     "IA_AtmosphereExitHold": "bool",
     "IA_DebugOverlay": "bool",
+    "IA_UsePlate": "bool",
+    "IA_Ping": "bool",
 }
 
 DATA_TABLES = (
@@ -240,6 +242,8 @@ def fill_on_foot(context, actions):
     map_key(context, actions["IA_Hotbar5"], "Five")
     map_key(context, actions["IA_Hotbar6"], "Six")
     map_key(context, actions["IA_DebugOverlay"], "F3")
+    map_key(context, actions["IA_UsePlate"], "H")
+    map_key(context, actions["IA_Ping"], "MiddleMouseButton")
     log("Mapped IMC_OnFoot")
 
 

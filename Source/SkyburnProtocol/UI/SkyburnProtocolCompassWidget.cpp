@@ -132,7 +132,68 @@ void USkyburnProtocolCompassWidget::BuildLayout()
 		TapeMarks.Add(Label);
 	}
 
+	WaypointMark = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("WaypointMark"));
+	WaypointMark->SetText(FText::FromString(TEXT("◆")));
+	WaypointMark->SetColorAndOpacity(FSlateColor(FLinearColor(0.35f, 0.85f, 1.f, 1.f)));
+	WaypointMark->SetVisibility(ESlateVisibility::Collapsed);
+	if (UCanvasPanelSlot* MarkSlot = TapeCanvas->AddChildToCanvas(WaypointMark))
+	{
+		MarkSlot->SetAnchors(FAnchors(0.f, 0.f));
+		MarkSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		MarkSlot->SetSize(FVector2D(18.f * Scale, 16.f * Scale));
+	}
+	WaypointDistance = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("WaypointDistance"));
+	WaypointDistance->SetColorAndOpacity(FSlateColor(FLinearColor(0.35f, 0.85f, 1.f, 1.f)));
+	WaypointDistance->SetVisibility(ESlateVisibility::Collapsed);
+	if (UCanvasPanelSlot* DistSlot = RootCanvas->AddChildToCanvas(WaypointDistance))
+	{
+		DistSlot->SetAnchors(FAnchors(0.5f, 0.f));
+		DistSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		DistSlot->SetPosition(FVector2D(0.f, 46.f * Scale));
+		DistSlot->SetSize(FVector2D(80.f * Scale, 16.f * Scale));
+	}
+
 	SetHeadingYaw(90.f);
+}
+
+void USkyburnProtocolCompassWidget::SetWaypointMarker(bool bVisible, float RelativeYawDegrees, float DistanceMeters, bool bClamped)
+{
+	if (!WaypointMark || !WaypointDistance || !TapeCanvas)
+	{
+		return;
+	}
+	if (!bVisible)
+	{
+		WaypointMark->SetVisibility(ESlateVisibility::Collapsed);
+		WaypointDistance->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
+	const float Scale = HudScale();
+	TapeWidth = 600.f * Scale;
+	const float PixelsPerDegree = TapeWidth / DegreesVisible;
+	const float HalfWidth = TapeWidth * 0.5f;
+	const float ClampedDelta = FMath::Clamp(RelativeYawDegrees, -DegreesVisible * 0.5f, DegreesVisible * 0.5f);
+	const float X = HalfWidth + ClampedDelta * PixelsPerDegree;
+	const TCHAR* MarkText = TEXT("◆");
+	if (bClamped)
+	{
+		MarkText = RelativeYawDegrees < 0.f ? TEXT("<") : TEXT(">");
+	}
+	WaypointMark->SetText(FText::FromString(MarkText));
+	WaypointMark->SetVisibility(ESlateVisibility::HitTestInvisible);
+	if (UCanvasPanelSlot* MarkSlot = Cast<UCanvasPanelSlot>(WaypointMark->Slot))
+	{
+		MarkSlot->SetPosition(FVector2D(X, 0.f));
+	}
+	WaypointDistance->SetText(FText::FromString(FString::Printf(TEXT("%.0f m"), DistanceMeters)));
+	WaypointDistance->SetVisibility(ESlateVisibility::HitTestInvisible);
+	if (UCanvasPanelSlot* DistSlot = Cast<UCanvasPanelSlot>(WaypointDistance->Slot))
+	{
+		DistSlot->SetAnchors(FAnchors(0.f, 0.f));
+		DistSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		DistSlot->SetPosition(FVector2D(X, 28.f * Scale));
+	}
 }
 
 void USkyburnProtocolCompassWidget::SetHeadingYaw(float CameraYawDegrees)

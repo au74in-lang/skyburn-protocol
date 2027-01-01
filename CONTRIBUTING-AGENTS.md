@@ -87,7 +87,7 @@ These files are the handshake between teams. Change them only in a contract PR t
 Keep these names and meanings stable.
 
 - Health is always 100 and never increases. `SkyburnProtocolConstants::MaxHealth`.
-- Shield bars are 0–4. Other players never see enemy shield bars.
+- Shield bars are 0–4 and match the worn vest. Plates do not regenerate. Other players never see enemy shield bars.
 - Raid rarity has six tiers. Progression gear, bases, and ships have four tiers.
 - Other players can see worn and held items. They cannot see rarity, backpack contents, or tiers.
 - Crates, bags, and drops look neutral until opened.

@@ -151,6 +151,24 @@ protected:
 	TObjectPtr<UStaticMeshComponent> Mesh;
 };
 
+UCLASS()
+class SKYBURNPROTOCOL_API AHavenGearVendorActor : public AActor, public ISkyburnProtocolInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AHavenGearVendorActor();
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop")
+	FName ItemId = TEXT("armor-1");
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
 /** T3/T4 orbital station. Loot/Economy attaches this to World's AOrbitalStationAnchor. */
 UCLASS()
 class SKYBURNPROTOCOL_API AHomesteadOrbitalStationActor : public AActor

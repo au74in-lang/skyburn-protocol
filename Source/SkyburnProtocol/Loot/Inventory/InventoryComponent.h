@@ -34,6 +34,17 @@ public:
 	FSkyburnProtocolItemStack GetHotbarSlot(int32 Index) const;
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	int32 GetUnlockedHotbarSlots() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	int32 GetRigSlots() const;
+
+	bool GrantVest(int32 Tier);
+	bool GrantRig(int32 Slots);
+	bool RepairVestWithPlate();
+	void SyncArmorFromEquipment();
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	void SetActiveHotbarIndex(int32 Index);
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
@@ -123,6 +134,9 @@ protected:
 	void RefreshVisibleGear();
 	void ApplyArmorShields();
 	void NotifyChanged();
+	void EnsureLoadout();
+	void StowLockedGear();
+	bool PlaceInLoadout(const FSkyburnProtocolItemStack& Stack, const FSkyburnProtocolItemRow* Row);
 	bool HasOwnerAuthority() const;
 	bool ValidateClientPawnDistance(const AActor* Other) const;
 	int32 FindStackIndex(FName ItemId) const;
@@ -145,10 +159,19 @@ protected:
 	FSkyburnProtocolItemStack EquippedGun;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
+	FSkyburnProtocolItemStack EquippedSecondary;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
 	FSkyburnProtocolItemStack EquippedArmor;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
 	FSkyburnProtocolItemStack EquippedBackpack;
+
+	/** Utility slots unlocked by the equipped rig. Index 0 is hotbar slot 3. */
+	UPROPERTY(ReplicatedUsing = OnRep_Equipment, VisibleAnywhere, Category = "Inventory")
+	TArray<FSkyburnProtocolItemStack> GearSlots;
+
+	FName AppliedArmorId = NAME_None;
 
 	UPROPERTY(Replicated, VisibleAnywhere, Category = "Inventory")
 	int32 ActiveHotbarIndex = 0;

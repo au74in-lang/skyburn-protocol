@@ -71,14 +71,26 @@ bool USkyburnProtocolCombatLibrary::TargetHasHelmet(AActor* Target)
 	return false;
 }
 
+namespace
+{
+	const TCHAR* ZoneToken(ESkyburnProtocolHitZone Zone)
+	{
+		switch (Zone)
+		{
+		case ESkyburnProtocolHitZone::Head: return TEXT("head");
+		case ESkyburnProtocolHitZone::Limb: return TEXT("limb");
+		case ESkyburnProtocolHitZone::Chest:
+		default: return TEXT("chest");
+		}
+	}
+}
+
 float USkyburnProtocolCombatLibrary::ApplyZonedDamage(AActor* Target, float BaseDamage, ESkyburnProtocolHitZone Zone, AActor* InstigatorActor)
 {
-	UAbilitySystemComponent* ASC = GetASC(Target);
-	if (!ASC || !Target || !Target->HasAuthority())
+	if (!Target)
 	{
 		return 0.f;
 	}
-
 	if (const UWorld* World = Target->GetWorld())
 	{
 		if (const ASkyburnProtocolGameState* GS = World->GetGameState<ASkyburnProtocolGameState>())
@@ -88,6 +100,16 @@ float USkyburnProtocolCombatLibrary::ApplyZonedDamage(AActor* Target, float Base
 				return 0.f;
 			}
 		}
+	}
+	return ApplyZonedDamageForced(Target, BaseDamage, Zone, InstigatorActor);
+}
+
+float USkyburnProtocolCombatLibrary::ApplyZonedDamageForced(AActor* Target, float BaseDamage, ESkyburnProtocolHitZone Zone, AActor* InstigatorActor)
+{
+	UAbilitySystemComponent* ASC = GetASC(Target);
+	if (!ASC || !Target || !Target->HasAuthority())
+	{
+		return 0.f;
 	}
 
 	USkyburnProtocolAttributeSet* Attr = const_cast<USkyburnProtocolAttributeSet*>(ASC->GetSet<USkyburnProtocolAttributeSet>());
@@ -128,8 +150,6 @@ float USkyburnProtocolCombatLibrary::ApplyZonedDamage(AActor* Target, float Base
 		const float ShieldHit = FMath::Min(Shield, Remaining);
 		Attr->SetShield(Shield - ShieldHit);
 		Remaining -= ShieldHit;
-		const float WearAdd = ShieldHit * 0.22f;
-		Attr->SetShieldWear(FMath::Min(Attr->GetMaxShield() * 0.55f, Attr->GetShieldWear() + WearAdd));
 	}
 
 	if (Remaining > 0.f)
@@ -137,8 +157,10 @@ float USkyburnProtocolCombatLibrary::ApplyZonedDamage(AActor* Target, float Base
 		Attr->SetHealth(FMath::Max(0.f, Attr->GetHealth() - Remaining));
 	}
 
-	const float Now = Target->GetWorld() ? Target->GetWorld()->GetTimeSeconds() : 0.f;
-	Attr->NotifyDamaged(Now);
+	Attr->LastDamageWorldTime = Target->GetWorld() ? Target->GetWorld()->GetTimeSeconds() : 0.f;
+
+	UE_LOG(LogTemp, Log, TEXT("ARMORHIT zone=%s dmg=%.1f shield=%.1f hp=%.1f"),
+		ZoneToken(Zone), Damage, Attr->GetShield(), Attr->GetHealth());
 
 	if (ASkyburnProtocolCharacter* HitChar = Cast<ASkyburnProtocolCharacter>(Target))
 	{

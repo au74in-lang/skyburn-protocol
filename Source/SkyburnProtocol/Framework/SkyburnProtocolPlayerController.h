@@ -39,6 +39,17 @@ public:
 	float GetMouseSensitivity() const;
 	void AdjustMouseSensitivity(float Step);
 
+	void PlaceOrTogglePing(const FVector& WorldLocation);
+	void SetWaypoint(const FVector& WorldLocation, const FString& Name, FName PoiId);
+	void ClearWaypoint();
+	void TogglePoiWaypoint(const FVector& WorldLocation, const FString& Name, FName PoiId);
+	bool HasWorldPing() const { return bHasWorldPing; }
+	FVector GetWorldPing() const { return WorldPing; }
+	FString GetWaypointName() const { return WaypointName; }
+	FName GetWaypointPoiId() const { return WaypointPoiId; }
+	FString ConsumeWaypointToast();
+	bool IsPlanetMapOpen() const { return bPlanetMapOpen; }
+
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	void SetMenuCursorVisible(bool bVisible);
 
@@ -211,6 +222,11 @@ protected:
 
 	bool bInventoryOpen = false;
 	bool bPlanetMapOpen = false;
+	bool bHasWorldPing = false;
+	FVector WorldPing = FVector::ZeroVector;
+	FString WaypointName;
+	FName WaypointPoiId = NAME_None;
+	FString WaypointToast;
 	bool bStarMapOpen = false;
 	bool bConfirmOpen = false;
 	bool bRespawnOpen = false;

@@ -25,6 +25,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol|Combat")
 	static float ApplyZonedDamage(AActor* Target, float BaseDamage, ESkyburnProtocolHitZone Zone, AActor* InstigatorActor);
 
+	/** Same as ApplyZonedDamage, but Haven safe-zone rules do not block it. Used by SkyburnDamage. */
+	static float ApplyZonedDamageForced(AActor* Target, float BaseDamage, ESkyburnProtocolHitZone Zone, AActor* InstigatorActor);
+
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol|Combat")
 	static bool TargetHasHelmet(AActor* Target);
 

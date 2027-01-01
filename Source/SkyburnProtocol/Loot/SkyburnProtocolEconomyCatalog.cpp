@@ -512,6 +512,29 @@ void USkyburnProtocolEconomyCatalog::TryLoadTables()
 			}
 		}
 	}
+	auto EnsureGearItem = [this](const TCHAR* Id, const TCHAR* Name, ESkyburnProtocolItemCategory Cat, int32 Stack, int32 Value, int32 Bars)
+	{
+		const FName ItemId(Id);
+		if (Items.ContainsByPredicate([ItemId](const FSkyburnProtocolItemRow& Row) { return Row.ItemId == ItemId; }))
+		{
+			return;
+		}
+		FSkyburnProtocolItemRow Row;
+		Row.ItemId = ItemId;
+		Row.DisplayName = FText::FromString(Name);
+		Row.Category = Cat;
+		Row.MaxStack = Stack;
+		Row.VendorValue = Value;
+		Row.ShieldBars = Bars;
+		Row.ArmorTier = Bars;
+		Row.bRaidLoot = true;
+		Items.Add(Row);
+	};
+	EnsureGearItem(TEXT("plate"), TEXT("Armor plate"), ESkyburnProtocolItemCategory::Consumable, 5, 18, 0);
+	EnsureGearItem(TEXT("rig-1"), TEXT("Light rig"), ESkyburnProtocolItemCategory::Rig, 1, 28, 1);
+	EnsureGearItem(TEXT("rig-2"), TEXT("Field rig"), ESkyburnProtocolItemCategory::Rig, 1, 48, 2);
+	EnsureGearItem(TEXT("rig-3"), TEXT("Raid rig"), ESkyburnProtocolItemCategory::Rig, 1, 72, 3);
+	EnsureGearItem(TEXT("rig-4"), TEXT("Heavy rig"), ESkyburnProtocolItemCategory::Rig, 1, 110, 4);
 	if (UDataTable* Table = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Ships.DT_Ships")))
 	{
 		TArray<FSkyburnProtocolShipRow*> Rows;

@@ -34,8 +34,10 @@ void UInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	DOREPLIFETIME_CONDITION(UInventoryComponent, Backpack, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UInventoryComponent, Hotbar, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UInventoryComponent, EquippedGun, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UInventoryComponent, EquippedSecondary, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UInventoryComponent, EquippedArmor, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UInventoryComponent, EquippedBackpack, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UInventoryComponent, GearSlots, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UInventoryComponent, ActiveHotbarIndex, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UInventoryComponent, Capacity, COND_OwnerOnly);
 	DOREPLIFETIME(UInventoryComponent, InventoryKind);
@@ -72,6 +74,7 @@ void UInventoryComponent::EnsureGrid()
 	{
 		Hotbar.SetNum(SkyburnProtocolConstants::HotbarSize);
 	}
+	EnsureLoadout();
 }
 
 void UInventoryComponent::SetCapacity(int32 NewCapacity)
@@ -93,7 +96,7 @@ void UInventoryComponent::RefreshHotbarLinks()
 	}
 	for (int32 i = 0; i < SkyburnProtocolConstants::HotbarSize; ++i)
 	{
-		Hotbar[i] = Backpack.IsValidIndex(i) ? Backpack[i] : FSkyburnProtocolItemStack();
+		Hotbar[i] = GetHotbarSlot(i);
 	}
 }
 
@@ -112,13 +115,14 @@ void UInventoryComponent::RefreshCompactView()
 void UInventoryComponent::RefreshVisibleGear()
 {
 	VisibleHeldItemId = NAME_None;
-	if (EquippedGun.IsValid())
+	const FSkyburnProtocolItemStack Held = GetHotbarSlot(ActiveHotbarIndex);
+	if (Held.IsValid())
+	{
+		VisibleHeldItemId = Held.ItemId;
+	}
+	else if (EquippedGun.IsValid())
 	{
 		VisibleHeldItemId = EquippedGun.ItemId;
-	}
-	else if (Backpack.IsValidIndex(ActiveHotbarIndex) && Backpack[ActiveHotbarIndex].IsValid())
-	{
-		VisibleHeldItemId = Backpack[ActiveHotbarIndex].ItemId;
 	}
 
 	VisibleArmorItemId = EquippedArmor.IsValid() ? EquippedArmor.ItemId : NAME_None;
@@ -149,16 +153,28 @@ void UInventoryComponent::ApplyArmorShields()
 	{
 		if (const FSkyburnProtocolItemRow* Row = USkyburnProtocolLootLibrary::FindItemRow(this, EquippedArmor.ItemId))
 		{
-			Bars = FMath::Clamp(Row->ShieldBars, 0, SkyburnProtocolConstants::MaxShieldBars);
+			Bars = FMath::Clamp(Row->ShieldBars > 0 ? Row->ShieldBars : Row->ArmorTier, 0, SkyburnProtocolConstants::MaxShieldBars);
 		}
 	}
 
+	const FName ArmorId = EquippedArmor.IsValid() ? EquippedArmor.ItemId : NAME_None;
+	const bool bNewVest = ArmorId != AppliedArmorId;
+	AppliedArmorId = ArmorId;
+
 	Attr->SetShieldTier(static_cast<float>(Bars));
 	Attr->SetMaxShield(static_cast<float>(Bars) * SkyburnProtocolConstants::ShieldPerBar);
-	Attr->SetShield(FMath::Min(Attr->GetShield(), Attr->GetMaxShield()));
-	if (Bars > 0 && Attr->GetShield() <= 0.f)
+	if (Bars <= 0)
 	{
+		Attr->SetShield(0.f);
+	}
+	else if (bNewVest)
+	{
+		// A vest found, bought, or crafted arrives fully plated.
 		Attr->SetShield(Attr->GetMaxShield());
+	}
+	else
+	{
+		Attr->SetShield(FMath::Min(Attr->GetShield(), Attr->GetMaxShield()));
 	}
 }
 
@@ -257,13 +273,13 @@ bool UInventoryComponent::AddItem(const FSkyburnProtocolItemStack& Stack)
 
 	if (InventoryKind == ESkyburnProtocolInventoryKind::Backpack)
 	{
-		if (Row->Category == ESkyburnProtocolItemCategory::Weapon && !EquippedGun.IsValid())
+		const int32 Index = FindStackIndex(Stack.ItemId);
+		if (Index != INDEX_NONE)
 		{
-			const int32 Index = FindStackIndex(Stack.ItemId);
-			if (Index != INDEX_NONE)
+			FSkyburnProtocolItemStack Taken = Backpack[Index];
+			Taken.Quantity = 1;
+			if (PlaceInLoadout(Taken, Row))
 			{
-				EquippedGun = Backpack[Index];
-				EquippedGun.Quantity = 1;
 				if (Backpack[Index].Quantity <= 1)
 				{
 					Backpack[Index] = FSkyburnProtocolItemStack();
@@ -272,17 +288,6 @@ bool UInventoryComponent::AddItem(const FSkyburnProtocolItemStack& Stack)
 				{
 					Backpack[Index].Quantity -= 1;
 				}
-			}
-		}
-		else if (Row->Category == ESkyburnProtocolItemCategory::Armor && !EquippedArmor.IsValid())
-		{
-			const int32 Index = FindStackIndex(Stack.ItemId);
-			if (Index != INDEX_NONE)
-			{
-				EquippedArmor = Backpack[Index];
-				EquippedArmor.Quantity = 1;
-				Backpack[Index] = FSkyburnProtocolItemStack();
-				ApplyArmorShields();
 			}
 		}
 	}
@@ -320,8 +325,13 @@ bool UInventoryComponent::RemoveItem(FName ItemId, int32 Quantity)
 	};
 
 	Consume(EquippedGun, ItemId);
+	Consume(EquippedSecondary, ItemId);
 	Consume(EquippedArmor, ItemId);
 	Consume(EquippedBackpack, ItemId);
+	for (FSkyburnProtocolItemStack& Gear : GearSlots)
+	{
+		Consume(Gear, ItemId);
+	}
 	for (FSkyburnProtocolItemStack& Slot : Backpack)
 	{
 		Consume(Slot, ItemId);
@@ -343,8 +353,13 @@ int32 UInventoryComponent::CountItem(FName ItemId) const
 		}
 	};
 	Add(EquippedGun);
+	Add(EquippedSecondary);
 	Add(EquippedArmor);
 	Add(EquippedBackpack);
+	for (const FSkyburnProtocolItemStack& Gear : GearSlots)
+	{
+		Add(Gear);
+	}
 	for (const FSkyburnProtocolItemStack& Slot : Backpack)
 	{
 		Add(Slot);
@@ -358,7 +373,7 @@ void UInventoryComponent::SetActiveHotbarIndex(int32 Index)
 	{
 		return;
 	}
-	if (Index < 0 || Index >= SkyburnProtocolConstants::HotbarSize)
+	if (Index < 0 || Index >= GetUnlockedHotbarSlots())
 	{
 		return;
 	}
@@ -417,11 +432,15 @@ bool UInventoryComponent::EquipFromGrid(int32 GridIndex)
 	FSkyburnProtocolItemStack* Dest = nullptr;
 	if (Row->Category == ESkyburnProtocolItemCategory::Weapon)
 	{
-		Dest = &EquippedGun;
+		Dest = EquippedGun.IsValid() ? &EquippedSecondary : &EquippedGun;
 	}
 	else if (Row->Category == ESkyburnProtocolItemCategory::Armor || Row->Category == ESkyburnProtocolItemCategory::Shield)
 	{
 		Dest = &EquippedArmor;
+	}
+	else if (Row->Category == ESkyburnProtocolItemCategory::Rig)
+	{
+		Dest = &EquippedBackpack;
 	}
 	else
 	{
@@ -447,6 +466,7 @@ bool UInventoryComponent::UnequipToGrid(ESkyburnProtocolEquipSlot Slot)
 	switch (Slot)
 	{
 	case ESkyburnProtocolEquipSlot::Gun: Source = &EquippedGun; break;
+	case ESkyburnProtocolEquipSlot::Secondary: Source = &EquippedSecondary; break;
 	case ESkyburnProtocolEquipSlot::Armor: Source = &EquippedArmor; break;
 	case ESkyburnProtocolEquipSlot::Backpack: Source = &EquippedBackpack; break;
 	default: break;
@@ -462,6 +482,7 @@ bool UInventoryComponent::UnequipToGrid(ESkyburnProtocolEquipSlot Slot)
 	}
 	Backpack[Empty] = *Source;
 	*Source = FSkyburnProtocolItemStack();
+	StowLockedGear();
 	ApplyArmorShields();
 	NotifyChanged();
 	return true;
@@ -469,11 +490,20 @@ bool UInventoryComponent::UnequipToGrid(ESkyburnProtocolEquipSlot Slot)
 
 FSkyburnProtocolItemStack UInventoryComponent::GetHotbarSlot(int32 Index) const
 {
-	if (Backpack.IsValidIndex(Index) && Index < SkyburnProtocolConstants::HotbarSize)
+	if (Index == 0)
 	{
-		return Backpack[Index];
+		return EquippedGun;
 	}
-	return Hotbar.IsValidIndex(Index) ? Hotbar[Index] : FSkyburnProtocolItemStack();
+	if (Index == 1)
+	{
+		return EquippedSecondary;
+	}
+	const int32 GearIndex = Index - SkyburnProtocolConstants::WeaponHotbarSlots;
+	if (GearSlots.IsValidIndex(GearIndex) && GearIndex < GetRigSlots())
+	{
+		return GearSlots[GearIndex];
+	}
+	return FSkyburnProtocolItemStack();
 }
 
 FSkyburnProtocolItemStack UInventoryComponent::GetGridSlot(int32 Index) const
@@ -486,6 +516,7 @@ FSkyburnProtocolItemStack UInventoryComponent::GetEquipment(ESkyburnProtocolEqui
 	switch (Slot)
 	{
 	case ESkyburnProtocolEquipSlot::Gun: return EquippedGun;
+	case ESkyburnProtocolEquipSlot::Secondary: return EquippedSecondary;
 	case ESkyburnProtocolEquipSlot::Armor: return EquippedArmor;
 	case ESkyburnProtocolEquipSlot::Backpack: return EquippedBackpack;
 	default: return FSkyburnProtocolItemStack();
@@ -504,8 +535,14 @@ void UInventoryComponent::ClearAll()
 		Slot = FSkyburnProtocolItemStack();
 	}
 	EquippedGun = FSkyburnProtocolItemStack();
+	EquippedSecondary = FSkyburnProtocolItemStack();
 	EquippedArmor = FSkyburnProtocolItemStack();
 	EquippedBackpack = FSkyburnProtocolItemStack();
+	EnsureLoadout();
+	for (FSkyburnProtocolItemStack& Gear : GearSlots)
+	{
+		Gear = FSkyburnProtocolItemStack();
+	}
 	ApplyArmorShields();
 	NotifyChanged();
 }
@@ -521,8 +558,13 @@ TArray<FSkyburnProtocolItemStack> UInventoryComponent::DumpAllItems() const
 		}
 	};
 	Add(EquippedGun);
+	Add(EquippedSecondary);
 	Add(EquippedArmor);
 	Add(EquippedBackpack);
+	for (const FSkyburnProtocolItemStack& Gear : GearSlots)
+	{
+		Add(Gear);
+	}
 	for (const FSkyburnProtocolItemStack& Slot : Backpack)
 	{
 		Add(Slot);
@@ -536,13 +578,14 @@ FName UInventoryComponent::GetVisibleHeldItemId() const
 	{
 		return VisibleHeldItemId;
 	}
+	const FSkyburnProtocolItemStack Held = GetHotbarSlot(ActiveHotbarIndex);
+	if (Held.IsValid())
+	{
+		return Held.ItemId;
+	}
 	if (EquippedGun.IsValid())
 	{
 		return EquippedGun.ItemId;
-	}
-	if (Backpack.IsValidIndex(ActiveHotbarIndex) && Backpack[ActiveHotbarIndex].IsValid())
-	{
-		return Backpack[ActiveHotbarIndex].ItemId;
 	}
 	return NAME_None;
 }
@@ -697,4 +740,201 @@ void UInventoryComponent::OnRep_Hotbar()
 void UInventoryComponent::OnRep_Equipment()
 {
 	OnInventoryChanged.Broadcast();
+}
+
+void UInventoryComponent::EnsureLoadout()
+{
+	if (GearSlots.Num() != SkyburnProtocolConstants::MaxGearHotbarSlots)
+	{
+		GearSlots.SetNum(SkyburnProtocolConstants::MaxGearHotbarSlots);
+	}
+}
+
+int32 UInventoryComponent::GetRigSlots() const
+{
+	if (!EquippedBackpack.IsValid())
+	{
+		return 0;
+	}
+	if (const FSkyburnProtocolItemRow* Row = USkyburnProtocolLootLibrary::FindItemRow(this, EquippedBackpack.ItemId))
+	{
+		if (Row->Category == ESkyburnProtocolItemCategory::Rig)
+		{
+			return FMath::Clamp(Row->ArmorTier > 0 ? Row->ArmorTier : Row->ShieldBars, 0, SkyburnProtocolConstants::MaxGearHotbarSlots);
+		}
+	}
+	const FString Id = EquippedBackpack.ItemId.ToString();
+	if (Id.StartsWith(TEXT("rig-")))
+	{
+		return FMath::Clamp(FCString::Atoi(*Id.RightChop(4)), 0, SkyburnProtocolConstants::MaxGearHotbarSlots);
+	}
+	return 0;
+}
+
+int32 UInventoryComponent::GetUnlockedHotbarSlots() const
+{
+	return SkyburnProtocolConstants::WeaponHotbarSlots + GetRigSlots();
+}
+
+void UInventoryComponent::StowLockedGear()
+{
+	EnsureLoadout();
+	const int32 Unlocked = GetRigSlots();
+	for (int32 i = Unlocked; i < GearSlots.Num(); ++i)
+	{
+		if (!GearSlots[i].IsValid())
+		{
+			continue;
+		}
+		const int32 Empty = FindEmptySlot();
+		if (Empty == INDEX_NONE)
+		{
+			continue;
+		}
+		Backpack[Empty] = GearSlots[i];
+		GearSlots[i] = FSkyburnProtocolItemStack();
+	}
+}
+
+bool UInventoryComponent::PlaceInLoadout(const FSkyburnProtocolItemStack& Stack, const FSkyburnProtocolItemRow* Row)
+{
+	if (!Row || !Stack.IsValid())
+	{
+		return false;
+	}
+	EnsureLoadout();
+
+	if (Row->Category == ESkyburnProtocolItemCategory::Weapon)
+	{
+		if (!EquippedGun.IsValid())
+		{
+			EquippedGun = Stack;
+			return true;
+		}
+		if (!EquippedSecondary.IsValid())
+		{
+			EquippedSecondary = Stack;
+			return true;
+		}
+		return false;
+	}
+	if (Row->Category == ESkyburnProtocolItemCategory::Armor && !EquippedArmor.IsValid())
+	{
+		EquippedArmor = Stack;
+		ApplyArmorShields();
+		return true;
+	}
+	if (Row->Category == ESkyburnProtocolItemCategory::Rig && !EquippedBackpack.IsValid())
+	{
+		EquippedBackpack = Stack;
+		return true;
+	}
+
+	const bool bUtility = Row->Category == ESkyburnProtocolItemCategory::Consumable
+		|| Row->Category == ESkyburnProtocolItemCategory::Ammo
+		|| Row->Category == ESkyburnProtocolItemCategory::Shield;
+	if (!bUtility)
+	{
+		return false;
+	}
+
+	const int32 Unlocked = GetRigSlots();
+	for (int32 i = 0; i < Unlocked; ++i)
+	{
+		if (GearSlots[i].IsValid() && GearSlots[i].ItemId == Stack.ItemId && GearSlots[i].Quantity < Row->MaxStack)
+		{
+			GearSlots[i].Quantity += 1;
+			return true;
+		}
+	}
+	for (int32 i = 0; i < Unlocked; ++i)
+	{
+		if (!GearSlots[i].IsValid())
+		{
+			GearSlots[i] = Stack;
+			GearSlots[i].Quantity = 1;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool UInventoryComponent::GrantVest(int32 Tier)
+{
+	if (!HasOwnerAuthority())
+	{
+		return false;
+	}
+	const int32 Clamped = FMath::Clamp(Tier, 1, 4);
+	const TCHAR* Ids[] = { TEXT("armor-1"), TEXT("armor-2"), TEXT("armor-4"), TEXT("armor-5") };
+	FSkyburnProtocolItemStack Vest;
+	Vest.ItemId = Ids[Clamped - 1];
+	Vest.Quantity = 1;
+	if (EquippedArmor.IsValid())
+	{
+		const int32 Empty = FindEmptySlot();
+		if (Empty == INDEX_NONE)
+		{
+			return false;
+		}
+		Backpack[Empty] = EquippedArmor;
+	}
+	EquippedArmor = Vest;
+	ApplyArmorShields();
+	NotifyChanged();
+	return true;
+}
+
+bool UInventoryComponent::GrantRig(int32 Slots)
+{
+	if (!HasOwnerAuthority())
+	{
+		return false;
+	}
+	const int32 Clamped = FMath::Clamp(Slots, 1, SkyburnProtocolConstants::MaxGearHotbarSlots);
+	FSkyburnProtocolItemStack Rig;
+	Rig.ItemId = FName(*FString::Printf(TEXT("rig-%d"), Clamped));
+	Rig.Quantity = 1;
+	if (EquippedBackpack.IsValid())
+	{
+		const int32 Empty = FindEmptySlot();
+		if (Empty != INDEX_NONE)
+		{
+			Backpack[Empty] = EquippedBackpack;
+		}
+	}
+	EquippedBackpack = Rig;
+	EnsureLoadout();
+	StowLockedGear();
+	NotifyChanged();
+	return true;
+}
+
+bool UInventoryComponent::RepairVestWithPlate()
+{
+	if (!HasOwnerAuthority() || !EquippedArmor.IsValid())
+	{
+		return false;
+	}
+	ASkyburnProtocolPlayerState* PS = Cast<ASkyburnProtocolPlayerState>(GetOwner());
+	USkyburnProtocolAttributeSet* Attr = PS ? PS->GetAttributeSet() : nullptr;
+	if (!Attr)
+	{
+		return false;
+	}
+	const FName PlateId = CountItem(TEXT("plate")) > 0 ? FName(TEXT("plate")) : FName(TEXT("cell"));
+	if (CountItem(PlateId) <= 0)
+	{
+		return false;
+	}
+	if (!Attr->RepairOnePlate())
+	{
+		return false;
+	}
+	return RemoveItem(PlateId, 1);
+}
+
+void UInventoryComponent::SyncArmorFromEquipment()
+{
+	ApplyArmorShields();
 }

@@ -98,12 +98,11 @@ Pointer lock during play. Cursor only in menus. Right click does not open a cont
 
 - Height 1.78. Radius 0.42. Same height and hitboxes for every body, outfit, backpack, and helmet.
 - Health is fixed at 100. Healing cannot raise the cap. Upgrades do not raise health.
-- No armor means no shield bars.
-- Shield bars: Common 1, Uncommon 2, Epic 3, Legendary 4. Each bar is 25. Armor tier is the higher of found armor and armor research.
-- Damage spends shields first, one bar at a time, then health.
-- Shield regen starts after 3.2 s out of combat, at 8 per second, up to a wear-reduced cap. Each absorbed hit adds wear of 22% of the absorbed amount, capped at 55% of max shield. Regen cannot exceed 45% of max once wear is high enough.
-- Shield cell restores 25 shield. Medkit restores 40 health, capped at 100.
-- Hit zones: head 2.0, torso 1.0, limbs 0.75. A helmet item scales headshot damage by 0.85. Visual helmets do not change the head hitbox.
+- No vest means no shield bars.
+- A vest of tier N arrives fully plated: Common 1, Uncommon 2, Epic 3, Legendary 4. Each plate is 25. Vests come from raid loot, the Haven gear shop, and Homestead armor research.
+- Damage is scaled by hit zone, then plates absorb first, draining right to left. A broken plate leaves an empty outline while the vest is worn. Overflow goes to health.
+- Plates do not regenerate. An armor plate item repairs one damaged slot over 1.5 s. Hold H, or use a plate from the hotbar. Sprinting or firing cancels the repair. Medkit restores 40 health, capped at 100.
+- Hit zones: head 2.0, torso 1.0, limbs 0.6. A helmet item scales headshot damage by 0.85. Visual helmets do not change the head hitbox.
 - Hitboxes: head sphere at height-0.16 radius 0.16. Torso capsule from y 0.92 to 1.4 radius 0.25. Arms and legs are limb capsules.
 - Health and shield bars show no numbers or percentages.
 - Other players' gear tier is hidden. No tier badges, tier colors, or enemy shield-bar counts. Loot rarity shows only after open or inspect. Secret finds are announced only to the finder.
@@ -278,9 +277,9 @@ Mira Quill gives the first five. Orrin Bell gives the last three.
 
 - Compass strip top center, about 600 px wide at 1080p, anchored to the screen center. The tape scrolls with camera yaw and shows N, NE, E, SE, S, SW, W, NW, degree numbers every 15 degrees, ticks every 5 degrees, a center notch, and the numeric heading. Edges fade. North is world +Y, matching the planet layouts. The same strip stays up in the ship and follows ship yaw.
 - Minimap top right, a circle about 270 px across at 1080p with a 24 px margin, thin rim, player arrow fixed at the center, no letter labels inside the circle, and the map rotating with yaw so up is where the player faces. Planet or zone name sits under it. `bCircularMinimap` can switch the shape back to a square. It stays clear of the top-center compass.
-- M opens a full-screen map of the current planet only: player position and facing, districts, Homestead hex plots, and key POIs. Drag to pan, wheel to zoom, cursor shown. M or Esc closes it. The star map stays separate. In the ship, M does nothing.
-- Shield pips sit directly above the health bar, bottom left, no numbers. All four segments stay visible as slim near-white outlines even at shield tier 0. Health is about 12 px tall and 340 px wide at 1080p, shield segments about 8 px tall across the same width.
-- Hotbar is a single horizontal row of slots 1–6, centered at the bottom.
+- M opens a simple flat map of the current planet only: cream land, teal water, a few grey building footprints, and colored POI badges. Haven badges are hangar, casino, shop, vendor, and quests. Ashwake badges are security, med bay, vault, armory, extraction, ship pad, and neutral loot buildings. Zoomed out, only faint district names show. Zooming in sharpens those names, then shows grid or homestead hex ids, then POI names. The header shows the district under the map center when zoomed in. Click a badge to set a waypoint. Middle mouse drops a pin. Persistent markers show meters only. M or Esc closes it. The star map stays separate. In the ship, M does nothing.
+- Shield pips sit directly above the health bar, bottom left, no numbers. With no vest, only the health bar shows. A worn vest shows one outline slot per plate. Health stays in the same place. Health is about 12 px tall and 340 px wide at 1080p, shield segments about 8 px tall.
+- Hotbar is a horizontal row of square slots at the bottom right, on the same baseline as the health bar. Slot 1 is the primary weapon, slot 2 the secondary, and slots 3–6 unlock from the equipped rig.
 - Own and teammate ship markers, squad names, objective chevrons
 - White body hit markers. Red headshot and kill markers.
 

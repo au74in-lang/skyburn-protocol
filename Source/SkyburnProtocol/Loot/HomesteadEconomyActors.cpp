@@ -373,6 +373,33 @@ FText AHavenCosmeticVendorActor::GetInteractPrompt() const
 	return FText::FromString(FString::Printf(TEXT("Buy %s for %d scrip"), *Row->DisplayName.ToString(), Row->Price));
 }
 
+AHavenGearVendorActor::AHavenGearVendorActor()
+{
+	bReplicates = true;
+	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	SetRootComponent(Mesh);
+	SetupGreyboxMesh(Mesh, FVector(0.7f, 0.7f, 1.1f));
+}
+
+void AHavenGearVendorActor::Interact(APawn* InstigatorPawn)
+{
+	if (!HasAuthority() || !USkyburnProtocolLootLibrary::IsWithinInteractRange(this, InstigatorPawn))
+	{
+		return;
+	}
+	if (USkyburnProtocolPlayerEconomyComponent* Economy = EconomyOf(InstigatorPawn))
+	{
+		Economy->TryBuyItem(ItemId, 1);
+	}
+}
+
+FText AHavenGearVendorActor::GetInteractPrompt() const
+{
+	USkyburnProtocolEconomyCatalog* Catalog = USkyburnProtocolEconomyCatalog::Get(this);
+	const int32 Price = Catalog ? Catalog->GetItemSellPrice(ItemId) : 0;
+	return FText::FromString(FString::Printf(TEXT("Buy %s for %d scrip"), *ItemId.ToString(), Price));
+}
+
 AShipCargoAccessActor::AShipCargoAccessActor()
 {
 	bReplicates = true;

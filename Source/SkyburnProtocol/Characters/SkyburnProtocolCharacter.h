@@ -31,7 +31,10 @@ public:
 	ASkyburnProtocolCharacter();
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
+	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void OnRep_PlayerState() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -84,6 +87,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	FText GetInteractPrompt() const { return CachedInteractPrompt; }
 
+	float GetPlateUseProgress() const { return PlateUseProgress; }
+	float GetCrouchPoseAlpha() const { return CrouchPoseAlpha; }
+
 	void NotifyHitReact(float Damage);
 	void NotifyLandedFeel();
 	void RefreshAppearance();
@@ -114,6 +120,9 @@ protected:
 	void StopInteract();
 	void Fire();
 	void Reload();
+	void StartPlateUse();
+	void CancelPlateUse();
+	void PingCrosshair();
 	void SelectHotbar(const FInputActionValue& Value, int32 Index);
 	void CycleHotbar(const FInputActionValue& Value);
 
@@ -125,6 +134,12 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void ServerSelectHotbar(int32 Index);
+
+	UFUNCTION(Server, Reliable)
+	void ServerStartPlateUse();
+
+	UFUNCTION(Server, Reliable)
+	void ServerCancelPlateUse();
 
 	UFUNCTION(Client, Unreliable)
 	void ClientPlayHitFeel(float Damage);
@@ -153,6 +168,12 @@ protected:
 	void TrySprintVault();
 	void ApplyFallDamage(float ImpactSpeed);
 	void TickVitals(float DeltaSeconds);
+	void TickPlateUse(float DeltaSeconds);
+	void TickCrouchPose(float DeltaSeconds);
+	void SyncMeshToCapsule();
+	void BindCrouchPose();
+	void HandleBonesFinalized();
+	bool CanRepairPlate() const;
 
 	UPROPERTY()
 	TObjectPtr<UAnimSequence> CurrentLocomotionClip;
@@ -224,6 +245,20 @@ protected:
 	bool bAbilitiesGranted = false;
 	bool bInteractHeld = false;
 	FText CachedInteractPrompt;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Skyburn Protocol")
+	float PlateUseProgress = 0.f;
+
+	float CrouchPoseAlpha = 0.f;
+	float CrouchClipTime = 0.f;
+	bool bPlateUseActive = false;
+	FDelegateHandle CrouchPoseHandle;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> CrouchIdleClip;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> CrouchWalkClip;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Skyburn Protocol")
 	bool bVaulting = false;

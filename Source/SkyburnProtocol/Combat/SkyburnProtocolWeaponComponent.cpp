@@ -233,13 +233,9 @@ bool USkyburnProtocolWeaponComponent::TryUseConsumable()
 		Attr->SetHealth(FMath::Min(SkyburnProtocolConstants::MaxHealth, Attr->GetHealth() + SkyburnProtocolConstants::MedkitHeal));
 		return true;
 	}
-	if (Held == TEXT("cell"))
+	if (Held == TEXT("plate") || Held == TEXT("cell"))
 	{
-		if (!Inv->RemoveItem(TEXT("cell"), 1))
-		{
-			return false;
-		}
-		Attr->SetShield(FMath::Min(Attr->GetMaxShield(), Attr->GetShield() + SkyburnProtocolConstants::ShieldCellRestore));
+		// Plates repair through the 1.5 s use action, not an instant click.
 		return true;
 	}
 	if (Held == TEXT("ammo"))

@@ -200,7 +200,14 @@ bool ASkyburnProtocolPlayerState::TryBuyResearch(FName Tree)
 	}
 
 	if (Tree == TEXT("guns")) GunsRank = Next;
-	else if (Tree == TEXT("armor")) ArmorRank = Next;
+	else if (Tree == TEXT("armor"))
+	{
+		ArmorRank = Next;
+		if (Inventory)
+		{
+			Inventory->GrantVest(Next);
+		}
+	}
 	else if (Tree == TEXT("shipWeapons")) ShipWeaponsRank = Next;
 	else if (Tree == TEXT("shields")) ShieldsRank = Next;
 	else if (Tree == TEXT("engines")) EnginesRank = Next;
@@ -488,42 +495,5 @@ void ASkyburnProtocolPlayerState::RefreshArmorFromInventory()
 		return;
 	}
 
-	int32 BestBars = 0;
-	auto Consider = [&](const FSkyburnProtocolItemStack& Stack)
-	{
-		if (!Stack.IsValid())
-		{
-			return;
-		}
-		if (USkyburnProtocolGameInstance* GI = GetGameInstance<USkyburnProtocolGameInstance>())
-		{
-			if (USkyburnProtocolDataCatalog* Catalog = GI->GetCatalog())
-			{
-				if (const FSkyburnProtocolItemRow* Row = Catalog->FindItem(Stack.ItemId))
-				{
-					BestBars = FMath::Max(BestBars, Row->ShieldBars);
-				}
-			}
-		}
-	};
-
-	for (const FSkyburnProtocolItemStack& Stack : Inventory->GetBackpack())
-	{
-		Consider(Stack);
-	}
-	for (int32 i = 0; i < SkyburnProtocolConstants::HotbarSize; ++i)
-	{
-		Consider(Inventory->GetHotbarSlot(i));
-	}
-
-	BestBars = FMath::Max(BestBars, ArmorRank);
-	BestBars = FMath::Clamp(BestBars, 0, SkyburnProtocolConstants::MaxShieldBars);
-	const float OldMax = AttributeSet->GetMaxShield();
-	AttributeSet->SetShieldTier(static_cast<float>(BestBars));
-	AttributeSet->SetMaxShield(BestBars * SkyburnProtocolConstants::ShieldPerBar);
-	if (AttributeSet->GetMaxShield() > OldMax)
-	{
-		AttributeSet->SetShield(AttributeSet->GetShield() + (AttributeSet->GetMaxShield() - OldMax));
-	}
-	AttributeSet->SetShield(FMath::Min(AttributeSet->GetShield(), AttributeSet->GetMaxShield()));
+	Inventory->SyncArmorFromEquipment();
 }

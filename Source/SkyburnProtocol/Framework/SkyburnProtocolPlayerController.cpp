@@ -100,6 +100,16 @@ void ASkyburnProtocolPlayerController::PlayerTick(float DeltaTime)
 			HUDWidget->RefreshFromPawn(GetPawn());
 		}
 	}
+	if (bHasWorldPing)
+	{
+		if (const APawn* WaypointPawn = GetPawn())
+		{
+			if (FVector::Dist(WaypointPawn->GetActorLocation(), WorldPing) <= 500.f)
+			{
+				ClearWaypoint();
+			}
+		}
+	}
 }
 
 void ASkyburnProtocolPlayerController::EnsureWidgets()
@@ -300,6 +310,16 @@ void ASkyburnProtocolPlayerController::RefreshCursorMode()
 void ASkyburnProtocolPlayerController::SetMenuCursorVisible(bool bVisible)
 {
 	bShowMouseCursor = bVisible;
+	if (bPlanetMapOpen && PlanetMapWidget)
+	{
+		FInputModeUIOnly Mode;
+		Mode.SetWidgetToFocus(PlanetMapWidget->TakeWidget());
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		SetInputMode(Mode);
+		SetIgnoreLookInput(true);
+		SetIgnoreMoveInput(true);
+		return;
+	}
 	if (bVisible)
 	{
 		FInputModeGameAndUI Mode;
@@ -311,7 +331,54 @@ void ASkyburnProtocolPlayerController::SetMenuCursorVisible(bool bVisible)
 	{
 		FInputModeGameOnly Mode;
 		SetInputMode(Mode);
+		ResetIgnoreLookInput();
+		ResetIgnoreMoveInput();
 	}
+}
+
+void ASkyburnProtocolPlayerController::PlaceOrTogglePing(const FVector& WorldLocation)
+{
+	if (bHasWorldPing && FVector::DistSquared(WorldPing, WorldLocation) < FMath::Square(400.f))
+	{
+		ClearWaypoint();
+		return;
+	}
+	SetWaypoint(WorldLocation, TEXT("Pin"), NAME_None);
+}
+
+void ASkyburnProtocolPlayerController::SetWaypoint(const FVector& WorldLocation, const FString& Name, FName PoiId)
+{
+	bHasWorldPing = true;
+	WorldPing = WorldLocation;
+	WaypointName = Name;
+	WaypointPoiId = PoiId;
+	WaypointToast = FString::Printf(TEXT("Waypoint set: %s"), *Name);
+}
+
+void ASkyburnProtocolPlayerController::ClearWaypoint()
+{
+	bHasWorldPing = false;
+	WorldPing = FVector::ZeroVector;
+	WaypointName.Reset();
+	WaypointPoiId = NAME_None;
+}
+
+void ASkyburnProtocolPlayerController::TogglePoiWaypoint(const FVector& WorldLocation, const FString& Name, FName PoiId)
+{
+	if (bHasWorldPing && WaypointPoiId == PoiId && !PoiId.IsNone())
+	{
+		ClearWaypoint();
+		WaypointToast = TEXT("Waypoint cleared");
+		return;
+	}
+	SetWaypoint(WorldLocation, Name, PoiId);
+}
+
+FString ASkyburnProtocolPlayerController::ConsumeWaypointToast()
+{
+	const FString Toast = WaypointToast;
+	WaypointToast.Reset();
+	return Toast;
 }
 
 void ASkyburnProtocolPlayerController::OnInventoryPressed() { ToggleInventory(); }
@@ -356,9 +423,10 @@ void ASkyburnProtocolPlayerController::TogglePlanetMap()
 	{
 		if (bPlanetMapOpen)
 		{
-			PlanetMapWidget->AddToViewport(10);
-			PlanetMapWidget->SetKeyboardFocus();
+			PlanetMapWidget->SetVisibility(ESlateVisibility::Visible);
+			PlanetMapWidget->AddToViewport(40);
 			PlanetMapWidget->RefreshForCurrentPlanet(this);
+			PlanetMapWidget->SetKeyboardFocus();
 		}
 		else
 		{

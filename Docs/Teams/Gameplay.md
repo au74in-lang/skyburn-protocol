@@ -14,8 +14,11 @@ On-foot character, combat, input, camera, HUD, Haven services UI, homestead menu
 - M opens the current planet map on foot. M or Esc closes it. In the ship, M does nothing. The star map stays separate.
 - Cursor stays hidden in the world and appears only while a menu is open
 - Hitscan guns and a projectile coil lance, recoil, spread, magazines
-- Health locked at 100. Shield bars 0–4 at 25 each, smooth fill, no numbers. HUD shows the shield pips directly above the slim health bar, bottom left.
-- Head 2.0, chest 1.0, limbs 0.75. Helmet scales headshots by 0.85
+- Health locked at 100. A vest shows one plate slot per tier, fully plated when equipped. Plates do not regenerate. H uses an armor plate to repair one slot. HUD shows plates above the slim health bar, bottom left, and nothing when no vest is worn.
+- Head 2.0, chest 1.0, limbs 0.6. Helmet scales headshots by 0.85
+- Hotbar sits bottom right. Keys 1–2 select weapons. A rig unlocks gear slots 3–6.
+- M opens an opaque planet map. Click a POI to set a waypoint. Middle mouse drops a pin. Persistent markers show meters only.
+- World events announce on every planet. Live fights start on Ashwake and Homestead, never on Haven unless SkyburnStartEvent is used for a test.
 - White body hitmarkers. Red headshot and kill markers
 - Hit stop, camera shake, rumble
 - Male and female frames share capsule and hitboxes

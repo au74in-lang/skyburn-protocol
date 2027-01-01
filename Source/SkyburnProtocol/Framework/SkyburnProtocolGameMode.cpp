@@ -11,6 +11,7 @@
 #include "World/GreyboxBootstrap.h"
 #include "Characters/NPC/SkyburnProtocolQuestNPC.h"
 #include "Characters/NPC/SkyburnProtocolCosmeticsVendor.h"
+#include "Loot/HomesteadEconomyActors.h"
 #include "Characters/AI/SkyburnProtocolRaiderBrainComponent.h"
 #include "Raids/AI/RaiderCharacter.h"
 #include "World/WorldSiteMarker.h"
@@ -21,6 +22,10 @@
 #include "SkyburnProtocol.h"
 #include "EngineUtils.h"
 #include "World/PlanetSkyRig.h"
+#include "World/SkyburnProtocolEventManager.h"
+#include "World/SkyburnProtocolHavenOutskirts.h"
+#include "Combat/SkyburnProtocolCombatLibrary.h"
+#include "Loot/Inventory/InventoryComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
 #include "HAL/IConsoleManager.h"
@@ -97,6 +102,11 @@ void ASkyburnProtocolGameMode::StartPlay()
 	// PlayerStart must exist before GameMode restarts players.
 	EnsureGreybox();
 	APlanetSkyRig::EnsureInWorld(GetWorld(), Planet);
+	ASkyburnProtocolEventManager::EnsureInWorld(GetWorld());
+	if (Planet == ESkyburnProtocolPlanet::Haven)
+	{
+		ASkyburnProtocolHavenOutskirts::EnsureInWorld(GetWorld());
+	}
 	KeepSingleEnvironmentActors();
 	PrepareHavenView();
 	LogHavenActors();
@@ -171,6 +181,16 @@ void ASkyburnProtocolGameMode::SpawnHavenServices()
 		UE_LOG(LogSkyburnProtocol, Log, TEXT("HUB npc=OrrinBell at %s"), *OrrinLoc.ToCompactString());
 	}
 	GetWorld()->SpawnActor<ASkyburnProtocolCosmeticsVendor>(ASkyburnProtocolCosmeticsVendor::StaticClass(), ShopLoc, FRotator(0.f, 180.f, 0.f), Params);
+
+	const FName GearIds[] = { TEXT("armor-1"), TEXT("armor-2"), TEXT("armor-4"), TEXT("armor-5"), TEXT("plate"), TEXT("rig-2") };
+	for (int32 i = 0; i < UE_ARRAY_COUNT(GearIds); ++i)
+	{
+		const FVector GearLoc = ShopLoc + FVector(180.f, -80.f + i * 70.f, 0.f);
+		if (AHavenGearVendorActor* Gear = GetWorld()->SpawnActor<AHavenGearVendorActor>(AHavenGearVendorActor::StaticClass(), GearLoc, FRotator(0.f, 180.f, 0.f), Params))
+		{
+			Gear->ItemId = GearIds[i];
+		}
+	}
 }
 
 void ASkyburnProtocolGameMode::AttachRaiderBrains()
@@ -847,3 +867,85 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 		UE_LOG(LogSkyburnProtocol, Log, TEXT("SHIP single Loan Skiff at %s"), *Ship->GetActorLocation().ToCompactString());
 	}
 }
+
+namespace
+{
+	ASkyburnProtocolCharacter* DebugPawn(UWorld* World)
+	{
+		APawn* Pawn = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+		return Cast<ASkyburnProtocolCharacter>(Pawn);
+	}
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GSkyburnDamageCommand(
+	TEXT("SkyburnDamage"),
+	TEXT("Apply zone damage to the local player. Usage: SkyburnDamage head|chest|limb <amount>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		ASkyburnProtocolCharacter* Character = DebugPawn(World);
+		if (!Character || Args.Num() < 2)
+		{
+			return;
+		}
+		ESkyburnProtocolHitZone Zone = ESkyburnProtocolHitZone::Chest;
+		if (Args[0].Equals(TEXT("head"), ESearchCase::IgnoreCase)) Zone = ESkyburnProtocolHitZone::Head;
+		else if (Args[0].Equals(TEXT("limb"), ESearchCase::IgnoreCase) || Args[0].Equals(TEXT("arms"), ESearchCase::IgnoreCase) || Args[0].Equals(TEXT("legs"), ESearchCase::IgnoreCase)) Zone = ESkyburnProtocolHitZone::Limb;
+		USkyburnProtocolCombatLibrary::ApplyZonedDamageForced(Character, FCString::Atof(*Args[1]), Zone, Character);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GSkyburnGiveVestCommand(
+	TEXT("SkyburnGiveVest"),
+	TEXT("Equip a fully plated vest. Usage: SkyburnGiveVest <1-4>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		ASkyburnProtocolCharacter* Character = DebugPawn(World);
+		if (!Character || !Character->GetInventory() || Args.Num() < 1)
+		{
+			return;
+		}
+		Character->GetInventory()->GrantVest(FCString::Atoi(*Args[0]));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GSkyburnGivePlatesCommand(
+	TEXT("SkyburnGivePlates"),
+	TEXT("Give armor plates. Usage: SkyburnGivePlates <n>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		ASkyburnProtocolCharacter* Character = DebugPawn(World);
+		if (!Character || !Character->GetInventory() || Args.Num() < 1)
+		{
+			return;
+		}
+		FSkyburnProtocolItemStack Stack;
+		Stack.ItemId = TEXT("plate");
+		Stack.Quantity = FMath::Clamp(FCString::Atoi(*Args[0]), 1, 20);
+		Character->GetInventory()->AddItem(Stack);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GSkyburnGiveRigCommand(
+	TEXT("SkyburnGiveRig"),
+	TEXT("Equip a rig that unlocks gear slots. Usage: SkyburnGiveRig <1-4>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		ASkyburnProtocolCharacter* Character = DebugPawn(World);
+		if (!Character || !Character->GetInventory() || Args.Num() < 1)
+		{
+			return;
+		}
+		Character->GetInventory()->GrantRig(FCString::Atoi(*Args[0]));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GSkyburnStartEventCommand(
+	TEXT("SkyburnStartEvent"),
+	TEXT("Start a world event. Usage: SkyburnStartEvent heist|raid"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 1)
+		{
+			return;
+		}
+		if (ASkyburnProtocolEventManager* Events = ASkyburnProtocolEventManager::EnsureInWorld(World))
+		{
+			Events->StartEvent(FName(*Args[0]), true);
+		}
+	}));
