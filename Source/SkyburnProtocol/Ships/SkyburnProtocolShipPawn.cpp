@@ -250,9 +250,9 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 	};
 	if (ShipId == ESkyburnProtocolShipId::LoanSkiff)
 	{
-		if (UStaticMesh* Hull = TryPart(TEXT("Hull")))
+		if (UStaticMesh* HullPart = TryPart(TEXT("Hull")))
 		{
-			HullMesh->SetStaticMesh(Hull);
+			HullMesh->SetStaticMesh(HullPart);
 			HullMesh->SetRelativeScale3D(FVector::OneVector);
 			auto Attach = [&](UStaticMeshComponent* Comp, const TCHAR* Token)
 			{
@@ -274,7 +274,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 			if (GearNose) { GearNose->SetVisibility(false); }
 			if (GearLeft) { GearLeft->SetVisibility(false); }
 			if (GearRight) { GearRight->SetVisibility(false); }
-			FVector Extent = Hull->GetBounds().BoxExtent;
+			FVector Extent = HullPart->GetBounds().BoxExtent;
 			if (Extent.X > 1.f && Extent.X < 40.f)
 			{
 				HullMesh->SetRelativeScale3D(FVector(100.f));
@@ -282,7 +282,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 				UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn scaled x100"));
 			}
 			Collision->SetBoxExtent(FVector(FMath::Max(Extent.X, 180.f), FMath::Max(Extent.Y, 90.f), FMath::Max(Extent.Z, 50.f)));
-			UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn Hull=%s extent=(%.0f,%.0f,%.0f)"), *Hull->GetName(), Extent.X, Extent.Y, Extent.Z);
+			UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn Hull=%s extent=(%.0f,%.0f,%.0f)"), *HullPart->GetName(), Extent.X, Extent.Y, Extent.Z);
 			return;
 		}
 	}
