@@ -403,7 +403,27 @@ void ASkyburnProtocolGameMode::KeepSingleEnvironmentActors()
 	KeepOne(ASkyAtmosphere::StaticClass());
 	KeepOne(AExponentialHeightFog::StaticClass());
 	KeepOne(ASkyLight::StaticClass());
-	KeepOne(APostProcessVolume::StaticClass());
+	// Keep local (bounded) post-process volumes such as the casino and hangar exposure volumes.
+	// Only extra unbound global volumes are removed.
+	{
+		TArray<AActor*> FoundPP;
+		UGameplayStatics::GetAllActorsOfClass(World, APostProcessVolume::StaticClass(), FoundPP);
+		bool bKeptUnbound = false;
+		for (AActor* Actor : FoundPP)
+		{
+			APostProcessVolume* PP = Cast<APostProcessVolume>(Actor);
+			if (!PP || !PP->bUnbound)
+			{
+				continue;
+			}
+			if (!bKeptUnbound)
+			{
+				bKeptUnbound = true;
+				continue;
+			}
+			PP->Destroy();
+		}
+	}
 }
 
 void ASkyburnProtocolGameMode::RunSpawnCheck()

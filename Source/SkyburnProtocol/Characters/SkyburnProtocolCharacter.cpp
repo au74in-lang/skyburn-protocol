@@ -237,6 +237,16 @@ void ASkyburnProtocolCharacter::BeginPlay()
 void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	// Local casino exposure volumes are not present during play, so apply the casino mood
+	// exposure on the follow camera only while the pawn is inside the casino hall.
+	if (FollowCamera)
+	{
+		const FVector L = GetActorLocation();
+		const bool bInCasino = L.X > -27400.f && L.X < -22600.f && L.Y > 4150.f && L.Y < 7450.f && L.Z > 350.f && L.Z < 1200.f;
+		FollowCamera->PostProcessSettings.bOverride_AutoExposureBias = bInCasino;
+		FollowCamera->PostProcessSettings.AutoExposureBias = -0.5f;
+		FollowCamera->PostProcessBlendWeight = 1.f;
+	}
 	ApplyHeadBob(DeltaSeconds);
 	UpdateJumpFeel(DeltaSeconds);
 	ApplyCameraShake(DeltaSeconds);
