@@ -43,16 +43,6 @@ void USkyburnProtocolCompassWidget::BuildLayout()
 	RootCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("CompassRoot"));
 	WidgetTree->RootWidget = RootCanvas;
 
-	UBorder* TapeBack = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("CompassBack"));
-	TapeBack->SetBrushColor(FLinearColor(0.01f, 0.01f, 0.02f, 0.55f));
-	if (UCanvasPanelSlot* BackSlot = RootCanvas->AddChildToCanvas(TapeBack))
-	{
-		BackSlot->SetAnchors(FAnchors(0.5f, 0.f));
-		BackSlot->SetAlignment(FVector2D(0.5f, 0.f));
-		BackSlot->SetPosition(FVector2D(0.f, 0.f));
-		BackSlot->SetSize(FVector2D(TapeWidth, 46.f * Scale));
-	}
-
 	TapeCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("CompassTape"));
 	TapeCanvas->SetClipping(EWidgetClipping::ClipToBounds);
 	if (UCanvasPanelSlot* TapeSlot = RootCanvas->AddChildToCanvas(TapeCanvas))
@@ -64,7 +54,7 @@ void USkyburnProtocolCompassWidget::BuildLayout()
 	}
 
 	CenterNotch = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("CompassNotch"));
-	CenterNotch->SetBrushColor(FLinearColor(0.95f, 0.86f, 0.45f, 0.95f));
+	CenterNotch->SetBrushColor(FLinearColor(0.95f, 0.86f, 0.45f, 0.84f));
 	if (UCanvasPanelSlot* NotchSlot = RootCanvas->AddChildToCanvas(CenterNotch))
 	{
 		NotchSlot->SetAnchors(FAnchors(0.5f, 0.f));
@@ -79,7 +69,9 @@ void USkyburnProtocolCompassWidget::BuildLayout()
 	FSlateFontInfo HeadingFont = HeadingLabel->GetFont();
 	HeadingFont.Size = FMath::RoundToInt(12.f * Scale);
 	HeadingLabel->SetFont(HeadingFont);
-	HeadingLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.95f, 0.93f, 0.86f, 1.f)));
+	HeadingLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.95f, 0.93f, 0.86f, 0.84f)));
+	HeadingLabel->SetShadowOffset(FVector2D(1.f, 1.f));
+	HeadingLabel->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.7f));
 	if (UCanvasPanelSlot* HeadingSlot = RootCanvas->AddChildToCanvas(HeadingLabel))
 	{
 		HeadingSlot->SetAnchors(FAnchors(0.5f, 0.f));
@@ -93,7 +85,7 @@ void USkyburnProtocolCompassWidget::BuildLayout()
 	{
 		const bool bMajor = (Degree % 15) == 0;
 		UBorder* Tick = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), *FString::Printf(TEXT("Tick%d"), Degree));
-		Tick->SetBrushColor(FLinearColor(0.92f, 0.92f, 0.88f, bMajor ? 0.9f : 0.45f));
+		Tick->SetBrushColor(FLinearColor(0.92f, 0.92f, 0.88f, bMajor ? 0.82f : 0.42f));
 		if (UCanvasPanelSlot* TickSlot = TapeCanvas->AddChildToCanvas(Tick))
 		{
 			TickSlot->SetAnchors(FAnchors(0.f, 0.f));
@@ -127,7 +119,9 @@ void USkyburnProtocolCompassWidget::BuildLayout()
 		FSlateFontInfo Font = Label->GetFont();
 		Font.Size = FMath::RoundToInt((Degree % 90 == 0 ? 13.f : 10.f) * Scale);
 		Label->SetFont(Font);
-		Label->SetColorAndOpacity(FSlateColor(Degree % 90 == 0 ? FLinearColor(0.98f, 0.94f, 0.78f) : FLinearColor(0.86f, 0.86f, 0.82f)));
+		Label->SetColorAndOpacity(FSlateColor(Degree % 90 == 0 ? FLinearColor(0.98f, 0.94f, 0.78f, 0.84f) : FLinearColor(0.86f, 0.86f, 0.82f, 0.82f)));
+		Label->SetShadowOffset(FVector2D(1.f, 1.f));
+		Label->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.7f));
 		if (UCanvasPanelSlot* LabelSlot = TapeCanvas->AddChildToCanvas(Label))
 		{
 			LabelSlot->SetAnchors(FAnchors(0.f, 0.f));
