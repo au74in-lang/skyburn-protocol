@@ -3,6 +3,7 @@
 #include "Ships/SkyburnProtocolShipPawn.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "Ships/SkyburnProtocolShipVisual.h"
+#include "Components/PointLightComponent.h"
 #include "Ships/SkyburnProtocolShipCargoComponent.h"
 #include "Ships/SkyburnProtocolShipHUDWidget.h"
 #include "Ships/SkyburnProtocolShipTabletWidget.h"
@@ -275,6 +276,44 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 	};
 	if (ShipId == ESkyburnProtocolShipId::LoanSkiff)
 	{
+		if (UStaticMesh* SingleSkiff = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Skiff/SM_LoanSkiff.SM_LoanSkiff")))
+		{
+			HullMesh->SetStaticMesh(SingleSkiff);
+			HullMesh->SetRelativeScale3D(FVector::OneVector);
+			if (CanopyMesh)  { CanopyMesh->SetVisibility(false);  CanopyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+			if (EngineLMesh) { EngineLMesh->SetVisibility(false); EngineLMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+			if (EngineRMesh) { EngineRMesh->SetVisibility(false); EngineRMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+			if (GearMesh)    { GearMesh->SetVisibility(false);    GearMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+			if (GearNose)    { GearNose->SetVisibility(false); }
+			if (GearLeft)    { GearLeft->SetVisibility(false); }
+			if (GearRight)   { GearRight->SetVisibility(false); }
+			bImportedHull = true;
+			const TCHAR* ThrusterSockets[] = { TEXT("Thruster_FL"), TEXT("Thruster_FR"), TEXT("Thruster_RL"), TEXT("Thruster_RR") };
+			for (const TCHAR* Sock : ThrusterSockets)
+			{
+				if (HullMesh->DoesSocketExist(Sock))
+				{
+					UPointLightComponent* TL = NewObject<UPointLightComponent>(this);
+					TL->SetLightColor(FLinearColor(0.18f, 0.88f, 1.0f));
+					TL->SetIntensity(2400.f);
+					TL->SetAttenuationRadius(420.f);
+					TL->SetupAttachment(HullMesh, Sock);
+					TL->RegisterComponent();
+				}
+			}
+			const FBox WorldBounds = SkyburnProtocolMeshBounds(this);
+			const FVector LocalExtent = GetActorTransform().InverseTransformVector(WorldBounds.GetExtent()).GetAbs();
+			Collision->SetBoxExtent(FVector(FMath::Max(LocalExtent.X, 460.f), FMath::Max(LocalExtent.Y, 270.f), FMath::Max(LocalExtent.Z, 150.f)));
+			if (InteractSphere) { InteractSphere->SetSphereRadius(WorldBounds.GetExtent().GetMax() + 240.f); }
+			if (CameraBoom)
+			{
+				CameraBoom->SetRelativeLocation(FVector(0.f, 0.f, 360.f));
+				CameraBoom->TargetArmLength = 2400.f;
+				CameraBoom->SetRelativeRotation(FRotator(-12.f, 0.f, 0.f));
+				CameraBoom->bDoCollisionTest = false;
+			}
+			return;
+		}
 		if (UStaticMesh* HullPart = TryPart(TEXT("Hull")))
 		{
 			HullMesh->SetStaticMesh(HullPart);

@@ -36,7 +36,19 @@ void AHavenRouletteTableActor::BeginPlay()
 {
 	Super::BeginPlay();
 	HavenApplyGreyboxMesh(Mesh, TEXT("/Engine/BasicShapes/Cube.Cube"), FVector(3.2f, 1.8f, 0.18f), FLinearColor(0.05f, 0.28f, 0.12f));
-	HavenApplyGreyboxMesh(Wheel, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), FVector(0.7f, 0.7f, 0.12f), FLinearColor(0.28f, 0.16f, 0.08f));
+	if (UStaticMesh* RealWheel = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/CasinoProps/Meshes/SM_Haven_RouletteWheel.SM_Haven_RouletteWheel")))
+	{
+		Wheel->SetStaticMesh(RealWheel);
+		Wheel->SetRelativeScale3D(FVector::OneVector);
+		if (Mesh && Mesh->DoesSocketExist(TEXT("SOCKET_WheelMount")))
+		{
+			Wheel->AttachToComponent(Mesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("SOCKET_WheelMount"));
+		}
+	}
+	else
+	{
+		HavenApplyGreyboxMesh(Wheel, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), FVector(0.7f, 0.7f, 0.12f), FLinearColor(0.28f, 0.16f, 0.08f));
+	}
 	UStaticMeshComponent* Rim = NewObject<UStaticMeshComponent>(this, TEXT("WoodRim"));
 	Rim->SetupAttachment(Mesh);
 	Rim->RegisterComponent();
@@ -52,8 +64,16 @@ void AHavenRouletteTableActor::BeginPlay()
 	ArmR->RegisterComponent();
 	HavenApplyGreyboxMesh(ArmR, TEXT("/Engine/BasicShapes/Cube.Cube"), FVector(3.4f, 0.18f, 0.12f), FLinearColor(0.18f, 0.08f, 0.05f));
 	ArmR->SetRelativeLocation(FVector(0.f, 110.f, 8.f));
-	Wheel->SetRelativeLocation(FVector(-150.f, 0.f, 28.f));
-	HavenApplyGreyboxMesh(Ball, TEXT("/Engine/BasicShapes/Sphere.Sphere"), FVector(0.08f, 0.08f, 0.08f), FLinearColor(0.92f, 0.92f, 0.9f));
+	if (!Mesh || !Mesh->DoesSocketExist(TEXT("SOCKET_WheelMount"))) { Wheel->SetRelativeLocation(FVector(-150.f, 0.f, 28.f)); }
+	if (UStaticMesh* RealBall = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/CasinoProps/Meshes/SM_Haven_RouletteBall.SM_Haven_RouletteBall")))
+	{
+		Ball->SetStaticMesh(RealBall);
+		Ball->SetRelativeScale3D(FVector::OneVector);
+	}
+	else
+	{
+		HavenApplyGreyboxMesh(Ball, TEXT("/Engine/BasicShapes/Sphere.Sphere"), FVector(0.08f, 0.08f, 0.08f), FLinearColor(0.92f, 0.92f, 0.9f));
+	}
 	Ball->SetRelativeLocation(FVector(28.f, 0.f, 10.f));
 	BuildLayout();
 	PhaseTimeRemaining = static_cast<float>(FHavenCasinoConfig::Get().RouletteBetSeconds);

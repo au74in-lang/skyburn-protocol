@@ -28,6 +28,7 @@ inline USkeletalMesh* SkyburnProtocolLoadPilotMesh(bool bFemale)
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn.SKM_Quinn"),
 	};
 	const TCHAR* MalePaths[] = {
+		TEXT("/Game/Art/Characters/SKM_Pilot_Male.SKM_Pilot_Male"),
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"),
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny.SKM_Manny"),
 	};

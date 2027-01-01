@@ -5,6 +5,7 @@
 #include "Engine/StaticMesh.h"
 #include "UObject/UObjectGlobals.h"
 #include "Ships/SkyburnProtocolShipVisual.h"
+#include "Components/PointLightComponent.h"
 
 ASkyburnProtocolParkedShip::ASkyburnProtocolParkedShip()
 {
@@ -41,6 +42,32 @@ UStaticMesh* ASkyburnProtocolParkedShip::LoadShipPart(const TCHAR* Token)
 void ASkyburnProtocolParkedShip::BeginPlay()
 {
 	Super::BeginPlay();
+	if (UStaticMesh* SingleSkiff = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Skiff/SM_LoanSkiff.SM_LoanSkiff")))
+	{
+		Hull->SetStaticMesh(SingleSkiff);
+		Hull->SetRelativeScale3D(FVector::OneVector);
+		Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		if (Canopy)  { Canopy->SetVisibility(false);  Canopy->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+		if (EngineL) { EngineL->SetVisibility(false); EngineL->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+		if (EngineR) { EngineR->SetVisibility(false); EngineR->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+		if (Gear)    { Gear->SetVisibility(false);    Gear->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+		const TCHAR* ThrusterSockets[] = { TEXT("Thruster_FL"), TEXT("Thruster_FR"), TEXT("Thruster_RL"), TEXT("Thruster_RR") };
+		for (const TCHAR* Sock : ThrusterSockets)
+		{
+			if (Hull->DoesSocketExist(Sock))
+			{
+				UPointLightComponent* TL = NewObject<UPointLightComponent>(this);
+				TL->SetLightColor(FLinearColor(0.18f, 0.88f, 1.0f));
+				TL->SetIntensity(1800.f);
+				TL->SetAttenuationRadius(320.f);
+				TL->SetupAttachment(Hull, Sock);
+				TL->RegisterComponent();
+			}
+		}
+		SkyburnProtocolSnapLoanSkiffToFloor(this);
+		return;
+	}
+	
 	auto Assign = [](UStaticMeshComponent* Comp, const TCHAR* Token)
 	{
 		if (!Comp)
