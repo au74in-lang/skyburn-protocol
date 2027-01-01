@@ -101,9 +101,9 @@ void UHavenSlotsWidget::RebuildBets()
 		Proxy->OnClick.BindUObject(this, &UHavenSlotsWidget::HandleAction);
 		Button->OnClicked.AddDynamic(Proxy, &UHavenClickProxy::Handle);
 		BetProxies.Add(Proxy);
-		if (UVerticalBoxSlot* Slot = ContentBox->AddChildToVerticalBox(Button))
+		if (UVerticalBoxSlot* BoxSlot = ContentBox->AddChildToVerticalBox(Button))
 		{
-			Slot->SetPadding(FMargin(0.f, 2.f));
+			BoxSlot->SetPadding(FMargin(0.f, 2.f));
 		}
 	}
 }

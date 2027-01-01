@@ -111,9 +111,9 @@ void UHavenDialogueWidget::RebuildChoices(const TArray<FString>& Choices)
 		Proxy->OnClick.BindUObject(this, &UHavenDialogueWidget::HandleChoice);
 		Button->OnClicked.AddDynamic(Proxy, &UHavenClickProxy::Handle);
 		ChoiceProxies.Add(Proxy);
-		if (UVerticalBoxSlot* Slot = ContentBox->AddChildToVerticalBox(Button))
+		if (UVerticalBoxSlot* BoxSlot = ContentBox->AddChildToVerticalBox(Button))
 		{
-			Slot->SetPadding(FMargin(0.f, 4.f));
+			BoxSlot->SetPadding(FMargin(0.f, 4.f));
 		}
 	}
 }

@@ -9,7 +9,7 @@
 class SKYBURNPROTOCOL_API FHavenCasinoConfig
 {
 public:
-	static const FHavenCasinoConfig& Get();
+	static const FHavenCasinoConfigData& Get();
 	static void Reload();
 
 	static int32 DailyWagerCap();
@@ -30,6 +30,6 @@ public:
 private:
 	static void EnsureLoaded();
 	static const FHavenGameBetRules& RulesFor(ESkyburnProtocolCasinoGame Game);
-	static FHavenCasinoConfig Cached;
+	static FHavenCasinoConfigData Cached;
 	static bool bLoaded;
 };

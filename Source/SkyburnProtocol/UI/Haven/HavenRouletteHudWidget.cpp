@@ -74,9 +74,9 @@ void UHavenRouletteHudWidget::Rebuild()
 		Proxy->OnClick.BindUObject(this, &UHavenRouletteHudWidget::HandleAction);
 		Button->OnClicked.AddDynamic(Proxy, &UHavenClickProxy::Handle);
 		ActionProxies.Add(Proxy);
-		if (UVerticalBoxSlot* Slot = ContentBox->AddChildToVerticalBox(Button))
+		if (UVerticalBoxSlot* BoxSlot = ContentBox->AddChildToVerticalBox(Button))
 		{
-			Slot->SetPadding(FMargin(0.f, 3.f));
+			BoxSlot->SetPadding(FMargin(0.f, 3.f));
 		}
 	}
 

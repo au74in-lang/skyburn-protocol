@@ -7,7 +7,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
-FHavenCasinoConfig FHavenCasinoConfig::Cached;
+FHavenCasinoConfigData FHavenCasinoConfig::Cached;
 bool FHavenCasinoConfig::bLoaded = false;
 
 static void HavenFillRules(FHavenGameBetRules& Rules, int32 MaxBet, const TArray<int32>& Denoms)
@@ -16,7 +16,7 @@ static void HavenFillRules(FHavenGameBetRules& Rules, int32 MaxBet, const TArray
 	Rules.Denominations = Denoms;
 }
 
-static void HavenCasinoApplyDefaults(FHavenCasinoConfig& Config)
+static void HavenCasinoApplyDefaults(FHavenCasinoConfigData& Config)
 {
 	const TArray<int32> Standard = { 1000, 5000, 10000, 25000, 50000 };
 	const TArray<int32> HighTable = { 1000, 5000, 10000, 25000, 50000, 100000 };
@@ -228,7 +228,7 @@ void FHavenCasinoConfig::EnsureLoaded()
 	}
 }
 
-const FHavenCasinoConfig& FHavenCasinoConfig::Get()
+const FHavenCasinoConfigData& FHavenCasinoConfig::Get()
 {
 	EnsureLoaded();
 	return Cached;
@@ -252,7 +252,7 @@ int32 FHavenCasinoConfig::MaxBetPerPlay()
 
 const FHavenGameBetRules& FHavenCasinoConfig::RulesFor(ESkyburnProtocolCasinoGame Game)
 {
-	const FHavenCasinoConfig& Config = Get();
+	const FHavenCasinoConfigData& Config = Get();
 	switch (Game)
 	{
 	case ESkyburnProtocolCasinoGame::Slots: return Config.Slots;

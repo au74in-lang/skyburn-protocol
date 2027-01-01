@@ -224,7 +224,7 @@ struct SKYBURNPROTOCOL_API FHavenBlackjackSideBetConfig
 };
 
 USTRUCT(BlueprintType)
-struct SKYBURNPROTOCOL_API FHavenCasinoConfig
+struct SKYBURNPROTOCOL_API FHavenCasinoConfigData
 {
 	GENERATED_BODY()
 

@@ -196,7 +196,7 @@ bool AHavenRouletteTableActor::TryPlaceChip(APawn* Bettor, FName SpotId, int32 A
 		OutError = FText::FromString(TEXT("Betting is closed. Wait for the next round."));
 		return false;
 	}
-	if (!FindSpotFromHit(nullptr) && SpotId.IsNone())
+	if (SpotId.IsNone())
 	{
 		OutError = FText::FromString(TEXT("Pick a spot on the layout."));
 		return false;
@@ -412,7 +412,7 @@ void AHavenRouletteTableActor::Tick(float DeltaSeconds)
 
 void AHavenRouletteTableActor::AdvancePhase()
 {
-	const FHavenCasinoConfig& Config = FHavenCasinoConfig::Get();
+	const FHavenCasinoConfigData& Config = FHavenCasinoConfig::Get();
 	switch (Phase)
 	{
 	case EHavenRoulettePhase::Betting:

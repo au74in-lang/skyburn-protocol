@@ -26,12 +26,12 @@ void UHavenResultBannerWidget::NativeOnInitialized()
 	Box->AddChildToVerticalBox(TitleLabel);
 	Box->AddChildToVerticalBox(BodyLabel);
 	Frame->SetContent(Box);
-	if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Frame))
+	if (UCanvasPanelSlot* BoxSlot = Root->AddChildToCanvas(Frame))
 	{
-		Slot->SetAnchors(FAnchors(0.5f, 0.f));
-		Slot->SetAlignment(FVector2D(0.5f, 0.f));
-		Slot->SetPosition(FVector2D(0.f, 24.f));
-		Slot->SetSize(FVector2D(520.f, 120.f));
+		BoxSlot->SetAnchors(FAnchors(0.5f, 0.f));
+		BoxSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		BoxSlot->SetPosition(FVector2D(0.f, 24.f));
+		BoxSlot->SetSize(FVector2D(520.f, 120.f));
 	}
 	SetVisibility(ESlateVisibility::Collapsed);
 }

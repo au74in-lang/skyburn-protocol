@@ -2,6 +2,8 @@
 
 #include "Haven/HavenChipBagComponent.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
+#include "Loot/Inventory/InventoryComponent.h"
+#include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
 
 UHavenChipBagComponent::UHavenChipBagComponent()
@@ -125,6 +127,7 @@ bool UHavenChipBagComponent::CashChips(int32 Denomination, int32 Count, FText& O
 	}
 	Stack->Count -= Count;
 	PS->AddCurrency(Denomination * Count);
+	SyncToPlayerInventory();
 	OutError = FText::GetEmpty();
 	return true;
 }
@@ -138,6 +141,7 @@ bool UHavenChipBagComponent::SpendChip(int32 Denomination, FText& OutError)
 		return false;
 	}
 	Stack->Count -= 1;
+	SyncToPlayerInventory();
 	OutError = FText::GetEmpty();
 	return true;
 }
@@ -180,6 +184,7 @@ bool UHavenChipBagComponent::SpendValue(int32 Amount, FText& OutError)
 		OutError = FText::FromString(TEXT("Cannot make that chip amount."));
 		return false;
 	}
+	SyncToPlayerInventory();
 	OutError = FText::GetEmpty();
 	return true;
 }
@@ -193,12 +198,14 @@ void UHavenChipBagComponent::AddChip(int32 Denomination, int32 Count)
 	if (FHavenChipStack* Stack = FindStack(Denomination))
 	{
 		Stack->Count += Count;
+		SyncToPlayerInventory();
 		return;
 	}
 	FHavenChipStack Stack;
 	Stack.Denomination = Denomination;
 	Stack.Count = Count;
 	Stacks.Add(Stack);
+	SyncToPlayerInventory();
 }
 
 void UHavenChipBagComponent::AddValueAsChips(int32 Amount)
@@ -237,4 +244,49 @@ FString UHavenChipBagComponent::NameForDenom(int32 Denomination)
 		return FString::Printf(TEXT("%dK"), Denomination / 1000);
 	}
 	return FString::FromInt(Denomination);
+}
+
+FName UHavenChipBagComponent::ItemIdForDenom(int32 Denomination)
+{
+	switch (Denomination)
+	{
+	case 1000: return FName(TEXT("chip-1k"));
+	case 5000: return FName(TEXT("chip-5k"));
+	case 10000: return FName(TEXT("chip-10k"));
+	case 25000: return FName(TEXT("chip-25k"));
+	case 50000: return FName(TEXT("chip-50k"));
+	case 100000: return FName(TEXT("chip-100k"));
+	default: return NAME_None;
+	}
+}
+
+void UHavenChipBagComponent::SyncToPlayerInventory()
+{
+	ASkyburnProtocolPlayerState* PS = GetPS();
+	if (!PS) { return; }
+	UInventoryComponent* Inv = PS->GetInventory();
+	if (!Inv) { return; }
+	const int32 Denoms[] = { 1000, 5000, 10000, 25000, 50000, 100000 };
+	for (const int32 Denom : Denoms)
+	{
+		const FName ItemId = ItemIdForDenom(Denom);
+		if (ItemId.IsNone()) { continue; }
+		const int32 Desired = GetChipCount(Denom);
+		int32 Current = 0;
+		for (const FSkyburnProtocolItemStack& S : Inv->GetBackpack())
+		{
+			if (S.ItemId == ItemId) { Current += S.Quantity; }
+		}
+		if (Current > Desired)
+		{
+			Inv->RemoveItem(ItemId, Current - Desired);
+		}
+		else if (Desired > Current)
+		{
+			FSkyburnProtocolItemStack AddStack;
+			AddStack.ItemId = ItemId;
+			AddStack.Quantity = Desired - Current;
+			Inv->AddItem(AddStack);
+		}
+	}
 }

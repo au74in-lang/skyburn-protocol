@@ -20,20 +20,27 @@ inline void HavenApplyGreyboxMesh(UStaticMeshComponent* Mesh, const TCHAR* Shape
 	{
 		return;
 	}
-	if (UStaticMesh* Shape = HavenLoadShape(ShapePath))
+	const bool bHadMesh = (Mesh->GetStaticMesh() != nullptr);
+	if (!bHadMesh)
 	{
-		Mesh->SetStaticMesh(Shape);
+		if (UStaticMesh* Shape = HavenLoadShape(ShapePath))
+		{
+			Mesh->SetStaticMesh(Shape);
+		}
+		Mesh->SetWorldScale3D(Scale);
 	}
-	Mesh->SetWorldScale3D(Scale);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	Mesh->SetCollisionResponseToAllChannels(ECR_Block);
 	Mesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-	if (UMaterialInterface* Base = Mesh->GetMaterial(0))
+	if (!bHadMesh)
 	{
-		if (UMaterialInstanceDynamic* Mid = Mesh->CreateDynamicMaterialInstance(0, Base))
+		if (UMaterialInterface* Base = Mesh->GetMaterial(0))
 		{
-			Mid->SetVectorParameterValue(TEXT("Color"), Color);
-			Mid->SetVectorParameterValue(TEXT("Tint"), Color);
+			if (UMaterialInstanceDynamic* Mid = Mesh->CreateDynamicMaterialInstance(0, Base))
+			{
+				Mid->SetVectorParameterValue(TEXT("Color"), Color);
+				Mid->SetVectorParameterValue(TEXT("Tint"), Color);
+			}
 		}
 	}
 }

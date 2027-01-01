@@ -47,25 +47,37 @@ public:
 
 	static UHavenPlayerComponent* FindOrAdd(APlayerController* PC);
 
+	UFUNCTION(BlueprintCallable)
 	void OpenStation(AHavenStationActor* Station);
+	UFUNCTION(BlueprintCallable)
 	void OpenCasinoGame(ESkyburnProtocolCasinoGame Game);
+	UFUNCTION(BlueprintCallable)
 	void OpenSlotsMachine();
+	UFUNCTION(BlueprintCallable)
 	void OpenCosmeticsStore();
+	UFUNCTION(BlueprintCallable)
 	void OpenQuestTerminal();
 	void OpenMarketStall(const FString& StallName);
+	UFUNCTION(BlueprintCallable)
 	void BeginRoulettePlay(AHavenRouletteTableActor* Table);
+	UFUNCTION(BlueprintCallable)
 	void CloseOpenUi();
 
 	bool IsBlockingUi() const;
 	bool TryHandleEscape();
 
+	UFUNCTION(BlueprintCallable)
 	void RequestCasinoPlay(ESkyburnProtocolCasinoGame Game, int32 Amount, FName Choice);
+	UFUNCTION(BlueprintCallable)
 	void RequestBlackjackDeal(int32 MainBet, const TArray<int32>& SideStakes);
 	void RequestInsurance(int32 Amount);
+	UFUNCTION(BlueprintCallable)
 	void RequestRouletteBet(FName SpotId, int32 Amount);
 	void RequestRouletteClear();
 	void RequestRouletteRemove(FName SpotId, int32 Amount);
+	UFUNCTION(BlueprintCallable)
 	void RequestExchange(bool bCashOut, int32 Denomination, int32 Count);
+	UFUNCTION(BlueprintCallable)
 	void OpenExchange();
 	void RequestQuestAction(FName Action, FName QuestId);
 	void SetSeated(AHavenSeatActor* Seat, bool bSit);
@@ -77,7 +89,7 @@ public:
 	void ClientCasinoStatus(const FString& Status);
 
 	UFUNCTION(Client, Reliable)
-	void ClientBlackjackView(const FString& HandsText, int32 ActiveIndex, bool bInsuranceOpen);
+	void ClientBlackjackView(const FString& HandsText, int32 ActiveIndex, bool bInInsuranceOpen);
 
 	UFUNCTION(Client, Reliable)
 	void ClientSlotsResult(int32 ReelA, int32 ReelB, int32 ReelC, int32 Paid, const FString& Message);

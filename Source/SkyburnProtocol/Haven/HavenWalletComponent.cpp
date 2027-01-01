@@ -121,10 +121,10 @@ bool UHavenWalletComponent::TryWager(int32 Amount, FText& OutError, ESkyburnProt
 	const int32 MaxPlay = FHavenCasinoConfig::ClampBetToRules(PlayTotal, Game);
 	if (MaxPlay < PlayTotal)
 	{
-		const TCHAR* LimitLabel = Game == ESkyburnProtocolCasinoGame::Roulette
-			? TEXT("Max bet is %d scrip per roulette spot.")
-			: TEXT("Max bet is %d scrip per bet, spin, or hand.");
-		OutError = FText::FromString(FString::Printf(LimitLabel, FHavenCasinoConfig::MaxBetForGame(Game)));
+		const int32 MaxBetVal = FHavenCasinoConfig::MaxBetForGame(Game);
+		OutError = FText::FromString(Game == ESkyburnProtocolCasinoGame::Roulette
+			? FString::Printf(TEXT("Max bet is %d scrip per roulette spot."), MaxBetVal)
+			: FString::Printf(TEXT("Max bet is %d scrip per bet, spin, or hand."), MaxBetVal));
 		return false;
 	}
 

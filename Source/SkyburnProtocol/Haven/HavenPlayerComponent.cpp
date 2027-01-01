@@ -146,9 +146,9 @@ void UHavenPlayerComponent::ApplyCursor(bool bVisible)
 	{
 		PC->SetMenuCursorVisible(bVisible || PC->IsAnyMenuOpen());
 	}
-	else if (APlayerController* PC = GetPC())
+	else if (APlayerController* BasePC = GetPC())
 	{
-		PC->bShowMouseCursor = bVisible;
+		BasePC->bShowMouseCursor = bVisible;
 	}
 }
 
@@ -373,11 +373,11 @@ void UHavenPlayerComponent::ClientSlotsResult_Implementation(int32 ReelA, int32 
 	}
 }
 
-void UHavenPlayerComponent::ClientBlackjackView_Implementation(const FString& HandsText, int32 ActiveIndex, bool bInsuranceOpen)
+void UHavenPlayerComponent::ClientBlackjackView_Implementation(const FString& HandsText, int32 ActiveIndex, bool bInInsuranceOpen)
 {
 	if (CasinoWidget)
 	{
-		CasinoWidget->ShowHands(HandsText, ActiveIndex, bInsuranceOpen);
+		CasinoWidget->ShowHands(HandsText, ActiveIndex, bInInsuranceOpen);
 	}
 }
 

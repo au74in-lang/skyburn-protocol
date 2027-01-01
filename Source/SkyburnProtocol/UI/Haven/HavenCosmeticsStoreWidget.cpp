@@ -85,9 +85,9 @@ void UHavenCosmeticsStoreWidget::Rebuild()
 		Proxy->OnClick.BindUObject(this, &UHavenCosmeticsStoreWidget::HandleAction);
 		Button->OnClicked.AddDynamic(Proxy, &UHavenClickProxy::Handle);
 		ItemProxies.Add(Proxy);
-		if (UVerticalBoxSlot* Slot = ContentBox->AddChildToVerticalBox(Button))
+		if (UVerticalBoxSlot* BoxSlot = ContentBox->AddChildToVerticalBox(Button))
 		{
-			Slot->SetPadding(FMargin(0.f, 2.f));
+			BoxSlot->SetPadding(FMargin(0.f, 2.f));
 		}
 	}
 }

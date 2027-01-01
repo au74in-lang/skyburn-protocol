@@ -37,9 +37,9 @@ namespace
 		ESkyburnProtocolEquipSlot::Gadget
 	};
 
-	FString EquipLabel(ESkyburnProtocolEquipSlot Slot)
+	FString EquipLabel(ESkyburnProtocolEquipSlot EqSlot)
 	{
-		switch (Slot)
+		switch (EqSlot)
 		{
 		case ESkyburnProtocolEquipSlot::Helmet: return TEXT("Helmet");
 		case ESkyburnProtocolEquipSlot::Armor: return TEXT("Vest");
@@ -358,8 +358,8 @@ void UInventoryWidget::RefreshSlots()
 
 	for (int32 i = 0; i < EquipSlots.Num(); ++i)
 	{
-		const ESkyburnProtocolEquipSlot Slot = EquipOrder[i];
-		EquipSlots[i]->SetStack(Inv->GetEquipment(Slot), false, EquipLabel(Slot));
+		const ESkyburnProtocolEquipSlot EqSlot = EquipOrder[i];
+		EquipSlots[i]->SetStack(Inv->GetEquipment(EqSlot), false, EquipLabel(EqSlot));
 	}
 
 	const int32 PlateCount = Inv->GetVestPlateSlots();

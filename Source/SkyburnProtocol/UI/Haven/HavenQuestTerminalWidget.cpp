@@ -89,9 +89,9 @@ void UHavenQuestTerminalWidget::Rebuild()
 		Proxy->OnClick.BindUObject(this, &UHavenQuestTerminalWidget::HandleAction);
 		Button->OnClicked.AddDynamic(Proxy, &UHavenClickProxy::Handle);
 		QuestProxies.Add(Proxy);
-		if (UVerticalBoxSlot* Slot = ContentBox->AddChildToVerticalBox(Button))
+		if (UVerticalBoxSlot* BoxSlot = ContentBox->AddChildToVerticalBox(Button))
 		{
-			Slot->SetPadding(FMargin(0.f, 2.f));
+			BoxSlot->SetPadding(FMargin(0.f, 2.f));
 		}
 	}
 }

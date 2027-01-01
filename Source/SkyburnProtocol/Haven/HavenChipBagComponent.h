@@ -33,7 +33,9 @@ public:
 
 	static UHavenChipBagComponent* FindOrAdd(ASkyburnProtocolPlayerState* PlayerState);
 
+	UFUNCTION(BlueprintCallable)
 	int32 GetChipCount(int32 Denomination) const;
+	UFUNCTION(BlueprintCallable)
 	int32 GetChipValue() const;
 	int32 GetUsedSlots() const;
 	int32 GetMaxSlots() const { return MaxSlots; }
@@ -54,6 +56,8 @@ protected:
 	FHavenChipStack* FindStack(int32 Denomination);
 	const FHavenChipStack* FindStack(int32 Denomination) const;
 	ASkyburnProtocolPlayerState* GetPS() const;
+	void SyncToPlayerInventory();
+	static FName ItemIdForDenom(int32 Denomination);
 
 	UPROPERTY(Replicated)
 	TArray<FHavenChipStack> Stacks;

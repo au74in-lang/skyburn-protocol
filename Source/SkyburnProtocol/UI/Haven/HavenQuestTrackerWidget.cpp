@@ -25,12 +25,12 @@ void UHavenQuestTrackerWidget::NativeOnInitialized()
 	HavenUi::StylePanel(Frame);
 	Label = HavenUi::MakeLabel(WidgetTree, TEXT("TrackerLabel"), TEXT(""), 13, HavenUi::White());
 	Frame->SetContent(Label);
-	if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Frame))
+	if (UCanvasPanelSlot* BoxSlot = Root->AddChildToCanvas(Frame))
 	{
-		Slot->SetAnchors(FAnchors(0.f, 0.f));
-		Slot->SetAlignment(FVector2D(0.f, 0.f));
-		Slot->SetPosition(FVector2D(24.f, 96.f));
-		Slot->SetSize(FVector2D(280.f, 72.f));
+		BoxSlot->SetAnchors(FAnchors(0.f, 0.f));
+		BoxSlot->SetAlignment(FVector2D(0.f, 0.f));
+		BoxSlot->SetPosition(FVector2D(24.f, 96.f));
+		BoxSlot->SetSize(FVector2D(280.f, 72.f));
 	}
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 }
