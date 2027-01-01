@@ -1,0 +1,38 @@
+{
+  "units": "centimeters",
+  "haven": {
+    "playerStart": [0, -2200, 130],
+    "atmosphere": { "radius": 21000, "ceiling": 12400, "leaveMargin": 5700 },
+    "sites": {
+      "Haven_LandingPad_A": [-900, -2400, 20],
+      "Haven_LandingPad_B": [900, -2400, 20],
+      "Haven_Hangar": [0, -3600, 280],
+      "Haven_Casino": [0, 1800, 40],
+      "Haven_CosmeticsShop": [2200, 400, 180],
+      "Haven_Quest_MiraQuill": [-1800, 200, 90],
+      "Haven_Quest_OrrinBell": [1800, -400, 90]
+    }
+  },
+  "homestead": {
+    "playerStart": [0, -6200, 140],
+    "atmosphere": { "radius": 42000, "ceiling": 24800, "leaveMargin": 11400 },
+    "plots": [
+      { "id": "plot-local-1", "name": "Amber Meadow", "price": 90, "hexRadius": 1600, "location": [0, 0, 20] },
+      { "id": "plot-shore", "name": "Glass Shore", "price": 75, "hexRadius": 1100, "location": [4200, 1800, 12] },
+      { "id": "plot-ridge", "name": "Wind Ridge", "price": 125, "hexRadius": 2200, "location": [-4800, -2800, 420] },
+      { "id": "plot-cross", "name": "Crosswind Flat", "price": 110, "hexRadius": 1600, "location": [3600, -3200, 40] },
+      { "id": "plot-cove", "name": "Quiet Cove", "price": 80, "hexRadius": 1100, "location": [-3800, 3600, 8] }
+    ]
+  },
+  "ashwake": {
+    "playerStart": [0, 4200, 160],
+    "atmosphere": { "radius": 86000, "ceiling": 50800, "leaveMargin": 23400 },
+    "sites": {
+      "Ashwake_Vault_Town": [1400, 0, 70],
+      "Ashwake_Vault_Docks": [-400, -8400, 100],
+      "Ashwake_Vault_Ridge": [200, 8600, 520],
+      "Ashwake_ExtractPad_West": [-2800, -8000, 90],
+      "Ashwake_ExtractPad_East": [2800, -8000, 90]
+    }
+  }
+}
