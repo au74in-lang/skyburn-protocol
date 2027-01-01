@@ -1,16 +1,21 @@
 // Copyright Driftwake. All Rights Reserved.
 
 #include "Raids/RespawnSubsystem.h"
+#include "Raids/RaidInstanceSubsystem.h"
+#include "Raids/StarMapSubsystem.h"
+#include "Raids/Save/PersistenceSubsystem.h"
 #include "Framework/DriftwakePlayerController.h"
 #include "Framework/DriftwakePlayerState.h"
-#include "Framework/DriftwakeGameInstance.h"
+#include "Framework/DriftwakeGameState.h"
 #include "Characters/DriftwakeCharacter.h"
 #include "Core/DriftwakeTypes.h"
 #include "GameFramework/PlayerController.h"
-#include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
+#include "Engine/GameInstance.h"
 
 void URespawnSubsystem::Tick(float DeltaTime)
 {
+	(void)DeltaTime;
 	UWorld* World = GetWorld();
 	if (!World || World->GetNetMode() == NM_Client)
 	{
@@ -29,6 +34,10 @@ void URespawnSubsystem::Tick(float DeltaTime)
 		if (State.DeathCount > 0 && (Now - State.LastDeathTime) >= DriftwakeConstants::RespawnResetIdleSeconds)
 		{
 			State.DeathCount = 0;
+			if (ADriftwakePlayerState* PS = PC->GetPlayerState<ADriftwakePlayerState>())
+			{
+				PS->ConsecutiveDeaths = 0;
+			}
 		}
 
 		if (State.bWaiting)
@@ -73,9 +82,18 @@ const FDriftwakeRespawnState* URespawnSubsystem::FindState(APlayerController* Co
 	});
 }
 
+EDriftwakePlanet URespawnSubsystem::GetCurrentPlanet() const
+{
+	if (const ADriftwakeGameState* GS = GetWorld() ? GetWorld()->GetGameState<ADriftwakeGameState>() : nullptr)
+	{
+		return GS->GetCurrentPlanet();
+	}
+	return EDriftwakePlanet::Haven;
+}
+
 void URespawnSubsystem::NotifyDied(APlayerController* Controller)
 {
-	if (!Controller || !GetWorld())
+	if (!Controller || !GetWorld() || GetWorld()->GetNetMode() == NM_Client)
 	{
 		return;
 	}
@@ -105,6 +123,23 @@ void URespawnSubsystem::NotifyDied(APlayerController* Controller)
 	{
 		PS->ConsecutiveDeaths = State->DeathCount;
 		PS->LastDeathWorldTime = Now;
+	}
+
+	if (GetCurrentPlanet() == EDriftwakePlanet::Ashwake)
+	{
+		if (URaidInstanceSubsystem* Raid = GetWorld()->GetSubsystem<URaidInstanceSubsystem>())
+		{
+			Raid->LockOutPlayer(Controller);
+		}
+	}
+
+	if (UGameInstance* GI = GetWorld()->GetGameInstance())
+	{
+		if (UPersistenceSubsystem* Persist = GI->GetSubsystem<UPersistenceSubsystem>())
+		{
+			Persist->CapturePlayer(Controller, false);
+			Persist->SaveAllFromWorld(GetWorld());
+		}
 	}
 }
 
@@ -145,9 +180,18 @@ float URespawnSubsystem::GetRemainingSeconds(APlayerController* Controller) cons
 	return 0.f;
 }
 
+bool URespawnSubsystem::IsWaiting(APlayerController* Controller) const
+{
+	if (const FDriftwakeRespawnState* State = FindState(Controller))
+	{
+		return State->bWaiting;
+	}
+	return false;
+}
+
 void URespawnSubsystem::ConfirmRespawn(APlayerController* Controller, EDriftwakeRespawnChoice Choice)
 {
-	if (!Controller || !GetWorld())
+	if (!Controller || !GetWorld() || GetWorld()->GetNetMode() == NM_Client)
 	{
 		return;
 	}
@@ -189,23 +233,39 @@ void URespawnSubsystem::FinishRespawn(APlayerController* Controller, EDriftwakeR
 		DPC->HideRespawnMenu();
 	}
 
+	const EDriftwakePlanet Planet = GetCurrentPlanet();
+	UStarMapSubsystem* StarMap = GetWorld()->GetGameInstance() ? GetWorld()->GetGameInstance()->GetSubsystem<UStarMapSubsystem>() : nullptr;
+
 	if (Choice == EDriftwakeRespawnChoice::Haven)
 	{
-		UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/Maps/L_Haven")));
+		if (StarMap)
+		{
+			StarMap->TravelToPlanet(EDriftwakePlanet::Haven);
+		}
 		return;
 	}
 
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	const FVector Loc = Controller->GetPawn() ? Controller->GetPawn()->GetActorLocation() + FVector(0.f, 0.f, 80.f) : FVector(0.f, 0.f, 120.f);
-	if (ADriftwakeCharacter* NewChar = GetWorld()->SpawnActor<ADriftwakeCharacter>(ADriftwakeCharacter::StaticClass(), Loc, FRotator::ZeroRotator, Params))
+	// Homeowners may return to Homestead. After an Ashwake death they never re-enter that instance.
+	if (Planet == EDriftwakePlanet::Homestead)
 	{
-		if (APawn* Old = Controller->GetPawn())
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		const FVector Loc = Controller->GetPawn() ? Controller->GetPawn()->GetActorLocation() + FVector(0.f, 0.f, 80.f) : FVector(0.f, 0.f, 120.f);
+		if (ADriftwakeCharacter* NewChar = GetWorld()->SpawnActor<ADriftwakeCharacter>(ADriftwakeCharacter::StaticClass(), Loc, FRotator::ZeroRotator, Params))
 		{
-			Controller->UnPossess();
-			Old->Destroy();
+			if (APawn* Old = Controller->GetPawn())
+			{
+				Controller->UnPossess();
+				Old->Destroy();
+			}
+			Controller->Possess(NewChar);
+			NewChar->ResetForRespawn();
 		}
-		Controller->Possess(NewChar);
-		NewChar->ResetForRespawn();
+		return;
+	}
+
+	if (StarMap)
+	{
+		StarMap->TravelToPlanet(EDriftwakePlanet::Homestead);
 	}
 }

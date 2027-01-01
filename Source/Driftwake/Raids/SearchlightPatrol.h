@@ -39,4 +39,5 @@ protected:
 	float PatrolAngle = 0.f;
 
 	FVector Origin = FVector::ZeroVector;
+	float CatchBannerCooldown = 0.f;
 };

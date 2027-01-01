@@ -12,6 +12,7 @@ class APlayerController;
 /**
  * Destination picking happens on a star map after leaving atmosphere.
  * Planets are not flown by hand. Selection is click-only.
+ * Vehicles report atmosphere exit through ADriftwakePlayerController::ServerRequestAtmosphereExit.
  */
 UCLASS()
 class DRIFTWAKE_API UStarMapSubsystem : public UGameInstanceSubsystem
@@ -39,9 +40,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "StarMap")
 	bool IsStarMapOpen() const { return bStarMapOpen; }
 
+	FString GetTravelURL(EDriftwakePlanet Planet) const;
+
 protected:
+	void ShowTransition(const FText& Destination);
+	void ExecuteTravel(EDriftwakePlanet Planet);
+	FString GetGameModeOption(EDriftwakePlanet Planet) const;
+
 	UPROPERTY()
 	EDriftwakePlanet CurrentPlanet = EDriftwakePlanet::Haven;
 
 	bool bStarMapOpen = false;
+	FTimerHandle TravelTimer;
 };
