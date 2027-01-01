@@ -29,6 +29,8 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Export Driftwake meshes for Unreal Engine 5.5")
     parser.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "export"))
     parser.add_argument("--selected", action="store_true", help="Export only selected mesh objects")
+    parser.add_argument("--keep-pivot", action="store_true", help="Keep the authored pivot instead of moving it to bottom center")
+    parser.add_argument("--gltf", action="store_true", help="Also write a GLB next to each FBX")
     return parser.parse_args(argv)
 
 
@@ -146,7 +148,7 @@ def export_fbx(obj, out_dir, asset_name):
         bake_space_transform=True,
         axis_forward="-Z",
         axis_up="Y",
-        object_types={"MESH"},
+        object_types={"MESH", "EMPTY"},
         mesh_smooth_type="FACE",
         add_leaf_bones=False,
         path_mode="COPY",
@@ -162,12 +164,17 @@ def main():
     for obj in mesh_objects(args.selected):
         asset_name = unreal_mesh_name(obj)
         obj.name = asset_name
-        set_pivot_bottom_center(obj)
+        if not args.keep_pivot:
+            set_pivot_bottom_center(obj)
         ensure_collision(obj)
         textures = export_pbr_textures(obj, args.out, asset_name)
         fbx = export_fbx(obj, args.out, asset_name)
+        if args.gltf:
+            glb = os.path.join(args.out, asset_name + ".glb")
+            bpy.ops.export_scene.gltf(filepath=glb, use_selection=True, export_format="GLB", export_apply=True)
+        sockets = [child.name for child in obj.children if child.name.startswith("SOCKET_")]
         exported.append((fbx, textures))
-        print(f"Exported {asset_name}")
+        print(f"Exported {asset_name}" + (f" sockets={sockets}" if sockets else ""))
 
     if not exported:
         print("No mesh objects found.")
