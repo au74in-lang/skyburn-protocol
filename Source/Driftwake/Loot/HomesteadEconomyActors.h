@@ -1,0 +1,172 @@
+// Copyright Driftwake. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Core/Interactable.h"
+#include "Loot/DriftwakeLootTypes.h"
+#include "HomesteadEconomyActors.generated.h"
+
+class UStaticMeshComponent;
+class UInventoryComponent;
+
+UCLASS()
+class DRIFTWAKE_API AHomesteadStashActor : public AActor, public IDriftwakeInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AHomesteadStashActor();
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+	virtual bool CanInteract(const APawn* InstigatorPawn) const override;
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
+UCLASS()
+class DRIFTWAKE_API AHomesteadVendorActor : public AActor, public IDriftwakeInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AHomesteadVendorActor();
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
+UCLASS()
+class DRIFTWAKE_API AHomesteadShipShopActor : public AActor, public IDriftwakeInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AHomesteadShipShopActor();
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop")
+	EDriftwakeShipId ShipForSale = EDriftwakeShipId::Needlewake;
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
+UCLASS()
+class DRIFTWAKE_API AHomesteadHomeUpgradeActor : public AActor, public IDriftwakeInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AHomesteadHomeUpgradeActor();
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
+UCLASS()
+class DRIFTWAKE_API AHomesteadResearchActor : public AActor, public IDriftwakeInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AHomesteadResearchActor();
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Research")
+	EDriftwakeResearchNode Node = EDriftwakeResearchNode::Guns;
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
+UCLASS()
+class DRIFTWAKE_API AHomesteadBusinessActor : public AActor, public IDriftwakeInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AHomesteadBusinessActor();
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Business")
+	EDriftwakeBusinessKind Kind = EDriftwakeBusinessKind::Shipping;
+
+protected:
+	void Accrue(float DeltaSeconds);
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Business")
+	bool bBuilt = false;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Business")
+	int32 Rank = 0;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Business")
+	float PendingIncome = 0.f;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Business")
+	FString OwnerName;
+
+	float UnbankedFraction = 0.f;
+};
+
+UCLASS()
+class DRIFTWAKE_API AHavenCosmeticVendorActor : public AActor, public IDriftwakeInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AHavenCosmeticVendorActor();
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cosmetic")
+	FName CosmeticId = TEXT("helmet-dusk");
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
+UCLASS()
+class DRIFTWAKE_API AShipCargoAccessActor : public AActor, public IDriftwakeInteractable
+{
+	GENERATED_BODY()
+
+public:
+	AShipCargoAccessActor();
+	virtual void Interact(APawn* InstigatorPawn) override;
+	virtual FText GetInteractPrompt() const override;
+	virtual bool CanInteract(const APawn* InstigatorPawn) const override;
+
+	void BindToCargo(UInventoryComponent* InCargo);
+
+protected:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	UPROPERTY()
+	TObjectPtr<UInventoryComponent> Cargo;
+};

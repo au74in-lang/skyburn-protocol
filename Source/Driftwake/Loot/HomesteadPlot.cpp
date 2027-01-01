@@ -1,6 +1,7 @@
 // Copyright Driftwake. All Rights Reserved.
 
 #include "Loot/HomesteadPlot.h"
+#include "Loot/DriftwakeEconomyCatalog.h"
 #include "Framework/DriftwakePlayerController.h"
 #include "Framework/DriftwakePlayerState.h"
 #include "Components/BoxComponent.h"
@@ -26,6 +27,18 @@ AHomesteadPlot::AHomesteadPlot()
 	{
 		Marker->SetStaticMesh(CubeMesh.Object);
 		Marker->SetRelativeScale3D(FVector(8.f, 8.f, 0.15f));
+	}
+}
+
+void AHomesteadPlot::BeginPlay()
+{
+	Super::BeginPlay();
+	if (UDriftwakeEconomyCatalog* Catalog = UDriftwakeEconomyCatalog::Get(this))
+	{
+		if (const FDriftwakePlotRow* Row = Catalog->FindPlot(PlotId))
+		{
+			ClaimCost = Row->Price;
+		}
 	}
 }
 
@@ -74,9 +87,20 @@ void AHomesteadPlot::ConfirmClaim(APawn* InstigatorPawn)
 	{
 		return;
 	}
+	if (FVector::Dist(InstigatorPawn->GetActorLocation(), GetActorLocation()) > 480.f)
+	{
+		return;
+	}
 
 	ADriftwakePlayerState* PS = InstigatorPawn->GetPlayerState<ADriftwakePlayerState>();
-	if (!PS || !PS->SpendCurrency(ClaimCost))
+	if (UDriftwakeEconomyCatalog* Catalog = UDriftwakeEconomyCatalog::Get(this))
+	{
+		if (const FDriftwakePlotRow* Row = Catalog->FindPlot(PlotId))
+		{
+			ClaimCost = Row->Price;
+		}
+	}
+	if (!PS || ClaimCost < 0 || !PS->SpendCurrency(ClaimCost))
 	{
 		return;
 	}

@@ -1,0 +1,20 @@
+---,CosmeticId,DisplayName,Slot,Price,bSecretUnlock
+frame-male,frame-male,Male frame,Frame,0,False
+frame-female,frame-female,Female frame,Frame,0,False
+helmet-stock,helmet-stock,Stock helmet,Helmet,0,False
+helmet-dusk,helmet-dusk,Dusk helmet,Helmet,45,False
+suit-a,suit-a,Suit A,Suit,40,False
+suit-b,suit-b,Suit B,Suit,40,False
+suit-c,suit-c,Suit C,Suit,55,False
+suit-d,suit-d,Suit D,Suit,70,False
+scarf,scarf,Scarf,Scarf,35,False
+visor,visor,Visor,Visor,50,False
+skin-ion,skin-ion,Ion,ShipSkin,0,False
+skin-ember,skin-ember,Ember,ShipSkin,45,False
+skin-bloom,skin-bloom,Bloom,ShipSkin,45,False
+skin-moss,skin-moss,Moss,ShipSkin,60,False
+skin-frost,skin-frost,Frost,ShipSkin,60,False
+skin-nightwake,skin-nightwake,Nightwake,ShipSkin,90,False
+secret-voidheart,secret-voidheart,Voidheart cosmetic,Secret,0,True
+secret-prismseed,secret-prismseed,Prism seed cosmetic,Secret,0,True
+secret-echomask,secret-echomask,Echo mask cosmetic,Secret,0,True

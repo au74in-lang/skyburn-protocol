@@ -1,6 +1,7 @@
 // Copyright Driftwake. All Rights Reserved.
 
 #include "Loot/HavenCasinoActor.h"
+#include "Loot/DriftwakeEconomyCatalog.h"
 #include "Framework/DriftwakePlayerState.h"
 #include "Framework/DriftwakeGameState.h"
 #include "Components/StaticMeshComponent.h"
@@ -40,8 +41,23 @@ void AHavenCasinoActor::Interact(APawn* InstigatorPawn)
 		return;
 	}
 
+	const ADriftwakeGameState* GS = GetWorld() ? GetWorld()->GetGameState<ADriftwakeGameState>() : nullptr;
+	if (GS && GS->GetCurrentPlanet() != EDriftwakePlanet::Haven)
+	{
+		return;
+	}
+
+	UDriftwakeEconomyCatalog* Catalog = UDriftwakeEconomyCatalog::Get(this);
+	const FDriftwakeCasinoPayoutRow* Payout = Catalog ? Catalog->FindCasino(Game) : nullptr;
+	const int32 LowBet = Payout ? Payout->BetLow : 10;
+	const int32 HighBet = Payout ? Payout->BetHigh : 25;
+	if (BetAmount != LowBet && BetAmount != HighBet)
+	{
+		BetAmount = LowBet;
+	}
+
 	ADriftwakePlayerState* PS = InstigatorPawn->GetPlayerState<ADriftwakePlayerState>();
-	if (!PS || !PS->SpendCurrency(BetAmount))
+	if (!PS || BetAmount <= 0 || !PS->SpendCurrency(BetAmount))
 	{
 		return;
 	}
@@ -58,32 +74,44 @@ void AHavenCasinoActor::Interact(APawn* InstigatorPawn)
 
 void AHavenCasinoActor::PlayRoulette(ADriftwakePlayerState* PS)
 {
+	UDriftwakeEconomyCatalog* Catalog = UDriftwakeEconomyCatalog::Get(this);
+	const FDriftwakeCasinoPayoutRow* Payout = Catalog ? Catalog->FindCasino(EDriftwakeCasinoGame::Roulette) : nullptr;
+	const float RedBlack = Payout ? Payout->PrimaryPayout : 2.f;
+	const float Green = Payout ? Payout->SecondaryPayout : 14.f;
+
 	const int32 Pocket = FMath::RandRange(0, 36);
 	const bool bGreen = Pocket == 0;
 	const bool bBlack = !bGreen && Pocket % 2 == 0;
 	const bool bRed = !bGreen && !bBlack;
 	if (bRed)
 	{
-		PS->AddCurrency(BetAmount * 2);
+		PS->AddCurrency(FMath::RoundToInt(BetAmount * RedBlack));
 	}
 	else if (bGreen)
 	{
-		// Greybox table bets red. Green is a loss unless a later menu offers the green bet.
+		// Greybox table bets red. Green pays 14x only when a later menu offers the green bet.
+		(void)Green;
 	}
 }
 
 void AHavenCasinoActor::PlaySlots(ADriftwakePlayerState* PS)
 {
+	UDriftwakeEconomyCatalog* Catalog = UDriftwakeEconomyCatalog::Get(this);
+	const FDriftwakeCasinoPayoutRow* Payout = Catalog ? Catalog->FindCasino(EDriftwakeCasinoGame::Slots) : nullptr;
+	const float ThreeKind = Payout ? Payout->PrimaryPayout : 8.f;
+	const float RelicThree = Payout ? Payout->SecondaryPayout : 16.f;
+	const float TwoKind = Payout ? Payout->TertiaryPayout : 1.5f;
+
 	const int32 A = FMath::RandRange(0, 4);
 	const int32 B = FMath::RandRange(0, 4);
 	const int32 C = FMath::RandRange(0, 4);
 	if (A == B && B == C)
 	{
-		PS->AddCurrency(BetAmount * (A == 3 ? 16 : 8));
+		PS->AddCurrency(FMath::RoundToInt(BetAmount * (A == 3 ? RelicThree : ThreeKind)));
 	}
 	else if (A == B || B == C || A == C)
 	{
-		PS->AddCurrency(FMath::RoundToInt(BetAmount * 1.5f));
+		PS->AddCurrency(FMath::RoundToInt(BetAmount * TwoKind));
 	}
 }
 
@@ -121,6 +149,12 @@ namespace
 
 void AHavenCasinoActor::PlayBlackjack(ADriftwakePlayerState* PS)
 {
+	UDriftwakeEconomyCatalog* Catalog = UDriftwakeEconomyCatalog::Get(this);
+	const FDriftwakeCasinoPayoutRow* Payout = Catalog ? Catalog->FindCasino(EDriftwakeCasinoGame::Blackjack) : nullptr;
+	const float WinPay = Payout ? Payout->PrimaryPayout : 2.f;
+	const float NaturalPay = Payout ? Payout->SecondaryPayout : 2.5f;
+	const float PushPay = Payout ? Payout->TertiaryPayout : 1.f;
+
 	TArray<int32> Player;
 	TArray<int32> Dealer;
 	Player.Add(DrawCard());
@@ -146,19 +180,29 @@ void AHavenCasinoActor::PlayBlackjack(ADriftwakePlayerState* PS)
 	if (DealerValue > 21 || PlayerValue > DealerValue)
 	{
 		const bool bNatural = PlayerValue == 21 && Player.Num() == 2;
-		PS->AddCurrency(bNatural ? FMath::RoundToInt(BetAmount * 2.5f) : BetAmount * 2);
+		PS->AddCurrency(FMath::RoundToInt(BetAmount * (bNatural ? NaturalPay : WinPay)));
 	}
 	else if (PlayerValue == DealerValue)
 	{
-		PS->AddCurrency(BetAmount);
+		PS->AddCurrency(FMath::RoundToInt(BetAmount * PushPay));
 	}
 }
 
 void AHavenCasinoActor::PlayDice(ADriftwakePlayerState* PS)
 {
+	UDriftwakeEconomyCatalog* Catalog = UDriftwakeEconomyCatalog::Get(this);
+	const FDriftwakeCasinoPayoutRow* Payout = Catalog ? Catalog->FindCasino(EDriftwakeCasinoGame::Dice) : nullptr;
+	const float HighLow = Payout ? Payout->PrimaryPayout : 2.f;
+	const float Seven = Payout ? Payout->SecondaryPayout : 4.f;
+
 	const int32 Total = FMath::RandRange(1, 6) + FMath::RandRange(1, 6);
 	if (Total >= 8)
 	{
-		PS->AddCurrency(BetAmount * 2);
+		PS->AddCurrency(FMath::RoundToInt(BetAmount * HighLow));
+	}
+	else if (Total == 7)
+	{
+		// Greybox bets high. Seven pays 4x only on a seven bet from a later menu.
+		(void)Seven;
 	}
 }
