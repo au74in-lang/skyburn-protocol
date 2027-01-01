@@ -132,6 +132,7 @@ void USkyburnProtocolShipHUDWidget::RefreshFromShip(const ASkyburnProtocolShipPa
 
 	if (PromptLabel)
 	{
-		PromptLabel->SetText(Ship->GetFlightPrompt());
+		const bool bStartupPrompt = Ship->HasPilot() && !Ship->AreEnginesReady();
+		PromptLabel->SetText(bStartupPrompt ? FText::GetEmpty() : Ship->GetFlightPrompt());
 	}
 }

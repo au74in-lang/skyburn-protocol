@@ -280,10 +280,28 @@ APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(ACon
 	}
 	const float Radius = 42.f;
 	const float HalfHeight = 92.f;
+	auto IsWalkableFloor = [](const AActor* Actor) -> bool
+	{
+		if (!Actor)
+		{
+			return false;
+		}
+		const FString Label = Actor->GetActorNameOrLabel();
+		return Label.Contains(TEXT("PlayGround")) || Label.Contains(TEXT("HangarFloor")) || Label.Contains(TEXT("Floor"));
+	};
 	auto Blocked = [&](const FVector& Location) -> bool
 	{
+		TArray<FOverlapResult> Hits;
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolSpawnSweep), false);
-		return World->OverlapBlockingTestByChannel(Location, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
+		World->OverlapMultiByChannel(Hits, Location + FVector(0.f, 0.f, 2.f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
+		for (const FOverlapResult& Hit : Hits)
+		{
+			if (Hit.bBlockingHit && Hit.GetActor() && !IsWalkableFloor(Hit.GetActor()))
+			{
+				return true;
+			}
+		}
+		return false;
 	};
 
 	if (Blocked(ClearTransform.GetLocation()))
@@ -295,11 +313,12 @@ APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(ACon
 		{
 			if (AActor* OverlapActor = Overlap.GetActor())
 			{
-				UE_LOG(LogSkyburnProtocol, Warning, TEXT("SPAWNOVERLAP %s at %s"), *OverlapActor->GetName(), *OverlapActor->GetActorLocation().ToCompactString());
-				if (!OverlapActor->GetActorNameOrLabel().Contains(TEXT("PlayGround")))
+				if (IsWalkableFloor(OverlapActor))
 				{
-					OverlapActor->AddActorWorldOffset(FVector(400.f, 0.f, 0.f));
+					continue;
 				}
+				UE_LOG(LogSkyburnProtocol, Warning, TEXT("SPAWNOVERLAP %s at %s"), *OverlapActor->GetName(), *OverlapActor->GetActorLocation().ToCompactString());
+				OverlapActor->AddActorWorldOffset(FVector(400.f, 0.f, 0.f));
 			}
 		}
 		const FVector Origin = ClearTransform.GetLocation();

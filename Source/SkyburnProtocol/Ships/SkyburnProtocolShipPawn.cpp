@@ -105,9 +105,13 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(Collision);
-	CameraBoom->TargetArmLength = 700.f;
+	CameraBoom->TargetArmLength = 2200.f;
 	CameraBoom->bUsePawnControlRotation = true;
-	CameraBoom->SocketOffset = FVector(0.f, 0.f, 120.f);
+	CameraBoom->SocketOffset = FVector(0.f, 0.f, 0.f);
+	CameraBoom->bDoCollisionTest = true;
+	CameraBoom->ProbeSize = 12.f;
+	CameraBoom->ProbeChannel = ECC_Camera;
+	CameraBoom->SetRelativeRotation(FRotator(-10.f, 180.f, 0.f));
 
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
@@ -298,6 +302,17 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 			{
 				InteractSphere->SetSphereRadius(WorldBounds.GetExtent().GetMax() + 200.f);
 			}
+			if (CameraBoom)
+			{
+				const FVector TopCenter(WorldBounds.GetCenter().X, WorldBounds.GetCenter().Y, WorldBounds.Max.Z + 150.f);
+				CameraBoom->SetWorldLocation(TopCenter);
+				const float ShipLength = FMath::Max(WorldBounds.GetSize().X, WorldBounds.GetSize().Y);
+				CameraBoom->TargetArmLength = FMath::Clamp(ShipLength * 1.8f, 2000.f, 2400.f);
+				CameraBoom->SetRelativeRotation(FRotator(-10.f, 180.f, 0.f));
+				CameraBoom->bDoCollisionTest = true;
+				CameraBoom->ProbeSize = 12.f;
+				UE_LOG(LogTemp, Log, TEXT("SHIPCAM arm=%.0f top=(%.0f,%.0f,%.0f)"), CameraBoom->TargetArmLength, TopCenter.X, TopCenter.Y, TopCenter.Z);
+			}
 			auto BlockCamera = [](UStaticMeshComponent* MeshComp)
 			{
 				if (!MeshComp)
@@ -385,6 +400,7 @@ bool ASkyburnProtocolShipPawn::TryEnter(ASkyburnProtocolCharacter* Character)
 	Character->AttachToActor(this, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	Character->DisableInput(Cast<APlayerController>(PC));
 	PC->Possess(this);
+	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE enter"));
 
 	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 	const bool bWarm = (Now - LastEngineStopTime) <= SkyburnProtocolShipTuning::WarmRestartWindowSeconds;
@@ -795,6 +811,7 @@ bool ASkyburnProtocolShipPawn::CanLandNow(const FHitResult& GroundHit) const
 void ASkyburnProtocolShipPawn::EnterLandedState(const FHitResult& GroundHit)
 {
 	bLanded = true;
+	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE landed"));
 	bGearDown = true;
 	FlightVelocity = FVector::ZeroVector;
 	const FVector Snap = GroundHit.ImpactPoint + FVector(0.f, 0.f, bImportedHull ? 40.f : SkyburnProtocolShipTuning::ShipClearanceCm);
@@ -813,6 +830,7 @@ void ASkyburnProtocolShipPawn::EnterLandedState(const FHitResult& GroundHit)
 void ASkyburnProtocolShipPawn::BeginTakeoff()
 {
 	bLanded = false;
+	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE takeoff"));
 	TakeoffGraceRemaining = SkyburnProtocolShipTuning::TakeoffGraceSeconds;
 	Collision->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	const FVector Lifted = GetActorLocation() + FVector(0.f, 0.f, 80.f);
@@ -874,6 +892,7 @@ void ASkyburnProtocolShipPawn::UpdateEngineStartup(float DeltaSeconds)
 	if (EngineStartupProgress >= 1.f)
 	{
 		bEnginesReady = true;
+		UE_LOG(LogTemp, Log, TEXT("SHIPSTATE engines-ready"));
 		bEngineStarting = false;
 		MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::ShipEngine), static_cast<uint8>(ESkyburnProtocolFX::EngineExhaust), GetActorLocation());
 	}

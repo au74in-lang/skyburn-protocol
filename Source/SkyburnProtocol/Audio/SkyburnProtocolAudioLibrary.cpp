@@ -44,17 +44,45 @@ void USkyburnProtocolAudioLibrary::PlayEvent(UObject* WorldContext, ESkyburnProt
 
 	const int32 Variation = FMath::RandRange(1, 3);
 	const FString Path = SoundPathFor(Event, Tier, Variation);
-	USoundBase* Sound = Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(), nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
+	static TMap<FString, TWeakObjectPtr<USoundBase>> SoundCache;
+	static TSet<FString> MissingSounds;
+	auto LoadCached = [&](const FString& SoundPath) -> USoundBase*
+	{
+		if (USoundBase* Cached = SoundCache.FindRef(SoundPath).Get())
+		{
+			return Cached;
+		}
+		if (MissingSounds.Contains(SoundPath))
+		{
+			return nullptr;
+		}
+		USoundBase* Loaded = Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(), nullptr, *SoundPath, nullptr, LOAD_NoWarn | LOAD_Quiet));
+		if (Loaded)
+		{
+			SoundCache.Add(SoundPath, Loaded);
+		}
+		else
+		{
+			MissingSounds.Add(SoundPath);
+		}
+		return Loaded;
+	};
+	USoundBase* Sound = LoadCached(Path);
 	if (!Sound)
 	{
-		const FString Fallback = SoundPathFor(Event, Tier, 1);
-		Sound = Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(), nullptr, *Fallback, nullptr, LOAD_NoWarn | LOAD_Quiet));
+		Sound = LoadCached(SoundPathFor(Event, Tier, 1));
 	}
 	if (!Sound)
 	{
 		return;
 	}
 
-	USoundAttenuation* Attenuation = LoadObject<USoundAttenuation>(nullptr, TEXT("/Game/Audio/ATT_World.ATT_World"));
+	static TWeakObjectPtr<USoundAttenuation> CachedAttenuation;
+	USoundAttenuation* Attenuation = CachedAttenuation.Get();
+	if (!Attenuation)
+	{
+		Attenuation = LoadObject<USoundAttenuation>(nullptr, TEXT("/Game/Audio/ATT_World.ATT_World"));
+		CachedAttenuation = Attenuation;
+	}
 	UGameplayStatics::PlaySoundAtLocation(World, Sound, Location, 1.f, 1.f, 0.f, Attenuation);
 }

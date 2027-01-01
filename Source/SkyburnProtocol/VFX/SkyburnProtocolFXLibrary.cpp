@@ -4,6 +4,7 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Engine/World.h"
+#include "Containers/Map.h"
 
 namespace SkyburnProtocolFXPrivate
 {
@@ -13,7 +14,26 @@ namespace SkyburnProtocolFXPrivate
 		{
 			return nullptr;
 		}
-		return LoadObject<UNiagaraSystem>(nullptr, *Path);
+		static TMap<FString, TWeakObjectPtr<UNiagaraSystem>> Cache;
+		static TSet<FString> Missing;
+		if (UNiagaraSystem* Cached = Cache.FindRef(Path).Get())
+		{
+			return Cached;
+		}
+		if (Missing.Contains(Path))
+		{
+			return nullptr;
+		}
+		UNiagaraSystem* Loaded = LoadObject<UNiagaraSystem>(nullptr, *Path);
+		if (Loaded)
+		{
+			Cache.Add(Path, Loaded);
+		}
+		else
+		{
+			Missing.Add(Path);
+		}
+		return Loaded;
 	}
 
 	static void SpawnLoaded(UObject* WorldContext, UNiagaraSystem* System, const FVector& Location, const FRotator& Rotation)

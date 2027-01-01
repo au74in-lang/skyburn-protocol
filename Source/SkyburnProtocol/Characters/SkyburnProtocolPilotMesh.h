@@ -176,7 +176,7 @@ inline void SkyburnProtocolAttachHelmet(ACharacter* Character)
 	UE_LOG(LogTemp, Log, TEXT("ANIM helmet=attached"));
 }
 
-inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString& Name)
+inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString& Name, float LabelHeight = 90.f)
 {
 	if (!Character || Name.IsEmpty())
 	{
@@ -197,14 +197,16 @@ inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString&
 	{
 		NameLabel = NewObject<UTextRenderComponent>(Character, TEXT("NpcName"));
 		NameLabel->SetupAttachment(Character->GetCapsuleComponent());
-		NameLabel->SetRelativeLocation(FVector(0.f, 0.f, 96.f));
+		NameLabel->SetRelativeLocation(FVector(0.f, 0.f, LabelHeight));
 		NameLabel->SetHorizontalAlignment(EHTA_Center);
 		NameLabel->SetTextRenderColor(FColor(235, 230, 210));
 		NameLabel->SetWorldSize(26.f);
 		NameLabel->RegisterComponent();
 	}
 	NameLabel->SetText(FText::FromString(Name));
-	NameLabel->SetCullDistance(900.f);
+	NameLabel->SetHiddenInGame(false);
+	NameLabel->SetVisibility(true);
+	NameLabel->SetCullDistance(2000.f);
 
 	UStaticMeshComponent* Backplate = nullptr;
 	TArray<UStaticMeshComponent*> Plates;
@@ -224,8 +226,10 @@ inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString&
 			Backplate = NewObject<UStaticMeshComponent>(Character, TEXT("NpcNamePlate"));
 			Backplate->SetupAttachment(Character->GetCapsuleComponent());
 			Backplate->SetStaticMesh(Cube);
-			Backplate->SetRelativeLocation(FVector(-4.f, 0.f, 96.f));
-			Backplate->SetRelativeScale3D(FVector(0.04f, 1.4f, 0.28f));
+			Backplate->SetRelativeLocation(FVector(-8.f, 0.f, LabelHeight));
+			Backplate->SetRelativeScale3D(FVector(0.08f, 1.8f, 0.34f));
+			Backplate->SetHiddenInGame(false);
+			Backplate->SetVisibility(true);
 			Backplate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Backplate->RegisterComponent();
 			if (UMaterialInterface* Base = Cast<UMaterialInterface>(SkyburnProtocolQuietLoad(UMaterialInterface::StaticClass(), TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"))))
@@ -239,7 +243,10 @@ inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString&
 	}
 	if (Backplate)
 	{
-		Backplate->SetCullDistance(900.f);
+		Backplate->SetRelativeLocation(FVector(-8.f, 0.f, LabelHeight));
+		Backplate->SetHiddenInGame(false);
+		Backplate->SetVisibility(true);
+		Backplate->SetCullDistance(2000.f);
 	}
 }
 

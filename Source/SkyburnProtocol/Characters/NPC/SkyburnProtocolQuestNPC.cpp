@@ -39,7 +39,7 @@ void ASkyburnProtocolQuestNPC::ApplyAppearance()
 	}
 	const FLinearColor Suit = bOrrin ? FLinearColor(0.42f, 0.43f, 0.45f) : FLinearColor(0.12f, 0.20f, 0.42f);
 	SkyburnProtocolApplyPilotMesh(this, !bOrrin, Suit);
-	SkyburnProtocolAttachNameLabel(this, DisplayName.ToString());
+	SkyburnProtocolAttachNameLabel(this, DisplayName.ToString(), bOrrin ? 90.f : 72.f);
 	UE_LOG(LogTemp, Log, TEXT("HUB label=%s id=%s"), *DisplayName.ToString(), *NPCId.ToString());
 }
 
