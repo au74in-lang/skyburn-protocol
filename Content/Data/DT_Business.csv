@@ -1,0 +1,4 @@
+---,Kind,BuildCost,IncomeRank1,IncomeRank2,IncomeRank3,IncomeRank4,PendingCap,OfflineCatchupSeconds
+Shipping,Shipping,60,0.28,0.48,0.74,1.10,180,600
+Refinery,Refinery,70,0.10,0.18,0.28,0.42,180,600
+YardShop,YardShop,65,0.18,0.32,0.50,0.76,180,600

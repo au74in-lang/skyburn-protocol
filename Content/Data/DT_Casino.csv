@@ -1,0 +1,5 @@
+---,Game,BetLow,BetHigh,PrimaryPayout,SecondaryPayout,TertiaryPayout,SpecialPayout
+Roulette,Roulette,10,25,2,14,0,0
+Slots,Slots,10,25,8,16,1.5,0
+Blackjack,Blackjack,10,25,2,2.5,1,0
+Dice,Dice,10,25,2,4,0,0

@@ -1,0 +1,7 @@
+---,ContainerType,bRich,WeightSecret,WeightLegendary,WeightEpic,WeightRare,WeightUncommon,WeightCommon,GearChance,MinRolls,MaxRolls
+Crate,Crate,False,2,18,60,120,260,540,0.34,1,2
+Locker,Locker,False,2,18,60,120,260,540,0.34,1,2
+DisplayCase,DisplayCase,True,3.5,28,80,150,280,458.5,0.22,1,2
+Vault,Vault,True,3.5,28,80,150,280,458.5,0.22,2,4
+RaiderDrop,RaiderDrop,False,2,18,60,120,260,540,0.34,1,2
+DeathBag,DeathBag,False,0,0,0,0,0,0,0,0,0

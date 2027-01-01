@@ -20,6 +20,7 @@ class DRIFTWAKE_API AHomesteadPlot : public AActor, public IDriftwakeInteractabl
 public:
 	AHomesteadPlot();
 
+	virtual void BeginPlay() override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	virtual void Interact(APawn* InstigatorPawn) override;

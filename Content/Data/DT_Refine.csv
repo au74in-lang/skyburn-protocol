@@ -1,0 +1,4 @@
+---,InputA,InputAQty,InputB,InputBQty,OutputId,OutputValue
+refine-alloy,scrap,2,,0,alloy,58
+refine-seal,plating,1,coolant,1,seal,96
+refine-core,coil,1,,0,core,150
