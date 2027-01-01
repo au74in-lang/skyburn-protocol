@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "World/SkyburnProtocolHavenOutskirts.h"
+#include "World/WorldLayoutActor.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/PointLight.h"
@@ -25,6 +26,11 @@ ASkyburnProtocolHavenOutskirts::ASkyburnProtocolHavenOutskirts()
 void ASkyburnProtocolHavenOutskirts::EnsureInWorld(UWorld* World)
 {
 	if (!World)
+	{
+		return;
+	}
+	// Authored maps such as L_Haven_Island already contain the island; do not add the old hub outskirts.
+	if (AWorldLayoutActor::WorldHasAuthoredLandscape(World))
 	{
 		return;
 	}

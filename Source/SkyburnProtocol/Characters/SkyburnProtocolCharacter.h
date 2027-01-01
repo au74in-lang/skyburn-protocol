@@ -193,6 +193,30 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UAnimSequence> CurrentLocomotionClip;
 
+	/** True: use the camera values set on this Blueprint or placed instance (arm length, socket offset, camera rotation, FOV) and never overwrite them at runtime. Wall/ceiling pull-in, pitch limits, free look and ADS still apply relative to those values. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Camera")
+	bool bUseManualCameraSettings = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Camera", meta = (ClampMin = "-89.0", ClampMax = "0.0"))
+	float ManualPitchMin = -30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Camera", meta = (ClampMin = "0.0", ClampMax = "89.0"))
+	float ManualPitchMax = 25.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Camera", meta = (ClampMin = "-89.0", ClampMax = "0.0"))
+	float ManualADSPitchMin = -45.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Camera", meta = (ClampMin = "0.0", ClampMax = "89.0"))
+	float ManualADSPitchMax = 40.f;
+
+	/** Free look may tilt the view this many degrees up or down from the pitch when free look began. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Camera", meta = (ClampMin = "0.0", ClampMax = "89.0"))
+	float FreeLookTiltLimit = 15.f;
+
+	FVector ManualShoulderOffset = FVector::ZeroVector;
+	FRotator ManualCameraRotation = FRotator::ZeroRotator;
+	bool bManualCameraCaptured = false;
+	void CaptureManualCameraSettings();
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
 

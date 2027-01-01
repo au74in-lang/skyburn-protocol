@@ -184,9 +184,22 @@ void ASkyburnProtocolCharacter::UpdateLocomotionClip()
 	}
 }
 
+void ASkyburnProtocolCharacter::CaptureManualCameraSettings()
+{
+	if (!bUseManualCameraSettings || bManualCameraCaptured || !CameraBoom || !FollowCamera)
+	{
+		return;
+	}
+	bManualCameraCaptured = true;
+	ManualShoulderOffset = CameraBoom->SocketOffset;
+	ManualCameraRotation = FollowCamera->GetRelativeRotation();
+	CameraFOV = FollowCamera->FieldOfView;
+}
+
 void ASkyburnProtocolCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	CaptureManualCameraSettings();
 	TryLoadMannequin();
 	SkyburnProtocolHideExtraMeshes(this);
 	UAnimSequence* FoundCrouchIdle = CrouchIdleClip;
@@ -206,6 +219,11 @@ void ASkyburnProtocolCharacter::BeginPlay()
 			GI->SaveConfig();
 		}
 		CameraFOV = FMath::Clamp(GI->SavedCameraFOV, SkyburnProtocolConstants::MinCameraFOV, SkyburnProtocolConstants::MaxCameraFOV);
+		if (bUseManualCameraSettings && FollowCamera)
+		{
+			// Manual camera: the FOV set on the FollowCamera component wins over the saved setting.
+			CameraFOV = FollowCamera->FieldOfView;
+		}
 		CameraPreset = GI->SavedCameraPreset == 0 ? 0 : 1;
 		// Released game: framing is fixed to the xQc preset; only dev builds may use the classic preset.
 		if (!GI->bShowDevCameraOptions) { CameraPreset = 1; }
@@ -506,20 +524,20 @@ void ASkyburnProtocolCharacter::ClampOnFootPitch()
 	}
 	FRotator CR = Controller->GetControlRotation();
 	const float Pitch = FRotator::NormalizeAxis(CR.Pitch);
-	float MinP = -30.f;
-	float MaxP = 25.f;
+	float MinP = ManualPitchMin;
+	float MaxP = ManualPitchMax;
 	if (bADS && IsGunDrawn())
 	{
-		MinP = -45.f;
-		MaxP = 40.f;
+		MinP = ManualADSPitchMin;
+		MaxP = ManualADSPitchMax;
 	}
 	if (bFreeLook || bFreeLookReturning)
 	{
-		MinP = FMath::Max(MinP, FreeLookLockedPitch - 15.f);
-		MaxP = FMath::Min(MaxP, FreeLookLockedPitch + 15.f);
+		MinP = FMath::Max(MinP, FreeLookLockedPitch - FreeLookTiltLimit);
+		MaxP = FMath::Min(MaxP, FreeLookLockedPitch + FreeLookTiltLimit);
 		if (MinP > MaxP)
 		{
-			MinP = MaxP = FMath::Clamp(FreeLookLockedPitch, -30.f, 25.f);
+			MinP = MaxP = FMath::Clamp(FreeLookLockedPitch, ManualPitchMin, ManualPitchMax);
 		}
 	}
 	const float Clamped = FMath::Clamp(Pitch, MinP, MaxP);
@@ -1008,6 +1026,12 @@ static TAutoConsoleVariable<int32> CVarSkyburnCameraPreset(
 
 FVector ASkyburnProtocolCharacter::GetCameraShoulderOffset() const
 {
+	if (bUseManualCameraSettings && bManualCameraCaptured)
+	{
+		FVector Offset = ManualShoulderOffset;
+		Offset.Y = bRightShoulder ? FMath::Abs(Offset.Y) : -FMath::Abs(Offset.Y);
+		return Offset;
+	}
 	if (CameraPreset == 0)
 	{
 		return FVector(0.f, bRightShoulder ? 70.f : -70.f, 55.f - 52.f); // boom pivot raised to the shoulder
@@ -1036,6 +1060,15 @@ void ASkyburnProtocolCharacter::ApplyCameraPreset()
 	CameraBoom->bEnableCameraLag = false;
 	CameraBoom->bEnableCameraRotationLag = false;
 	CameraBoom->bDoCollisionTest = true;
+	if (bUseManualCameraSettings)
+	{
+		if (bManualCameraCaptured)
+		{
+			FollowCamera->SetRelativeRotation(ManualCameraRotation);
+			CameraBoom->SocketOffset = GetCameraShoulderOffset();
+		}
+		return;
+	}
 	if (CameraPreset == 0)
 	{
 		CameraBoom->TargetArmLength = 200.f;
@@ -1809,7 +1842,7 @@ void ASkyburnProtocolCharacter::ApplyFreeLookBoom()
 	{
 		bFreeLookBoomActive = false;
 		CameraBoom->bUsePawnControlRotation = true;
-		FollowCamera->SetRelativeRotation(FRotator((CameraPreset == 0) ? 0.f : -3.f, 0.f, 0.f));
+		FollowCamera->SetRelativeRotation((bUseManualCameraSettings && bManualCameraCaptured) ? ManualCameraRotation : FRotator((CameraPreset == 0) ? 0.f : -3.f, 0.f, 0.f));
 	}
 }
 
@@ -1844,7 +1877,7 @@ void ASkyburnProtocolCharacter::UpdateOnFootCamera(float DeltaSeconds)
 	const float NewPivotZ = FMath::FInterpTo(CurPivotZ, TargetPivotZ, DeltaSeconds, 10.f);
 	CameraBoom->SetRelativeLocation(FVector(0.f, 0.f, NewPivotZ));
 
-	const float BaseArm = (CameraPreset == 0) ? 200.f : 255.f;
+	const float BaseArm = (bUseManualCameraSettings && bManualCameraCaptured) ? CameraBoom->TargetArmLength : ((CameraPreset == 0) ? 200.f : 255.f);
 	UWorld* World = GetWorld();
 	const FVector Pivot = CameraBoom->GetComponentLocation();
 

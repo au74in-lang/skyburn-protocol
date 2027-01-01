@@ -9,6 +9,7 @@
 #include "Ships/SkyburnProtocolShipPawn.h"
 #include "Ships/SkyburnProtocolParkedShip.h"
 #include "World/GreyboxBootstrap.h"
+#include "World/WorldLayoutActor.h"
 #include "Characters/NPC/SkyburnProtocolQuestNPC.h"
 #include "Characters/NPC/SkyburnProtocolCosmeticsVendor.h"
 #include "Loot/HomesteadEconomyActors.h"
@@ -84,6 +85,11 @@ ASkyburnProtocolGameMode::ASkyburnProtocolGameMode()
 	PlayerStateClass = ASkyburnProtocolPlayerState::StaticClass();
 	PlayerControllerClass = ASkyburnProtocolPlayerController::StaticClass();
 	DefaultPawnClass = ASkyburnProtocolCharacter::StaticClass();
+	// Use the editable player Blueprint when it exists, so a spawned player matches the placed BP_SkyburnPlayer.
+	if (UClass* PlayerBP = LoadClass<APawn>(nullptr, TEXT("/Game/Characters/BP_SkyburnPlayer.BP_SkyburnPlayer_C")))
+	{
+		DefaultPawnClass = PlayerBP;
+	}
 	HUDClass = ASkyburnProtocolHUD::StaticClass();
 }
 
@@ -522,6 +528,24 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 	if (!World || Planet != ESkyburnProtocolPlanet::Haven)
 	{
 		return;
+	}
+
+	// Authored maps (L_Haven_Island) already place the hangar, lights and signs. Only clear the
+	// editor-only parked Skiff preview so the GameMode ship is the single Skiff on pad I-01.
+	for (TActorIterator<AWorldLayoutActor> It(World); It; ++It)
+	{
+		if (*It && (*It)->bAuthoredMap)
+		{
+			for (TActorIterator<ASkyburnProtocolParkedShip> PIt(World); PIt; ++PIt)
+			{
+				if (*PIt) { (*PIt)->Destroy(); }
+			}
+			for (TActorIterator<AStaticMeshActor> MIt(World); MIt; ++MIt)
+			{
+				if (*MIt && (*MIt)->GetActorNameOrLabel().Contains(TEXT("ParkedLoanSkiff"))) { (*MIt)->Destroy(); }
+			}
+			return;
+		}
 	}
 
 	const FVector Spawn(0.f, -2200.f, 120.f);
