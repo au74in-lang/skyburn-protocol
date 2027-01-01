@@ -1,20 +1,22 @@
 # Setup for a first Unreal project
 
-Use **Unreal Engine 5.5**. The `.uproject` file is locked to that version.
+Use **Unreal Engine 5.9**. The `.uproject` file is locked to that version.
 
 This is the beginner path from a clean Windows PC to pressing Play on Haven. The short checklist is `Docs/FIRST_PLAY.md`.
 
-## 1. Install Epic Games Launcher and Unreal Engine 5.5
+## 1. Install Epic Games Launcher and Unreal Engine 5.9
 
 1. Download the Epic Games Launcher from epicgames.com.
 2. Sign in.
 3. Open **Unreal Engine** → **Library**.
-4. Click **+** and install **5.5**.
-5. Under 5.5 options, keep **Starter Content** optional. Templates are not required.
+4. Click **+** and install **5.9**.
+5. Under 5.9 options, keep **Starter Content** optional. Templates are not required.
 
-## 2. Install Visual Studio 2022
+## 2. Install Visual Studio
 
-1. Install Visual Studio 2022 Community.
+Unreal Engine 5.9 needs **Visual Studio 2022 17.14 or newer**, or **Visual Studio 2026**.
+
+1. Install Visual Studio 2022 Community 17.14+, or Visual Studio 2026.
 2. In the installer, check **Game development with C++**.
 3. Also check **.NET desktop development** if the installer asks for a default workload companion.
 4. Finish the install and reboot if Windows asks.
@@ -30,25 +32,25 @@ Models meshes, previews, and heightmaps are stored in Git LFS. Clone without LFS
 
 ## 4. Get the project
 
-Clone this repository to a short path such as `C:\Driftwake`.
+Clone this repository to a short path such as `C:\SkyburnProtocol`.
 
 ```bat
-git clone <repo-url> C:\Driftwake
-cd C:\Driftwake
+git clone <repo-url> C:\SkyburnProtocol
+cd C:\SkyburnProtocol
 git lfs pull
 ```
 
 ## 5. Generate project files and build
 
-1. Right-click `Driftwake.uproject` → **Generate Visual Studio project files**.
-2. Open `Driftwake.sln`.
+1. Right-click `SkyburnProtocol.uproject` → **Generate Visual Studio project files**.
+2. Open `SkyburnProtocol.sln`.
 3. Set the solution configuration to **Development Editor** and **Win64**.
-4. Build the **DriftwakeEditor** project.
+4. Build the **SkyburnProtocolEditor** project.
 5. If the build asks for a missing compiler or Windows SDK, open the Visual Studio installer and add those under Game development with C++.
 
 ## 6. Open the editor
 
-1. Double-click `Driftwake.uproject`.
+1. Double-click `SkyburnProtocol.uproject`.
 2. If Unreal asks to rebuild modules, click **Yes**.
 3. Enable these plugins if the editor asks: Enhanced Input, Niagara, MetaSound, Motion Warping, IK Rig, Control Rig, Full Body IK, Geometry Cache/Chaos, PCG, Water, Landmass, Python Editor Script Plugin, Editor Scripting Utilities.
 
@@ -56,11 +58,11 @@ git lfs pull
 
 Run each script from **Tools → Execute Python Script**. Watch the Output Log.
 
-1. `Content/Python/driftwake_bootstrap.py`  
+1. `Content/Python/skyburnprotocol_bootstrap.py`  
    Creates `/Game/Maps/L_Haven`, `L_Homestead`, and `L_Ashwake`, input assets, audio attenuation, and content folders.
-2. `Content/Art/Python/driftwake_art.py`  
+2. `Content/Art/Python/skyburnprotocol_art.py`  
    Builds master materials, imports LUTs, scaffolds Niagara under `/Game/VFX`, and writes planet post process.
-3. `Content/Python/driftwake_world.py`  
+3. `Content/Python/skyburnprotocol_world.py`  
    Places Haven, Homestead, and Ashwake layout, atmosphere volume, plot pads, vault markers, and searchlight routes.
 4. `Tools/Blender/unreal_import_models.py`  
    Imports ships, props, weapons, and pilots from `Content/Models/`.
@@ -104,4 +106,4 @@ These need editor clicks. Team notes live in `Docs/Teams/`. `ROADMAP.md` has the
 - Chaos Geometry Collections for crates, glass, and cover
 - Convolution reverb assets on interior Audio Volumes
 - Ashwake landscape sculpt, Water river, PCG foliage
-- Assign `M_DriftwakePBR` maps on imported Models meshes
+- Assign `M_SkyburnProtocolPBR` maps on imported Models meshes

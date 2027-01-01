@@ -1,4 +1,4 @@
-# Shared Blender mesh helpers for Driftwake generators.
+# Shared Blender mesh helpers for Skyburn Protocol generators.
 # Run only inside Blender. Units are meters, Z-up, +Y forward.
 
 from __future__ import annotations

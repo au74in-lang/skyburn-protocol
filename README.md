@@ -1,8 +1,10 @@
-# Driftwake
+# Skyburn Protocol
 
 Original third-person space extraction shooter.
 
-**Engine: Unreal Engine 5.5**
+The game was formerly codenamed Driftwake.
+
+**Engine: Unreal Engine 5.9**
 
 Austin is the owner. This repo is the compiling C++ foundation plus editor scripts. Greybox Play works before art exists.
 
@@ -30,4 +32,4 @@ Austin is the owner. This repo is the compiling C++ foundation plus editor scrip
 
 ## Repo layout
 
-Team folders are listed in `CONTRIBUTING-AGENTS.md`. Shared rules live in `Source/Driftwake/Core/`.
+Team folders are listed in `CONTRIBUTING-AGENTS.md`. Shared rules live in `Source/SkyburnProtocol/Core/`.

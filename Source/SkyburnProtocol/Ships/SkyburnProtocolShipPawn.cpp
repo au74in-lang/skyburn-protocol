@@ -1,0 +1,1246 @@
+// Copyright Skyburn Protocol. All Rights Reserved.
+
+#include "Ships/SkyburnProtocolShipPawn.h"
+#include "Ships/SkyburnProtocolShipCargoComponent.h"
+#include "Ships/SkyburnProtocolShipHUDWidget.h"
+#include "Ships/SkyburnProtocolShipTabletWidget.h"
+#include "Ships/SkyburnProtocolStarMapActor.h"
+#include "Characters/SkyburnProtocolCharacter.h"
+#include "Loot/Inventory/InventoryComponent.h"
+#include "Framework/SkyburnProtocolPlayerController.h"
+#include "Framework/SkyburnProtocolGameInstance.h"
+#include "Framework/SkyburnProtocolGameState.h"
+#include "Framework/SkyburnProtocolPlayerState.h"
+#include "Raids/AshwakeGameMode.h"
+#include "Raids/StarMapSubsystem.h"
+#include "Raids/AI/RaiderCharacter.h"
+#include "Raids/SearchlightPatrol.h"
+#include "Core/SkyburnProtocolDataCatalog.h"
+#include "Input/SkyburnProtocolInputConfig.h"
+#include "Combat/SkyburnProtocolCombatLibrary.h"
+#include "Components/BoxComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/InputComponent.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "GameFramework/FloatingPawnMovement.h"
+#include "GameFramework/PlayerController.h"
+#include "EnhancedInputComponent.h"
+#include "InputActionValue.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Net/UnrealNetwork.h"
+#include "UObject/ConstructorHelpers.h"
+#include "Kismet/GameplayStatics.h"
+#include "VFX/SkyburnProtocolFXLibrary.h"
+#include "Audio/SkyburnProtocolAudioLibrary.h"
+#include "World/AtmosphereBoundaryVolume.h"
+#include "CollisionQueryParams.h"
+#include "Engine/DamageEvents.h"
+#include "Blueprint/UserWidget.h"
+
+ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+	SetReplicateMovement(true);
+
+	Collision = CreateDefaultSubobject<UBoxComponent>(TEXT("Collision"));
+	Collision->InitBoxExtent(FVector(180.f, 90.f, 50.f));
+	Collision->SetCollisionProfileName(TEXT("Pawn"));
+	Collision->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	SetRootComponent(Collision);
+
+	HullMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HullMesh"));
+	HullMesh->SetupAttachment(Collision);
+	HullMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (CubeMesh.Succeeded())
+	{
+		HullMesh->SetStaticMesh(CubeMesh.Object);
+		HullMesh->SetRelativeScale3D(FVector(3.6f, 1.8f, 0.8f));
+	}
+
+	auto MakeGear = [this, &CubeMesh](const FName& Name, const FVector& Location) -> UStaticMeshComponent*
+	{
+		UStaticMeshComponent* Gear = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Gear->SetupAttachment(Collision);
+		Gear->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Gear->SetRelativeLocation(Location);
+		if (CubeMesh.Succeeded())
+		{
+			Gear->SetStaticMesh(CubeMesh.Object);
+			Gear->SetRelativeScale3D(FVector(0.18f, 0.18f, 0.55f));
+		}
+		return Gear;
+	};
+
+	GearNose = MakeGear(TEXT("GearNose"), FVector(110.f, 0.f, -70.f));
+	GearLeft = MakeGear(TEXT("GearLeft"), FVector(-70.f, -70.f, -70.f));
+	GearRight = MakeGear(TEXT("GearRight"), FVector(-70.f, 70.f, -70.f));
+
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	CameraBoom->SetupAttachment(Collision);
+	CameraBoom->TargetArmLength = 700.f;
+	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->SocketOffset = FVector(0.f, 0.f, 120.f);
+
+	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+
+	CockpitCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("CockpitCamera"));
+	CockpitCamera->SetupAttachment(Collision);
+	CockpitCamera->SetRelativeLocation(FVector(80.f, 0.f, 40.f));
+	CockpitCamera->bUsePawnControlRotation = true;
+	CockpitCamera->SetActive(false);
+
+	Movement = CreateDefaultSubobject<UFloatingPawnMovement>(TEXT("Movement"));
+	Movement->MaxSpeed = 5200.f;
+	Movement->Acceleration = 3800.f;
+	Movement->Deceleration = 3200.f;
+	Movement->SetActive(false);
+
+	Cargo = CreateDefaultSubobject<UInventoryComponent>(TEXT("Cargo"));
+	ShipCargo = CreateDefaultSubobject<USkyburnProtocolShipCargoComponent>(TEXT("ShipCargo"));
+
+	bUseControllerRotationYaw = true;
+	bUseControllerRotationPitch = true;
+	bLanded = true;
+	bGearDown = true;
+}
+
+void ASkyburnProtocolShipPawn::BeginPlay()
+{
+	Super::BeginPlay();
+	ApplyShipId(ShipId);
+	ApplyHullVisuals();
+	UpdateGearAnimation(0.f);
+
+	if (HasAuthority())
+	{
+		FHitResult GroundHit;
+		if (TraceLandingSurface(GroundHit))
+		{
+			EnterLandedState(GroundHit);
+		}
+	}
+}
+
+void ASkyburnProtocolShipPawn::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, ShipId);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, EngineStartupProgress);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, bEnginesReady);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, bEngineStarting);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, bLanded);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, bGearDown);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, Hull);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, MaxHull);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, Shield);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, MaxShield);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, ResearchRanks);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, StoredPilot);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, LastCombatWorldTime);
+}
+
+void ASkyburnProtocolShipPawn::OnRep_ShipId()
+{
+	ApplyShipId(ShipId);
+}
+
+void ASkyburnProtocolShipPawn::ApplyShipId(ESkyburnProtocolShipId InShipId)
+{
+	ShipId = InShipId;
+	RefreshRuntimeStats(false);
+	if (HasAuthority())
+	{
+		Hull = MaxHull;
+		Shield = MaxShield;
+	}
+	ApplyHullVisuals();
+}
+
+void ASkyburnProtocolShipPawn::ApplyResearchRanks(int32 Weapons, int32 Shields, int32 Engines, int32 CargoRank)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	ResearchRanks.Weapons = FMath::Clamp(Weapons, 0, 4);
+	ResearchRanks.Shields = FMath::Clamp(Shields, 0, 4);
+	ResearchRanks.Engines = FMath::Clamp(Engines, 0, 4);
+	ResearchRanks.Cargo = FMath::Clamp(CargoRank, 0, 4);
+	RefreshRuntimeStats(false);
+}
+
+void ASkyburnProtocolShipPawn::RefreshRuntimeStats(bool bWarmRestart)
+{
+	FSkyburnProtocolShipRow Fallback;
+	Fallback.ShipId = ShipId;
+	Fallback.DisplayName = FText::FromString(TEXT("Loan Skiff"));
+	Fallback.MaxSpeed = 5200.f;
+	Fallback.Acceleration = 3800.f;
+	Fallback.BoostSpeed = 10000.f;
+	Fallback.EngineStartupSeconds = 4.8f;
+	Fallback.CargoSlots = 6;
+	Fallback.Hull = 100.f;
+	Fallback.Shield = 70.f;
+	const FSkyburnProtocolShipRow* Row = &Fallback;
+
+	if (USkyburnProtocolGameInstance* GI = GetGameInstance<USkyburnProtocolGameInstance>())
+	{
+		if (USkyburnProtocolDataCatalog* Catalog = GI->GetCatalog())
+		{
+			if (const FSkyburnProtocolShipRow* Found = Catalog->FindShip(ShipId))
+			{
+				Row = Found;
+			}
+		}
+	}
+
+	RuntimeStats = FSkyburnProtocolShipStats::Build(*Row, ResearchRanks, bWarmRestart);
+	MaxHull = RuntimeStats.Hull;
+	MaxShield = RuntimeStats.Shield;
+	if (HasAuthority())
+	{
+		Hull = FMath::Clamp(Hull, 0.f, MaxHull);
+		Shield = FMath::Clamp(Shield, 0.f, MaxShield);
+	}
+	if (ShipCargo)
+	{
+		ShipCargo->SetCargoCapacity(RuntimeStats.CargoSlots);
+	}
+	if (Movement)
+	{
+		Movement->MaxSpeed = RuntimeStats.MaxSpeed;
+		Movement->Acceleration = RuntimeStats.Acceleration;
+	}
+}
+
+void ASkyburnProtocolShipPawn::ApplyHullVisuals()
+{
+	if (!HullMesh || !Collision)
+	{
+		return;
+	}
+
+	switch (ShipId)
+	{
+	case ESkyburnProtocolShipId::Needlewake:
+		HullMesh->SetRelativeScale3D(FVector(4.2f, 1.2f, 0.55f));
+		Collision->SetBoxExtent(FVector(210.f, 60.f, 40.f));
+		break;
+	case ESkyburnProtocolShipId::Holdfast:
+		HullMesh->SetRelativeScale3D(FVector(4.4f, 2.4f, 1.15f));
+		Collision->SetBoxExtent(FVector(220.f, 120.f, 70.f));
+		break;
+	case ESkyburnProtocolShipId::Keelrunner:
+		HullMesh->SetRelativeScale3D(FVector(3.8f, 1.9f, 0.85f));
+		Collision->SetBoxExtent(FVector(190.f, 95.f, 52.f));
+		break;
+	case ESkyburnProtocolShipId::LoanSkiff:
+	default:
+		HullMesh->SetRelativeScale3D(FVector(3.6f, 1.8f, 0.8f));
+		Collision->SetBoxExtent(FVector(180.f, 90.f, 50.f));
+		break;
+	}
+}
+
+void ASkyburnProtocolShipPawn::SetOwnerController(AController* InController)
+{
+	OwningController = InController;
+}
+
+void ASkyburnProtocolShipPawn::Interact(APawn* InstigatorPawn)
+{
+	TryEnter(Cast<ASkyburnProtocolCharacter>(InstigatorPawn));
+}
+
+FText ASkyburnProtocolShipPawn::GetInteractPrompt() const
+{
+	return FText::FromString(TEXT("E  Enter ship"));
+}
+
+bool ASkyburnProtocolShipPawn::CanInteract(const APawn* InstigatorPawn) const
+{
+	return InstigatorPawn != nullptr && StoredPilot == nullptr && Hull > 0.f;
+}
+
+bool ASkyburnProtocolShipPawn::TryEnter(ASkyburnProtocolCharacter* Character)
+{
+	if (!HasAuthority() || !Character || StoredPilot)
+	{
+		return false;
+	}
+
+	AController* PC = Character->GetController();
+	if (!PC)
+	{
+		return false;
+	}
+
+	StoredPilot = Character;
+	Character->SetActorHiddenInGame(true);
+	Character->SetActorEnableCollision(false);
+	Character->AttachToActor(this, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	Character->DisableInput(Cast<APlayerController>(PC));
+	PC->Possess(this);
+
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	const bool bWarm = (Now - LastEngineStopTime) <= SkyburnProtocolShipTuning::WarmRestartWindowSeconds;
+	RefreshRuntimeStats(bWarm);
+	EngineStartupProgress = 0.f;
+	bEnginesReady = false;
+	bEngineStarting = false;
+	bAtmosphereExitDone = false;
+	bExtractNotified = false;
+	AtmosphereHoldTime = 0.f;
+	return true;
+}
+
+void ASkyburnProtocolShipPawn::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	OwningController = NewController;
+	EnsureLocalWidgets();
+}
+
+void ASkyburnProtocolShipPawn::UnPossessed()
+{
+	DestroyLocalWidgets();
+	Super::UnPossessed();
+}
+
+void ASkyburnProtocolShipPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+	ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(GetController());
+	if (PC)
+	{
+		if (USkyburnProtocolInputConfig* Config = PC->GetInputConfig())
+		{
+			Config->EnsureReady(PC);
+			if (UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+			{
+				EIC->BindAction(Config->ShipMove, ETriggerEvent::Triggered, this, &ASkyburnProtocolShipPawn::Move);
+				EIC->BindAction(Config->ShipMove, ETriggerEvent::Completed, this, &ASkyburnProtocolShipPawn::Move);
+				EIC->BindAction(Config->ShipLook, ETriggerEvent::Triggered, this, &ASkyburnProtocolShipPawn::Look);
+				EIC->BindAction(Config->ShipLift, ETriggerEvent::Triggered, this, &ASkyburnProtocolShipPawn::Lift);
+				EIC->BindAction(Config->ShipLift, ETriggerEvent::Completed, this, &ASkyburnProtocolShipPawn::Lift);
+				EIC->BindAction(Config->ShipBoost, ETriggerEvent::Started, this, &ASkyburnProtocolShipPawn::StartBoost);
+				EIC->BindAction(Config->ShipBoost, ETriggerEvent::Completed, this, &ASkyburnProtocolShipPawn::StopBoost);
+				EIC->BindAction(Config->ShipFire, ETriggerEvent::Started, this, &ASkyburnProtocolShipPawn::Fire);
+				EIC->BindAction(Config->ShipExitHold, ETriggerEvent::Started, this, &ASkyburnProtocolShipPawn::StartExitHold);
+				EIC->BindAction(Config->ShipExitHold, ETriggerEvent::Completed, this, &ASkyburnProtocolShipPawn::StopExitHold);
+				EIC->BindAction(Config->ShipBail, ETriggerEvent::Started, this, &ASkyburnProtocolShipPawn::StartEngineHold);
+				EIC->BindAction(Config->ShipBail, ETriggerEvent::Completed, this, &ASkyburnProtocolShipPawn::StopEngineHold);
+				EIC->BindAction(Config->TogglePerspective, ETriggerEvent::Started, this, &ASkyburnProtocolShipPawn::TogglePerspective);
+			}
+		}
+	}
+
+	if (PlayerInputComponent)
+	{
+		PlayerInputComponent->BindKey(EKeys::G, IE_Pressed, this, &ASkyburnProtocolShipPawn::ToggleGear);
+		PlayerInputComponent->BindKey(EKeys::F, IE_Pressed, this, &ASkyburnProtocolShipPawn::StartEngineHold);
+		PlayerInputComponent->BindKey(EKeys::F, IE_Released, this, &ASkyburnProtocolShipPawn::StopEngineHold);
+		PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &ASkyburnProtocolShipPawn::StartPrecision);
+		PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &ASkyburnProtocolShipPawn::StopPrecision);
+		PlayerInputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASkyburnProtocolShipPawn::ToggleTablet);
+		PlayerInputComponent->BindKey(EKeys::H, IE_Pressed, this, &ASkyburnProtocolShipPawn::ToggleLandedHold);
+		PlayerInputComponent->BindKey(EKeys::LeftControl, IE_Pressed, this, &ASkyburnProtocolShipPawn::DivePressed);
+		PlayerInputComponent->BindKey(EKeys::LeftControl, IE_Released, this, &ASkyburnProtocolShipPawn::DiveReleased);
+		PlayerInputComponent->BindKey(EKeys::C, IE_Pressed, this, &ASkyburnProtocolShipPawn::DivePressed);
+		PlayerInputComponent->BindKey(EKeys::C, IE_Released, this, &ASkyburnProtocolShipPawn::DiveReleased);
+	}
+}
+
+void ASkyburnProtocolShipPawn::Move(const FInputActionValue& Value)
+{
+	MoveAxis = Value.Get<FVector2D>();
+}
+
+void ASkyburnProtocolShipPawn::Look(const FInputActionValue& Value)
+{
+	if (bTabletOpen || (LocalStarMap && LocalStarMap->IsOpen()))
+	{
+		return;
+	}
+	const FVector2D Axis = Value.Get<FVector2D>();
+	const float Scale = bPrecision ? 0.35f : 1.f;
+	AddControllerYawInput(Axis.X * Scale);
+	AddControllerPitchInput(Axis.Y * Scale);
+}
+
+void ASkyburnProtocolShipPawn::Lift(const FInputActionValue& Value)
+{
+	LiftAxis = Value.Get<float>();
+}
+
+void ASkyburnProtocolShipPawn::StartBoost() { bBoost = true; }
+void ASkyburnProtocolShipPawn::StopBoost() { bBoost = false; }
+void ASkyburnProtocolShipPawn::StartPrecision() { bPrecision = true; }
+void ASkyburnProtocolShipPawn::StopPrecision() { bPrecision = false; }
+void ASkyburnProtocolShipPawn::StartEngineHold() { bEngineHold = true; }
+void ASkyburnProtocolShipPawn::StopEngineHold() { bEngineHold = false; }
+void ASkyburnProtocolShipPawn::DivePressed() { DiveAxis = -1.f; }
+void ASkyburnProtocolShipPawn::DiveReleased() { DiveAxis = 0.f; }
+
+void ASkyburnProtocolShipPawn::Fire()
+{
+	ServerFire();
+}
+
+void ASkyburnProtocolShipPawn::ServerFire_Implementation()
+{
+	if (!RuntimeStats.bHasWeapons || !bEnginesReady)
+	{
+		return;
+	}
+	if (!IsCombatAllowed())
+	{
+		return;
+	}
+
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	if (Now - LastFireTime < RuntimeStats.FireDelaySeconds)
+	{
+		return;
+	}
+	LastFireTime = Now;
+	TimeSinceCombat = 0.f;
+	LastCombatWorldTime = Now;
+
+	const FVector Start = GetActorLocation() + GetActorForwardVector() * 220.f;
+	const FVector End = Start + GetActorForwardVector() * 15000.f;
+	MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::Fire), static_cast<uint8>(ESkyburnProtocolFX::Muzzle), Start);
+
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolShipFire), true, this);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+	{
+		if (AActor* Target = Hit.GetActor())
+		{
+			float Damage = RuntimeStats.WeaponDamage;
+			if (Cast<ASkyburnProtocolCharacter>(Target) || Cast<ARaiderCharacter>(Target))
+			{
+				Damage = FMath::Max(3.f, RuntimeStats.WeaponDamage * 0.22f);
+			}
+			if (ASkyburnProtocolShipPawn* OtherShip = Cast<ASkyburnProtocolShipPawn>(Target))
+			{
+				OtherShip->ApplyShipDamage(Damage, this);
+			}
+			else
+			{
+				USkyburnProtocolCombatLibrary::ApplyZonedDamage(Target, Damage, ESkyburnProtocolHitZone::Chest, this);
+			}
+		}
+	}
+}
+
+void ASkyburnProtocolShipPawn::StartExitHold()
+{
+	bExitHolding = true;
+}
+
+void ASkyburnProtocolShipPawn::StopExitHold()
+{
+	bExitHolding = false;
+	ExitHoldTime = 0.f;
+}
+
+void ASkyburnProtocolShipPawn::Bail()
+{
+	ServerBail();
+}
+
+void ASkyburnProtocolShipPawn::ServerBail_Implementation()
+{
+	RequestExit(true);
+}
+
+void ASkyburnProtocolShipPawn::FinishExit()
+{
+	ServerFinishExit();
+}
+
+void ASkyburnProtocolShipPawn::ServerFinishExit_Implementation()
+{
+	RequestExit(!bLanded);
+}
+
+void ASkyburnProtocolShipPawn::ToggleGear()
+{
+	ServerToggleGear();
+}
+
+void ASkyburnProtocolShipPawn::ServerToggleGear_Implementation()
+{
+	if (bLanded)
+	{
+		return;
+	}
+	bGearDown = !bGearDown;
+	MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::Interact), static_cast<uint8>(ESkyburnProtocolFX::Sparks), GetActorLocation());
+}
+
+void ASkyburnProtocolShipPawn::ToggleTablet()
+{
+	if (LocalStarMap && LocalStarMap->IsOpen())
+	{
+		return;
+	}
+
+	bTabletOpen = !bTabletOpen;
+	EnsureLocalWidgets();
+	if (TabletWidget)
+	{
+		if (bTabletOpen)
+		{
+			TabletWidget->AddToViewport(15);
+			TabletWidget->RefreshFromShip(this);
+		}
+		else
+		{
+			TabletWidget->RemoveFromParent();
+		}
+	}
+
+	if (ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(GetController()))
+	{
+		PC->SetMenuCursorVisible(bTabletOpen);
+	}
+}
+
+void ASkyburnProtocolShipPawn::ToggleLandedHold()
+{
+	if (!bLanded)
+	{
+		return;
+	}
+	bHoldOpen = !bHoldOpen;
+	if (!bTabletOpen)
+	{
+		ToggleTablet();
+	}
+}
+
+void ASkyburnProtocolShipPawn::StowCargo()
+{
+	if (bLanded)
+	{
+		ServerStowCargo();
+	}
+}
+
+void ASkyburnProtocolShipPawn::ServerStowCargo_Implementation()
+{
+	if (!bLanded || !StoredPilot || !ShipCargo)
+	{
+		return;
+	}
+
+	UInventoryComponent* Pack = StoredPilot->GetInventory();
+	if (!Pack)
+	{
+		return;
+	}
+
+	const TArray<FSkyburnProtocolItemStack> Items = Pack->GetBackpack();
+	for (const FSkyburnProtocolItemStack& Stack : Items)
+	{
+		if (ShipCargo->AddToCargo(Stack))
+		{
+			Pack->RemoveItem(Stack.ItemId, Stack.Quantity);
+			if (Cargo)
+			{
+				Cargo->AddItem(Stack);
+			}
+		}
+	}
+}
+
+void ASkyburnProtocolShipPawn::RequestExit(bool bBail)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	AController* PC = GetController();
+	ASkyburnProtocolCharacter* Pilot = StoredPilot.Get();
+	if (!PC || !Pilot)
+	{
+		return;
+	}
+
+	const FVector ExitLoc = bBail
+		? GetActorLocation() + FVector(0.f, 0.f, -80.f)
+		: GetActorLocation() + GetActorRightVector() * 180.f + FVector(0.f, 0.f, 40.f);
+
+	Pilot->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	Pilot->SetActorLocation(ExitLoc);
+	Pilot->SetActorHiddenInGame(false);
+	Pilot->SetActorEnableCollision(true);
+	PC->Possess(Pilot);
+	Pilot->EnableInput(Cast<APlayerController>(PC));
+	StoredPilot = nullptr;
+
+	bEnginesReady = false;
+	bEngineStarting = false;
+	EngineStartupProgress = 0.f;
+	LastEngineStopTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	bExitHolding = false;
+	ExitHoldTime = 0.f;
+}
+
+void ASkyburnProtocolShipPawn::ServerSetFlightInput_Implementation(FVector2D InMove, float InLift, bool bInBoost, bool bInPrecision, bool bInEngineHold)
+{
+	MoveAxis = InMove;
+	LiftAxis = InLift;
+	bBoost = bInBoost;
+	bPrecision = bInPrecision;
+	bEngineHold = bInEngineHold;
+}
+
+void ASkyburnProtocolShipPawn::SendLocalInput()
+{
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+
+	const float CombinedLift = FMath::Clamp(LiftAxis + DiveAxis, -1.f, 1.f);
+	if (!HasAuthority())
+	{
+		ServerSetFlightInput(MoveAxis, CombinedLift, bBoost, bPrecision, bEngineHold || MoveAxis.Y > 0.55f);
+	}
+	else
+	{
+		LiftAxis = CombinedLift;
+		if (MoveAxis.Y > 0.55f)
+		{
+			bEngineHold = true;
+		}
+	}
+}
+
+void ASkyburnProtocolShipPawn::PollFallbackKeys()
+{
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC || !IsLocallyControlled())
+	{
+		return;
+	}
+
+	if (PC->IsInputKeyDown(EKeys::LeftControl) || PC->IsInputKeyDown(EKeys::C))
+	{
+		DiveAxis = -1.f;
+	}
+	if (PC->IsInputKeyDown(EKeys::F) || PC->IsInputKeyDown(EKeys::W))
+	{
+		if (!bEnginesReady)
+		{
+			bEngineHold = true;
+		}
+	}
+	if (bLanded && PC->WasInputKeyJustPressed(EKeys::F))
+	{
+		StowCargo();
+	}
+}
+
+bool ASkyburnProtocolShipPawn::TraceLandingSurface(FHitResult& OutHit) const
+{
+	const FVector Start = GetActorLocation();
+	const FVector End = Start - FVector(0.f, 0.f, 800.f);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolShipLand), false, this);
+	if (StoredPilot)
+	{
+		Params.AddIgnoredActor(StoredPilot);
+	}
+	if (!GetWorld())
+	{
+		return false;
+	}
+	if (GetWorld()->LineTraceSingleByChannel(OutHit, Start, End, ECC_WorldStatic, Params))
+	{
+		return true;
+	}
+	return GetWorld()->LineTraceSingleByChannel(OutHit, Start, End, ECC_WorldDynamic, Params);
+}
+
+bool ASkyburnProtocolShipPawn::CanLandNow(const FHitResult& GroundHit) const
+{
+	if (!bGearDown || !GroundHit.bBlockingHit)
+	{
+		return false;
+	}
+
+	const float HeightAboveLandedPose = (GetActorLocation().Z - GroundHit.ImpactPoint.Z) - SkyburnProtocolShipTuning::ShipClearanceCm;
+	if (HeightAboveLandedPose > SkyburnProtocolShipTuning::LandMaxAltitudeCm)
+	{
+		return false;
+	}
+	if (FlightVelocity.Size() > SkyburnProtocolShipTuning::LandMaxSpeedCms)
+	{
+		return false;
+	}
+
+	const float Slope = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(GroundHit.ImpactNormal.Z, -1.f, 1.f)));
+	return Slope <= SkyburnProtocolShipTuning::LandMaxSlopeDegrees;
+}
+
+void ASkyburnProtocolShipPawn::EnterLandedState(const FHitResult& GroundHit)
+{
+	bLanded = true;
+	bGearDown = true;
+	FlightVelocity = FVector::ZeroVector;
+	const FVector Snap = GroundHit.ImpactPoint + FVector(0.f, 0.f, SkyburnProtocolShipTuning::ShipClearanceCm);
+	SetActorLocation(Snap, false);
+	Collision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	if (HasAuthority())
+	{
+		MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::Land), static_cast<uint8>(ESkyburnProtocolFX::Dust), Snap);
+	}
+}
+
+void ASkyburnProtocolShipPawn::BeginTakeoff()
+{
+	bLanded = false;
+	TakeoffGraceRemaining = SkyburnProtocolShipTuning::TakeoffGraceSeconds;
+	Collision->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	const FVector Lifted = GetActorLocation() + FVector(0.f, 0.f, 80.f);
+	SetActorLocation(Lifted, false);
+	FlightVelocity.Z = FMath::Max(FlightVelocity.Z, 900.f);
+}
+
+void ASkyburnProtocolShipPawn::UpdateLandingAndTakeoff(float DeltaSeconds)
+{
+	if (TakeoffGraceRemaining > 0.f)
+	{
+		TakeoffGraceRemaining -= DeltaSeconds;
+	}
+
+	if (bLanded)
+	{
+		FlightVelocity = FVector::ZeroVector;
+		const bool bWantTakeoff = bEnginesReady && (MoveAxis.Y > 0.2f || LiftAxis > 0.2f || bBoost);
+		if (bWantTakeoff && HasAuthority())
+		{
+			BeginTakeoff();
+		}
+		return;
+	}
+
+	if (!HasAuthority() || TakeoffGraceRemaining > 0.f)
+	{
+		return;
+	}
+
+	FHitResult GroundHit;
+	if (TraceLandingSurface(GroundHit) && CanLandNow(GroundHit))
+	{
+		EnterLandedState(GroundHit);
+	}
+}
+
+void ASkyburnProtocolShipPawn::UpdateEngineStartup(float DeltaSeconds)
+{
+	if (!HasAuthority() || !StoredPilot)
+	{
+		return;
+	}
+
+	if (bEnginesReady)
+	{
+		bEngineStarting = false;
+		return;
+	}
+
+	const bool bWantStart = bEngineHold || MoveAxis.Y > 0.55f;
+	bEngineStarting = bWantStart;
+	if (!bWantStart)
+	{
+		return;
+	}
+
+	EngineStartupProgress = FMath::Clamp(EngineStartupProgress + DeltaSeconds / FMath::Max(0.1f, RuntimeStats.EngineStartupSeconds), 0.f, 1.f);
+	if (EngineStartupProgress >= 1.f)
+	{
+		bEnginesReady = true;
+		bEngineStarting = false;
+		MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::ShipEngine), static_cast<uint8>(ESkyburnProtocolFX::EngineExhaust), GetActorLocation());
+	}
+}
+
+void ASkyburnProtocolShipPawn::SimulateFlight(float DeltaSeconds)
+{
+	if (bLanded || !bEnginesReady || bTabletOpen || (LocalStarMap && LocalStarMap->IsOpen()))
+	{
+		return;
+	}
+
+	const FRotator ControlRot = GetControlRotation();
+	const FRotator TargetRot(ControlRot.Pitch, ControlRot.Yaw, 0.f);
+	const float TurnRate = 4.5f * RuntimeStats.Handling * (bPrecision ? 0.45f : 1.f);
+	SetActorRotation(FMath::RInterpTo(GetActorRotation(), TargetRot, DeltaSeconds, TurnRate));
+
+	const FVector Forward = GetActorForwardVector();
+	const FVector Right = GetActorRightVector();
+	const FVector Up = FVector::UpVector;
+	FVector Wish = Forward * MoveAxis.Y + Right * MoveAxis.X + Up * LiftAxis;
+	if (!Wish.IsNearlyZero())
+	{
+		Wish.Normalize();
+	}
+
+	const float Accel = (bBoost ? RuntimeStats.BoostAcceleration : RuntimeStats.Acceleration);
+	const float MaxSpeed = (bBoost ? RuntimeStats.BoostSpeed : RuntimeStats.MaxSpeed) * (bGearDown ? 0.82f : 1.f);
+	FlightVelocity += Wish * Accel * DeltaSeconds;
+	if (Wish.IsNearlyZero())
+	{
+		FlightVelocity = FMath::VInterpTo(FlightVelocity, FVector::ZeroVector, DeltaSeconds, 1.6f);
+	}
+	FlightVelocity = FlightVelocity.GetClampedToMaxSize(MaxSpeed);
+
+	const FVector Delta = FlightVelocity * DeltaSeconds;
+	FHitResult Hit;
+	AddActorWorldOffset(Delta, TakeoffGraceRemaining <= 0.f, &Hit);
+	if (Hit.bBlockingHit)
+	{
+		FlightVelocity = FVector::VectorPlaneProject(FlightVelocity, Hit.ImpactNormal);
+		if (Hit.ImpactNormal.Z > 0.55f && CanLandNow(Hit))
+		{
+			EnterLandedState(Hit);
+		}
+		else if (Hit.ImpactNormal.Z > 0.2f)
+		{
+			// Keep the hull from burying itself in the ground or a roof.
+			AddActorWorldOffset(Hit.ImpactNormal * 8.f, false);
+		}
+	}
+}
+
+FVector ASkyburnProtocolShipPawn::GetAtmosphereOrigin() const
+{
+	return FVector::ZeroVector;
+}
+
+bool ASkyburnProtocolShipPawn::IsOutsideAtmosphere() const
+{
+	if (const AAtmosphereBoundaryVolume* Volume = AAtmosphereBoundaryVolume::FindInWorld(this))
+	{
+		return Volume->IsPastLeaveMargin(GetActorLocation());
+	}
+
+	const FVector Loc = GetActorLocation();
+	const FVector Origin = GetAtmosphereOrigin();
+	const float Horizontal = FVector::Dist2D(Loc, Origin);
+	const float Ceiling = SkyburnProtocolShipTuning::AtmosphereCeilingCm + SkyburnProtocolShipTuning::LeaveMarginCm;
+	const float Radius = SkyburnProtocolShipTuning::ZoneRadiusCm + SkyburnProtocolShipTuning::LeaveMarginCm;
+	return Loc.Z >= Ceiling || Horizontal >= Radius;
+}
+
+bool ASkyburnProtocolShipPawn::IsBeingChased() const
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	TArray<AActor*> Ships;
+	UGameplayStatics::GetAllActorsOfClass(World, ASkyburnProtocolShipPawn::StaticClass(), Ships);
+	for (AActor* Actor : Ships)
+	{
+		if (Actor && Actor != this && FVector::Dist(Actor->GetActorLocation(), GetActorLocation()) <= SkyburnProtocolShipTuning::ChaseRadiusCm)
+		{
+			if (const ASkyburnProtocolShipPawn* Other = Cast<ASkyburnProtocolShipPawn>(Actor))
+			{
+				if (Other->HasPilot())
+				{
+					return true;
+				}
+			}
+		}
+	}
+
+	TArray<AActor*> Raiders;
+	UGameplayStatics::GetAllActorsOfClass(World, ARaiderCharacter::StaticClass(), Raiders);
+	for (AActor* Actor : Raiders)
+	{
+		if (Actor && FVector::Dist(Actor->GetActorLocation(), GetActorLocation()) <= SkyburnProtocolShipTuning::ChaseRadiusCm * 0.6f)
+		{
+			return true;
+		}
+	}
+
+	TArray<AActor*> Lights;
+	UGameplayStatics::GetAllActorsOfClass(World, ASearchlightPatrol::StaticClass(), Lights);
+	for (AActor* Actor : Lights)
+	{
+		if (Actor && FVector::Dist(Actor->GetActorLocation(), GetActorLocation()) <= 4000.f)
+		{
+			return true;
+		}
+	}
+
+	const float Now = World->GetTimeSeconds();
+	return (Now - LastCombatWorldTime) < 2.5f;
+}
+
+void ASkyburnProtocolShipPawn::UpdateAtmosphereExit(float DeltaSeconds)
+{
+	ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(GetController());
+	if (!PC || !PC->IsLocalController() || bAtmosphereExitDone)
+	{
+		return;
+	}
+
+	if (!IsOutsideAtmosphere())
+	{
+		if (AtmosphereHoldTime > 0.f)
+		{
+			AtmosphereHoldTime = 0.f;
+			PC->SetAtmosphereHoldProgress(0.f, false);
+		}
+		return;
+	}
+
+	if (IsBeingChased())
+	{
+		PC->SetAtmosphereHoldProgress(FMath::Clamp(AtmosphereHoldTime / SkyburnProtocolConstants::AtmosphereExitHoldSeconds, 0.f, 1.f), true);
+		return;
+	}
+
+	AtmosphereHoldTime += DeltaSeconds;
+	const float Progress = FMath::Clamp(AtmosphereHoldTime / SkyburnProtocolConstants::AtmosphereExitHoldSeconds, 0.f, 1.f);
+	PC->SetAtmosphereHoldProgress(Progress, true);
+	if (Progress >= 1.f)
+	{
+		AtmosphereHoldTime = 0.f;
+		PC->SetAtmosphereHoldProgress(0.f, false);
+		bAtmosphereExitDone = true;
+		PC->ServerRequestAtmosphereExit();
+		ServerCompleteAtmosphereExit();
+		OpenStarMapTransition();
+	}
+}
+
+void ASkyburnProtocolShipPawn::ServerCompleteAtmosphereExit_Implementation()
+{
+	CompleteAtmosphereExit();
+}
+
+void ASkyburnProtocolShipPawn::CompleteAtmosphereExit()
+{
+	if (!HasAuthority() || bExtractNotified)
+	{
+		return;
+	}
+
+	bExtractNotified = true;
+	const ASkyburnProtocolGameState* GS = GetWorld() ? GetWorld()->GetGameState<ASkyburnProtocolGameState>() : nullptr;
+	if (GS && GS->GetCurrentPlanet() == ESkyburnProtocolPlanet::Ashwake)
+	{
+		if (AAshwakeGameMode* Raid = GetWorld()->GetAuthGameMode<AAshwakeGameMode>())
+		{
+			if (APlayerController* PC = Cast<APlayerController>(GetController()))
+			{
+				Raid->NotifyPlayerExtracted(PC);
+			}
+		}
+	}
+}
+
+void ASkyburnProtocolShipPawn::OpenStarMapTransition()
+{
+	if (!IsLocallyControlled() || !GetWorld())
+	{
+		return;
+	}
+
+	if (!LocalStarMap)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		LocalStarMap = GetWorld()->SpawnActor<ASkyburnProtocolStarMapActor>(ASkyburnProtocolStarMapActor::StaticClass(), FVector(0.f, 0.f, 80000.f), FRotator::ZeroRotator, Params);
+	}
+	if (LocalStarMap)
+	{
+		LocalStarMap->OpenFor(Cast<APlayerController>(GetController()));
+	}
+}
+
+bool ASkyburnProtocolShipPawn::IsCombatAllowed() const
+{
+	const ASkyburnProtocolGameState* GS = GetWorld() ? GetWorld()->GetGameState<ASkyburnProtocolGameState>() : nullptr;
+	if (!GS)
+	{
+		return true;
+	}
+	if (GS->bSafeZone || !GS->bCombatEnabled || GS->GetCurrentPlanet() == ESkyburnProtocolPlanet::Haven)
+	{
+		return false;
+	}
+	return true;
+}
+
+void ASkyburnProtocolShipPawn::ApplyShipDamage(float Damage, AActor* InstigatorActor)
+{
+	(void)InstigatorActor;
+	if (!HasAuthority() || Damage <= 0.f || !IsCombatAllowed())
+	{
+		return;
+	}
+
+	TimeSinceCombat = 0.f;
+	LastCombatWorldTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	float Remaining = Damage;
+	if (Shield > 0.f)
+	{
+		const float Absorbed = FMath::Min(Shield, Remaining);
+		Shield -= Absorbed;
+		Remaining -= Absorbed;
+	}
+	if (Remaining > 0.f)
+	{
+		Hull = FMath::Max(0.f, Hull - Remaining);
+	}
+
+	MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::Hit), static_cast<uint8>(ESkyburnProtocolFX::Sparks), GetActorLocation());
+
+	if (Hull <= 0.f && StoredPilot)
+	{
+		RequestExit(true);
+	}
+}
+
+float ASkyburnProtocolShipPawn::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	(void)DamageEvent;
+	(void)EventInstigator;
+	ApplyShipDamage(DamageAmount, DamageCauser);
+	return DamageAmount;
+}
+
+void ASkyburnProtocolShipPawn::UpdateCombatRegen(float DeltaSeconds)
+{
+	TimeSinceCombat += DeltaSeconds;
+	if (!HasAuthority())
+	{
+		return;
+	}
+	if (TimeSinceCombat >= SkyburnProtocolShipTuning::ShieldRegenDelaySeconds && Shield < MaxShield)
+	{
+		Shield = FMath::Min(MaxShield, Shield + RuntimeStats.ShieldRegenPerSecond * DeltaSeconds);
+	}
+}
+
+void ASkyburnProtocolShipPawn::UpdateGearAnimation(float DeltaSeconds)
+{
+	const float Target = bGearDown ? 1.f : 0.f;
+	GearAlpha = FMath::FInterpTo(GearAlpha, Target, DeltaSeconds, 6.f);
+	const float Z = FMath::Lerp(-20.f, -70.f, GearAlpha);
+	const float ScaleZ = FMath::Lerp(0.12f, 0.55f, GearAlpha);
+	auto Place = [Z, ScaleZ](UStaticMeshComponent* Gear)
+	{
+		if (Gear)
+		{
+			FVector Loc = Gear->GetRelativeLocation();
+			Loc.Z = Z;
+			Gear->SetRelativeLocation(Loc);
+			Gear->SetRelativeScale3D(FVector(0.18f, 0.18f, ScaleZ));
+			Gear->SetVisibility(ScaleZ > 0.14f);
+		}
+	};
+	Place(GearNose);
+	Place(GearLeft);
+	Place(GearRight);
+}
+
+void ASkyburnProtocolShipPawn::SpawnManeuverFX()
+{
+	if (FMath::Abs(MoveAxis.X) > 0.2f)
+	{
+		const FVector Side = GetActorLocation() + GetActorRightVector() * (MoveAxis.X > 0.f ? -90.f : 90.f);
+		USkyburnProtocolFXLibrary::SpawnFX(this, ESkyburnProtocolFX::EngineExhaust, Side, GetActorRotation());
+	}
+	if (FMath::Abs(LiftAxis) > 0.2f)
+	{
+		const FVector Vent = GetActorLocation() + FVector(0.f, 0.f, LiftAxis > 0.f ? -60.f : 60.f);
+		USkyburnProtocolFXLibrary::SpawnFX(this, ESkyburnProtocolFX::Smoke, Vent, GetActorRotation());
+	}
+}
+
+void ASkyburnProtocolShipPawn::UpdatePresentation(float DeltaSeconds)
+{
+	ExhaustTimer -= DeltaSeconds;
+	ManeuverTimer -= DeltaSeconds;
+	EngineAudioTimer -= DeltaSeconds;
+
+	if (bEnginesReady && ExhaustTimer <= 0.f)
+	{
+		ExhaustTimer = 0.18f;
+		const FVector ExhaustLoc = GetActorLocation() - GetActorForwardVector() * 200.f;
+		USkyburnProtocolFXLibrary::SpawnFX(this, ESkyburnProtocolFX::EngineExhaust, ExhaustLoc, GetActorRotation());
+	}
+
+	if (bEnginesReady && ManeuverTimer <= 0.f && !bLanded)
+	{
+		ManeuverTimer = 0.12f;
+		SpawnManeuverFX();
+	}
+
+	if (IsLocallyControlled() && (bEnginesReady || bEngineStarting) && EngineAudioTimer <= 0.f)
+	{
+		EngineAudioTimer = bEngineStarting ? 0.35f : 0.55f;
+		USkyburnProtocolAudioLibrary::PlayEvent(this, ESkyburnProtocolAudioEvent::ShipEngine, GetActorLocation(), RuntimeStats.Tier);
+	}
+
+	if (FollowCamera && CockpitCamera)
+	{
+		const float TargetFOV = bPrecision ? 78.f : SkyburnProtocolConstants::DefaultCameraFOV;
+		FollowCamera->SetFieldOfView(FMath::FInterpTo(FollowCamera->FieldOfView, TargetFOV, DeltaSeconds, 8.f));
+		CockpitCamera->SetFieldOfView(FollowCamera->FieldOfView);
+	}
+}
+
+void ASkyburnProtocolShipPawn::EnsureLocalWidgets()
+{
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC || !PC->IsLocalController())
+	{
+		return;
+	}
+	if (!ShipHud)
+	{
+		ShipHud = CreateWidget<USkyburnProtocolShipHUDWidget>(PC, USkyburnProtocolShipHUDWidget::StaticClass());
+		if (ShipHud)
+		{
+			ShipHud->AddToViewport(5);
+		}
+	}
+	if (!TabletWidget)
+	{
+		TabletWidget = CreateWidget<USkyburnProtocolShipTabletWidget>(PC, USkyburnProtocolShipTabletWidget::StaticClass());
+	}
+}
+
+void ASkyburnProtocolShipPawn::DestroyLocalWidgets()
+{
+	if (ShipHud)
+	{
+		ShipHud->RemoveFromParent();
+		ShipHud = nullptr;
+	}
+	if (TabletWidget)
+	{
+		TabletWidget->RemoveFromParent();
+		TabletWidget = nullptr;
+	}
+	bTabletOpen = false;
+}
+
+void ASkyburnProtocolShipPawn::UpdateLocalHud()
+{
+	if (ShipHud)
+	{
+		ShipHud->RefreshFromShip(this);
+	}
+	if (bTabletOpen && TabletWidget)
+	{
+		TabletWidget->RefreshFromShip(this);
+	}
+}
+
+float ASkyburnProtocolShipPawn::GetExitHoldProgress() const
+{
+	const float Needed = bLanded ? SkyburnProtocolShipTuning::ParkedExitHoldSeconds : SkyburnProtocolShipTuning::BailExitHoldSeconds;
+	return FMath::Clamp(ExitHoldTime / Needed, 0.f, 1.f);
+}
+
+float ASkyburnProtocolShipPawn::GetHullPercent() const
+{
+	return MaxHull > 0.f ? Hull / MaxHull : 0.f;
+}
+
+float ASkyburnProtocolShipPawn::GetShieldPercent() const
+{
+	return MaxShield > 0.f ? Shield / MaxShield : 0.f;
+}
+
+FText ASkyburnProtocolShipPawn::GetFlightPrompt() const
+{
+	if (!StoredPilot)
+	{
+		return FText::FromString(TEXT("E  Enter ship"));
+	}
+	if (!bEnginesReady)
+	{
+		return FText::FromString(TEXT("Hold W or F to start engines"));
+	}
+	if (bLanded)
+	{
+		return FText::FromString(TEXT("W takeoff   G gear   H hold   Hold E exit"));
+	}
+	return FText::FromString(bGearDown ? TEXT("G raise gear   Hold E bail") : TEXT("G gear   Hold E bail"));
+}
+
+void ASkyburnProtocolShipPawn::MulticastPlayShipFeel_Implementation(uint8 AudioEvent, uint8 FX, FVector_NetQuantize Location)
+{
+	USkyburnProtocolAudioLibrary::PlayEvent(this, static_cast<ESkyburnProtocolAudioEvent>(AudioEvent), Location, RuntimeStats.Tier);
+	USkyburnProtocolFXLibrary::SpawnFX(this, static_cast<ESkyburnProtocolFX>(FX), Location, GetActorRotation());
+}
+
+void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	PollFallbackKeys();
+	SendLocalInput();
+	UpdateEngineStartup(DeltaSeconds);
+	UpdateLandingAndTakeoff(DeltaSeconds);
+
+	if (HasAuthority() || IsLocallyControlled())
+	{
+		SimulateFlight(DeltaSeconds);
+	}
+
+	if (IsLocallyControlled() && bExitHolding && !(LocalStarMap && LocalStarMap->IsOpen()))
+	{
+		ExitHoldTime += DeltaSeconds;
+		if (GetExitHoldProgress() >= 1.f)
+		{
+			bExitHolding = false;
+			ExitHoldTime = 0.f;
+			FinishExit();
+		}
+	}
+
+	UpdateAtmosphereExit(DeltaSeconds);
+	UpdateCombatRegen(DeltaSeconds);
+	UpdateGearAnimation(DeltaSeconds);
+	UpdatePresentation(DeltaSeconds);
+
+	if (IsLocallyControlled())
+	{
+		EnsureLocalWidgets();
+		UpdateLocalHud();
+	}
+
+	if (!IsLocallyControlled() && !HasAuthority())
+	{
+		MoveAxis = FVector2D::ZeroVector;
+	}
+}
+
+void ASkyburnProtocolShipPawn::TogglePerspective()
+{
+	bFirstPerson = !bFirstPerson;
+	FollowCamera->SetActive(!bFirstPerson);
+	CockpitCamera->SetActive(bFirstPerson);
+}

@@ -1,6 +1,6 @@
 # Contributing agents
 
-Driftwake is split so seven teams can work in parallel. Stay inside your folders. Talk to other teams through the contracts below. Keep the project compiling.
+Skyburn Protocol is split so seven teams can work in parallel. Stay inside your folders. Talk to other teams through the contracts below. Keep the project compiling.
 
 ## The seven teams
 
@@ -17,22 +17,22 @@ Driftwake is split so seven teams can work in parallel. Stay inside your folders
 ## Owned folders
 
 ### World
-- `Source/Driftwake/World/`
-- `Source/Driftwake/Planets/`
+- `Source/SkyburnProtocol/World/`
+- `Source/SkyburnProtocol/Planets/`
 - `Content/Maps/`
 - `Content/Planets/`
 - `Content/World/`
 - `Docs/MapLayouts/`
 - `Docs/Planets/`
-- `Content/Python/driftwake_world.py`
+- `Content/Python/skyburnprotocol_world.py`
 
 ### Gameplay
-- `Source/Driftwake/Characters/`
-- `Source/Driftwake/Combat/`
-- `Source/Driftwake/Input/`
-- `Source/Driftwake/UI/`
-- `Source/Driftwake/Audio/`
-- `Source/Driftwake/Framework/` except files listed under shared contracts
+- `Source/SkyburnProtocol/Characters/`
+- `Source/SkyburnProtocol/Combat/`
+- `Source/SkyburnProtocol/Input/`
+- `Source/SkyburnProtocol/UI/`
+- `Source/SkyburnProtocol/Audio/`
+- `Source/SkyburnProtocol/Framework/` except files listed under shared contracts
 - `Content/Characters/`
 - `Content/Input/`
 - `Content/UI/`
@@ -40,11 +40,11 @@ Driftwake is split so seven teams can work in parallel. Stay inside your folders
 - `Content/Animation/`
 
 ### Vehicles
-- `Source/Driftwake/Ships/`
+- `Source/SkyburnProtocol/Ships/`
 - `Content/Ships/`
 
 ### Art
-- `Source/Driftwake/VFX/`
+- `Source/SkyburnProtocol/VFX/`
 - `Content/Art/`
 - `Content/Materials/`
 - `Content/VFX/`
@@ -57,12 +57,12 @@ Driftwake is split so seven teams can work in parallel. Stay inside your folders
 - `Docs/BlenderToUnrealPBR.md`
 
 ### Loot/Economy
-- `Source/Driftwake/Loot/`
+- `Source/SkyburnProtocol/Loot/`
 - `Content/Loot/`
 - `Content/Data/`
 
 ### Respawn/Raids/Extraction
-- `Source/Driftwake/Raids/`
+- `Source/SkyburnProtocol/Raids/`
 - `Content/Raids/`
 - `Content/StarMap/`
 
@@ -70,23 +70,23 @@ Driftwake is split so seven teams can work in parallel. Stay inside your folders
 
 These files are the handshake between teams. Change them only in a contract PR that names every team affected.
 
-- `Source/Driftwake/Core/` — types, tags, catalog, interactable interface
-- `Source/Driftwake/Driftwake.h`
-- `Source/Driftwake/Driftwake.cpp`
-- `Source/Driftwake/Driftwake.Build.cs`
-- `Source/Driftwake.Target.cs`
-- `Source/DriftwakeEditor.Target.cs`
-- `Source/DriftwakeServer.Target.cs`
-- `Driftwake.uproject`
+- `Source/SkyburnProtocol/Core/` — types, tags, catalog, interactable interface
+- `Source/SkyburnProtocol/SkyburnProtocol.h`
+- `Source/SkyburnProtocol/SkyburnProtocol.cpp`
+- `Source/SkyburnProtocol/SkyburnProtocol.Build.cs`
+- `Source/SkyburnProtocol.Target.cs`
+- `Source/SkyburnProtocolEditor.Target.cs`
+- `Source/SkyburnProtocolServer.Target.cs`
+- `SkyburnProtocol.uproject`
 - `Config/`
-- `Content/Python/driftwake_bootstrap.py`
+- `Content/Python/skyburnprotocol_bootstrap.py`
 - `CONTRIBUTING-AGENTS.md`
 
 ### Data contracts
 
 Keep these names and meanings stable.
 
-- Health is always 100 and never increases. `DriftwakeConstants::MaxHealth`.
+- Health is always 100 and never increases. `SkyburnProtocolConstants::MaxHealth`.
 - Shield bars are 0–4. Other players never see enemy shield bars.
 - Raid rarity has six tiers. Progression gear, bases, and ships have four tiers.
 - Other players can see worn and held items. They cannot see rarity, backpack contents, or tiers.
@@ -94,11 +94,11 @@ Keep these names and meanings stable.
 - Male and female characters share height and hitboxes. Capsule radius 42, half-height 96.
 - Planets: Haven (safe), Homestead (homes, can be raided), Ashwake (raid instance).
 - Maps: `/Game/Maps/L_Haven`, `/Game/Maps/L_Homestead`, `/Game/Maps/L_Ashwake`.
-- Interact through `IDriftwakeInteractable`.
-- Inventory lives on `ADriftwakePlayerState`. Pawns read it through `GetInventory()`.
+- Interact through `ISkyburnProtocolInteractable`.
+- Inventory lives on `ASkyburnProtocolPlayerState`. Pawns read it through `GetInventory()`.
 - Ships expose `TryEnter`, `RequestExit`, cargo, and engine startup. Loan Skiff has no weapons.
-- Audio events play through `UDriftwakeAudioLibrary::PlayEvent`. Missing MetaSounds stay silent.
-- VFX spawn through `UDriftwakeFXLibrary::SpawnFX`. Missing Niagara systems stay silent.
+- Audio events play through `USkyburnProtocolAudioLibrary::PlayEvent`. Missing MetaSounds stay silent.
+- VFX spawn through `USkyburnProtocolFXLibrary::SpawnFX`. Missing Niagara systems stay silent.
 - Mesh import contract: centimeters, +X forward after Unreal import, pivot at the bottom center for props, `SM_Name_LOD0` / `LOD1` / `LOD2`, PBR maps `T_Name_BC`, `T_Name_N`, `T_Name_ORM`.
 
 ### Interfaces teams call, and do not rewrite

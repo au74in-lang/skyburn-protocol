@@ -1,0 +1,186 @@
+// Copyright Skyburn Protocol. All Rights Reserved.
+
+#include "Input/SkyburnProtocolInputConfig.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "EnhancedActionKeyMapping.h"
+
+UInputAction* USkyburnProtocolInputConfig::LoadOrCreateAction(UObject* Outer, const TCHAR* AssetPath, const TCHAR* Name, uint8 ValueType)
+{
+	if (UInputAction* Loaded = LoadObject<UInputAction>(nullptr, AssetPath))
+	{
+		return Loaded;
+	}
+
+	UInputAction* Action = NewObject<UInputAction>(Outer, Name);
+	Action->ValueType = static_cast<EInputActionValueType>(ValueType);
+	return Action;
+}
+
+UInputMappingContext* USkyburnProtocolInputConfig::LoadOrCreateContext(UObject* Outer, const TCHAR* AssetPath, const TCHAR* Name)
+{
+	if (UInputMappingContext* Loaded = LoadObject<UInputMappingContext>(nullptr, AssetPath))
+	{
+		return Loaded;
+	}
+	return NewObject<UInputMappingContext>(Outer, Name);
+}
+
+void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
+{
+	if (bReady)
+	{
+		return;
+	}
+
+	OnFootContext = LoadOrCreateContext(Outer, TEXT("/Game/Input/IMC_OnFoot.IMC_OnFoot"), TEXT("IMC_OnFoot"));
+	ShipContext = LoadOrCreateContext(Outer, TEXT("/Game/Input/IMC_Ship.IMC_Ship"), TEXT("IMC_Ship"));
+	MenuContext = LoadOrCreateContext(Outer, TEXT("/Game/Input/IMC_Menu.IMC_Menu"), TEXT("IMC_Menu"));
+
+	Move = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Move.IA_Move"), TEXT("IA_Move"), static_cast<uint8>(EInputActionValueType::Axis2D));
+	Look = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Look.IA_Look"), TEXT("IA_Look"), static_cast<uint8>(EInputActionValueType::Axis2D));
+	Jump = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Jump.IA_Jump"), TEXT("IA_Jump"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Sprint = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Sprint.IA_Sprint"), TEXT("IA_Sprint"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Crouch = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Crouch.IA_Crouch"), TEXT("IA_Crouch"), static_cast<uint8>(EInputActionValueType::Boolean));
+	ADS = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ADS.IA_ADS"), TEXT("IA_ADS"), static_cast<uint8>(EInputActionValueType::Boolean));
+	TogglePerspective = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_TogglePerspective.IA_TogglePerspective"), TEXT("IA_TogglePerspective"), static_cast<uint8>(EInputActionValueType::Boolean));
+	SwapShoulder = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_SwapShoulder.IA_SwapShoulder"), TEXT("IA_SwapShoulder"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Interact = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Interact.IA_Interact"), TEXT("IA_Interact"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Inventory = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Inventory.IA_Inventory"), TEXT("IA_Inventory"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Map = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Map.IA_Map"), TEXT("IA_Map"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Fire = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Fire.IA_Fire"), TEXT("IA_Fire"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Reload = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Reload.IA_Reload"), TEXT("IA_Reload"), static_cast<uint8>(EInputActionValueType::Boolean));
+	HotbarScroll = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_HotbarScroll.IA_HotbarScroll"), TEXT("IA_HotbarScroll"), static_cast<uint8>(EInputActionValueType::Axis1D));
+	Pause = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Pause.IA_Pause"), TEXT("IA_Pause"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Hotbar1 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar1.IA_Hotbar1"), TEXT("IA_Hotbar1"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Hotbar2 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar2.IA_Hotbar2"), TEXT("IA_Hotbar2"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Hotbar3 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar3.IA_Hotbar3"), TEXT("IA_Hotbar3"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Hotbar4 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar4.IA_Hotbar4"), TEXT("IA_Hotbar4"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Hotbar5 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar5.IA_Hotbar5"), TEXT("IA_Hotbar5"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Hotbar6 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar6.IA_Hotbar6"), TEXT("IA_Hotbar6"), static_cast<uint8>(EInputActionValueType::Boolean));
+	ShipMove = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ShipMove.IA_ShipMove"), TEXT("IA_ShipMove"), static_cast<uint8>(EInputActionValueType::Axis2D));
+	ShipLook = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ShipLook.IA_ShipLook"), TEXT("IA_ShipLook"), static_cast<uint8>(EInputActionValueType::Axis2D));
+	ShipLift = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ShipLift.IA_ShipLift"), TEXT("IA_ShipLift"), static_cast<uint8>(EInputActionValueType::Axis1D));
+	ShipBoost = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ShipBoost.IA_ShipBoost"), TEXT("IA_ShipBoost"), static_cast<uint8>(EInputActionValueType::Boolean));
+	ShipFire = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ShipFire.IA_ShipFire"), TEXT("IA_ShipFire"), static_cast<uint8>(EInputActionValueType::Boolean));
+	ShipExitHold = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ShipExitHold.IA_ShipExitHold"), TEXT("IA_ShipExitHold"), static_cast<uint8>(EInputActionValueType::Boolean));
+	ShipBail = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ShipBail.IA_ShipBail"), TEXT("IA_ShipBail"), static_cast<uint8>(EInputActionValueType::Boolean));
+	AtmosphereExitHold = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_AtmosphereExitHold.IA_AtmosphereExitHold"), TEXT("IA_AtmosphereExitHold"), static_cast<uint8>(EInputActionValueType::Boolean));
+	DebugOverlay = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_DebugOverlay.IA_DebugOverlay"), TEXT("IA_DebugOverlay"), static_cast<uint8>(EInputActionValueType::Boolean));
+
+	const bool bNeedsRuntimeMaps = !OnFootContext || OnFootContext->GetMappings().Num() == 0;
+	if (bNeedsRuntimeMaps)
+	{
+		BuildDefaultMappings();
+	}
+
+	bReady = true;
+}
+
+void USkyburnProtocolInputConfig::BuildDefaultMappings()
+{
+	auto Map = [](UInputMappingContext* Context, UInputAction* Action, const FKey& Key)
+	{
+		if (Context && Action)
+		{
+			Context->MapKey(Action, Key);
+		}
+	};
+
+	if (OnFootContext)
+	{
+		{
+			FEnhancedActionKeyMapping& MoveW = OnFootContext->MapKey(Move, EKeys::W);
+			UInputModifierSwizzleAxis* SwizzleW = NewObject<UInputModifierSwizzleAxis>(OnFootContext);
+			SwizzleW->Order = EInputAxisSwizzle::YXZ;
+			MoveW.Modifiers.Add(SwizzleW);
+
+			FEnhancedActionKeyMapping& MoveS = OnFootContext->MapKey(Move, EKeys::S);
+			UInputModifierSwizzleAxis* SwizzleS = NewObject<UInputModifierSwizzleAxis>(OnFootContext);
+			SwizzleS->Order = EInputAxisSwizzle::YXZ;
+			UInputModifierNegate* NegateS = NewObject<UInputModifierNegate>(OnFootContext);
+			MoveS.Modifiers.Add(SwizzleS);
+			MoveS.Modifiers.Add(NegateS);
+
+			FEnhancedActionKeyMapping& MoveA = OnFootContext->MapKey(Move, EKeys::A);
+			UInputModifierNegate* NegateA = NewObject<UInputModifierNegate>(OnFootContext);
+			MoveA.Modifiers.Add(NegateA);
+			OnFootContext->MapKey(Move, EKeys::D);
+		}
+
+		Map(OnFootContext, Look, EKeys::Mouse2D);
+		{
+			FEnhancedActionKeyMapping& LookUp = OnFootContext->MapKey(Look, EKeys::Up);
+			UInputModifierSwizzleAxis* SwizzleUp = NewObject<UInputModifierSwizzleAxis>(OnFootContext);
+			SwizzleUp->Order = EInputAxisSwizzle::YXZ;
+			LookUp.Modifiers.Add(SwizzleUp);
+
+			FEnhancedActionKeyMapping& LookDown = OnFootContext->MapKey(Look, EKeys::Down);
+			UInputModifierSwizzleAxis* SwizzleDown = NewObject<UInputModifierSwizzleAxis>(OnFootContext);
+			SwizzleDown->Order = EInputAxisSwizzle::YXZ;
+			UInputModifierNegate* NegateDown = NewObject<UInputModifierNegate>(OnFootContext);
+			LookDown.Modifiers.Add(SwizzleDown);
+			LookDown.Modifiers.Add(NegateDown);
+
+			FEnhancedActionKeyMapping& LookLeft = OnFootContext->MapKey(Look, EKeys::Left);
+			UInputModifierNegate* NegateLeft = NewObject<UInputModifierNegate>(OnFootContext);
+			LookLeft.Modifiers.Add(NegateLeft);
+			OnFootContext->MapKey(Look, EKeys::Right);
+		}
+		Map(OnFootContext, Jump, EKeys::SpaceBar);
+		Map(OnFootContext, Sprint, EKeys::LeftShift);
+		Map(OnFootContext, Crouch, EKeys::C);
+		Map(OnFootContext, Crouch, EKeys::LeftControl);
+		Map(OnFootContext, ADS, EKeys::RightMouseButton);
+		Map(OnFootContext, TogglePerspective, EKeys::V);
+		Map(OnFootContext, SwapShoulder, EKeys::X);
+		Map(OnFootContext, Interact, EKeys::E);
+		Map(OnFootContext, Inventory, EKeys::Tab);
+		Map(OnFootContext, Map, EKeys::M);
+		Map(OnFootContext, Fire, EKeys::LeftMouseButton);
+		Map(OnFootContext, Reload, EKeys::R);
+		Map(OnFootContext, HotbarScroll, EKeys::MouseWheelAxis);
+		Map(OnFootContext, Pause, EKeys::Escape);
+		Map(OnFootContext, Hotbar1, EKeys::One);
+		Map(OnFootContext, Hotbar2, EKeys::Two);
+		Map(OnFootContext, Hotbar3, EKeys::Three);
+		Map(OnFootContext, Hotbar4, EKeys::Four);
+		Map(OnFootContext, Hotbar5, EKeys::Five);
+		Map(OnFootContext, Hotbar6, EKeys::Six);
+		Map(OnFootContext, DebugOverlay, EKeys::F3);
+	}
+
+	if (ShipContext)
+	{
+		{
+			FEnhancedActionKeyMapping& ShipW = ShipContext->MapKey(ShipMove, EKeys::W);
+			UInputModifierSwizzleAxis* SwizzleW = NewObject<UInputModifierSwizzleAxis>(ShipContext);
+			SwizzleW->Order = EInputAxisSwizzle::YXZ;
+			ShipW.Modifiers.Add(SwizzleW);
+
+			FEnhancedActionKeyMapping& ShipS = ShipContext->MapKey(ShipMove, EKeys::S);
+			UInputModifierSwizzleAxis* SwizzleS = NewObject<UInputModifierSwizzleAxis>(ShipContext);
+			SwizzleS->Order = EInputAxisSwizzle::YXZ;
+			UInputModifierNegate* NegateS = NewObject<UInputModifierNegate>(ShipContext);
+			ShipS.Modifiers.Add(SwizzleS);
+			ShipS.Modifiers.Add(NegateS);
+
+			FEnhancedActionKeyMapping& ShipA = ShipContext->MapKey(ShipMove, EKeys::A);
+			UInputModifierNegate* NegateA = NewObject<UInputModifierNegate>(ShipContext);
+			ShipA.Modifiers.Add(NegateA);
+			ShipContext->MapKey(ShipMove, EKeys::D);
+		}
+		Map(ShipContext, ShipLook, EKeys::Mouse2D);
+		Map(ShipContext, ShipLift, EKeys::SpaceBar);
+		Map(ShipContext, ShipBoost, EKeys::LeftShift);
+		Map(ShipContext, ShipFire, EKeys::LeftMouseButton);
+		Map(ShipContext, ShipExitHold, EKeys::E);
+		Map(ShipContext, ShipBail, EKeys::F);
+		Map(ShipContext, AtmosphereExitHold, EKeys::E);
+		Map(ShipContext, TogglePerspective, EKeys::V);
+		Map(ShipContext, Map, EKeys::M);
+		Map(ShipContext, Pause, EKeys::Escape);
+		Map(ShipContext, DebugOverlay, EKeys::F3);
+	}
+}

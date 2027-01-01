@@ -4,25 +4,25 @@ Checklist for Austin. Start here after cloning. Longer install notes are in `SET
 
 ## Before the editor
 
-- [ ] Install Unreal Engine **5.5**
-- [ ] Install Visual Studio 2022 with **Game development with C++**
+- [ ] Install Unreal Engine **5.9**
+- [ ] Install Visual Studio 2022 17.14+ or Visual Studio 2026 with **Game development with C++**
 - [ ] Install Git and run `git lfs install`
-- [ ] Clone the repo to a short path such as `C:\Driftwake`
+- [ ] Clone the repo to a short path such as `C:\SkyburnProtocol`
 - [ ] Run `git lfs pull` so Models FBX files and previews are real files
 
 ## Build
 
-- [ ] Right-click `Driftwake.uproject` → **Generate Visual Studio project files**
-- [ ] Open `Driftwake.sln`
-- [ ] Build **DriftwakeEditor**, **Development Editor**, **Win64**
-- [ ] Open `Driftwake.uproject` and rebuild modules if asked
+- [ ] Right-click `SkyburnProtocol.uproject` → **Generate Visual Studio project files**
+- [ ] Open `SkyburnProtocol.sln`
+- [ ] Build **SkyburnProtocolEditor**, **Development Editor**, **Win64**
+- [ ] Open `SkyburnProtocol.uproject` and rebuild modules if asked
 - [ ] Enable Python Editor Script Plugin if it is off
 
 ## Editor scripts, in this order
 
-- [ ] `Content/Python/driftwake_bootstrap.py`
-- [ ] `Content/Art/Python/driftwake_art.py`
-- [ ] `Content/Python/driftwake_world.py`
+- [ ] `Content/Python/skyburnprotocol_bootstrap.py`
+- [ ] `Content/Art/Python/skyburnprotocol_art.py`
+- [ ] `Content/Python/skyburnprotocol_world.py`
 - [ ] `Tools/Blender/unreal_import_models.py`
 - [ ] Optional: `Tools/Blender/unreal_setup_animbp.py`
 

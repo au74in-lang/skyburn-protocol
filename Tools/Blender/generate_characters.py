@@ -1,4 +1,4 @@
-# Driftwake pilots from MakeHuman CC0 bodies, clothes, and skins.
+# Skyburn Protocol pilots from MakeHuman CC0 bodies, clothes, and skins.
 # Male and female are scaled to the same 1.78 m height and share the UE5 Manny bone names.
 # blender --background --python Tools/Blender/generate_characters.py
 

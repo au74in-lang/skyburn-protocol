@@ -1,4 +1,4 @@
-# Driftwake Blender -> Unreal export pipeline.
+# Skyburn Protocol Blender -> Unreal export pipeline.
 # Run inside Blender 3.6+ or 4.x:
 #   blender --background your_file.blend --python Tools/Blender/export_to_unreal.py -- --out Tools/Blender/export
 #
@@ -26,7 +26,7 @@ def parse_args():
         argv = argv[argv.index("--") + 1 :]
     else:
         argv = []
-    parser = argparse.ArgumentParser(description="Export Driftwake meshes for Unreal Engine 5.5")
+    parser = argparse.ArgumentParser(description="Export Skyburn Protocol meshes for Unreal Engine 5.9")
     parser.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "export"))
     parser.add_argument("--selected", action="store_true", help="Export only selected mesh objects")
     parser.add_argument("--keep-pivot", action="store_true", help="Keep the authored pivot instead of moving it to bottom center")

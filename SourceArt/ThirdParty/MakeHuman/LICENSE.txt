@@ -1,4 +1,4 @@
-MakeHuman Community CC0 assets used by Driftwake Models
+MakeHuman Community CC0 assets used by Skyburn Protocol Models
 
 Source pack: makehuman_system_assets_cc0.zip
 Download: https://files1.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
@@ -15,7 +15,7 @@ Included here:
 - skins/young_caucasian_male
 - skins/young_caucasian_female
 
-These files are public domain. Driftwake scales both bodies to 1.78 m and binds them to a UE5 Manny-compatible skeleton. Clothing is fitted approximately; production outfits still need a proper mhclo fit or hand weighting.
+These files are public domain. Skyburn Protocol scales both bodies to 1.78 m and binds them to a UE5 Manny-compatible skeleton. Clothing is fitted approximately; production outfits still need a proper mhclo fit or hand weighting.
 
 CC0 deed: https://creativecommons.org/publicdomain/zero/1.0/
 MakeHuman license note: https://static.makehumancommunity.org/about/license.html

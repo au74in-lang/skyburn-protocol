@@ -15,7 +15,7 @@ Already in C++:
 Austin still does this in the editor:
 
 1. Add the Third Person mannequin.
-2. Create `ABP_Driftwake` with parent `UDriftwakeAnimInstance`.
+2. Create `ABP_SkyburnProtocol` with parent `USkyburnProtocolAnimInstance`.
 3. Add a state machine: Idle, Walk, Run, Crouch, Jump, Fall, Vault, ADS.
 4. Add a locomotion blend space driven by `Speed` and `Direction`.
 5. Add FBIK and foot IK using `FootIKAlpha`. Enable Control Rig from `bUseControlRig`.

@@ -1,4 +1,4 @@
-# Modular sci-fi props for Driftwake. Neutral loot, no rarity colors.
+# Modular sci-fi props for SkyburnProtocol. Neutral loot, no rarity colors.
 # blender --background --python Tools/Blender/generate_props.py
 
 from __future__ import annotations

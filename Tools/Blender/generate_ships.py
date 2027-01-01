@@ -1,4 +1,4 @@
-# Original Driftwake ship hulls. Meters, Z-up, +Y forward.
+# Original Skyburn Protocol ship hulls. Meters, Z-up, +Y forward.
 # blender --background --python Tools/Blender/generate_ships.py
 
 from __future__ import annotations

@@ -10,19 +10,19 @@ Owns terrain, maps, World Partition, lighting volumes, greybox, and planet layou
 - Homestead hex plot pads matching `DT_HomesteadPlots.csv` prices, plus T3/T4 `AOrbitalStationAnchor` points.
 - Ashwake vault site markers, extract pads, multi-level cover, and `ASearchlightRoute` splines.
 - 505×505 16-bit heightmaps in `Content/Planets/<Planet>/`.
-- Editor script `Content/Python/driftwake_world.py`.
+- Editor script `Content/Python/skyburnprotocol_world.py`.
 
-Canonical coordinates live in `Source/Driftwake/World/DriftwakeWorldLayout.h` and `Docs/Planets/`.
+Canonical coordinates live in `Source/SkyburnProtocol/World/SkyburnProtocolWorldLayout.h` and `Docs/Planets/`.
 
 ## Editor steps Austin still clicks
 
-The cloud agent cannot open Unreal Editor 5.5. After pulling this branch:
+The cloud agent cannot open Unreal Editor 5.9. After pulling this branch:
 
-1. Generate project files and build **DriftwakeEditor** (Development Editor, Win64).
-2. Open `Driftwake.uproject`. Enable **Python Editor Script Plugin**, **PCG**, **Water**, and **Landmass** if asked.
-3. **Tools → Execute Python Script** → `Content/Python/driftwake_bootstrap.py`.
-4. **Tools → Execute Python Script** → `Content/Python/driftwake_world.py`.
-5. Watch the Output Log for `[Driftwake World]` lines.
+1. Generate project files and build **SkyburnProtocolEditor** (Development Editor, Win64).
+2. Open `SkyburnProtocol.uproject`. Enable **Python Editor Script Plugin**, **PCG**, **Water**, and **Landmass** if asked.
+3. **Tools → Execute Python Script** → `Content/Python/skyburnprotocol_bootstrap.py`.
+4. **Tools → Execute Python Script** → `Content/Python/skyburnprotocol_world.py`.
+5. Watch the Output Log for `[Skyburn Protocol World]` lines.
 
 ### Landscape import (if the script only spawned an empty Landscape actor)
 
@@ -83,20 +83,20 @@ World did **not** edit shared files. These callers should switch in their own PR
 
 | Team | Change |
 | --- | --- |
-| **Vehicles** | `ADriftwakeShipPawn::IsAboveAtmosphere` should call `AAtmosphereBoundaryVolume::FindInWorld` and `IsPastLeaveMargin`. Current code only tests `Z >= 18000`. |
+| **Vehicles** | `ASkyburnProtocolShipPawn::IsAboveAtmosphere` should call `AAtmosphereBoundaryVolume::FindInWorld` and `IsPastLeaveMargin`. Current code only tests `Z >= 18000`. |
 | **Respawn/Raids/Extraction** | Spawn vaults at `AWorldSiteMarker` ids `Ashwake_Vault_*`. Drive searchlights along `ASearchlightRoute`. Treat extract as leaving the atmosphere volume, including on Ashwake. |
 | **Loot/Economy** | Snap casino tables, cosmetics, and quest NPCs to Haven markers. Snap plot actors to `PlotPad_<PlotId>`. Attach T3/T4 stations to `AOrbitalStationAnchor`. Plot prices stay 90 / 75 / 125 / 110 / 80. |
 | **Gameplay** | No change required. Player Start is placed by World. |
-| **Art** | Landscape materials, water material, PCG meshes, per-planet grade. World loads `/Game/Materials/M_DriftwakePBR` when it exists and no-ops otherwise. |
+| **Art** | Landscape materials, water material, PCG meshes, per-planet grade. World loads `/Game/Materials/M_SkyburnProtocolPBR` when it exists and no-ops otherwise. |
 | **Models** | District meshes for hangar, casino interior, docks, alleys, hex pads. Pivot bottom center, `SM_Name_LOD0`. |
-| **Shared / Build.cs** | Optional later: add `Landscape`, `Water`, `PCG` to `Driftwake.Build.cs` if C++ needs those APIs. This PR stays on Engine modules only. |
+| **Shared / Build.cs** | Optional later: add `Landscape`, `Water`, `PCG` to `SkyburnProtocol.Build.cs` if C++ needs those APIs. This PR stays on Engine modules only. |
 
 Design-blueprint zone numbers (`ZoneRadius` 132, `AtmosphereCeiling` 78, `LeaveMargin` 36) are web-prototype meters. World converts to centimeters and scales each planet so the shell covers the landscape. Other teams should query the volume instead of hard-coding those meters.
 
 ## Owned folders touched
 
-- `Source/Driftwake/World/`
-- `Content/Python/driftwake_world.py`
+- `Source/SkyburnProtocol/World/`
+- `Content/Python/skyburnprotocol_world.py`
 - `Content/World/`
 - `Content/Planets/`
 - `Docs/Planets/`

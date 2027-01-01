@@ -1,5 +1,5 @@
-# Unreal Editor Python for the Driftwake Animation Blueprint shell.
-# UE 5.5 Python can create the AnimBP, skeleton reference, and blend-space assets.
+# Unreal Editor Python for the Skyburn Protocol Animation Blueprint shell.
+# UE 5.9 Python can create the AnimBP, skeleton reference, and blend-space assets.
 # It cannot author the state-machine graph, FBIK nodes, or Motion Warping notify.
 # Those clicks are listed in Docs/Teams/Models.md.
 #
@@ -8,7 +8,7 @@
 
 import unreal
 
-PARENT = "/Script/Driftwake.DriftwakeAnimInstance"
+PARENT = "/Script/SkyburnProtocol.SkyburnProtocolAnimInstance"
 SKELETON_CANDIDATES = [
     "/Game/Characters/Mannequins/Meshes/SK_Mannequin",
     "/Game/Characters/Mannequins/Rigs/SK_Mannequin",
@@ -18,7 +18,7 @@ SKELETON_CANDIDATES = [
 
 
 def log(msg):
-    unreal.log("[Driftwake Anim] " + msg)
+    unreal.log("[Skyburn Protocol Anim] " + msg)
 
 
 def ensure_folder(path):
@@ -47,9 +47,9 @@ def find_skeleton():
 
 def create_animbp(skeleton):
     ensure_folder("/Game/Models/Animation")
-    path = "/Game/Models/Animation/ABP_Driftwake"
+    path = "/Game/Models/Animation/ABP_SkyburnProtocol"
     if unreal.EditorAssetLibrary.does_asset_exist(path):
-        log("ABP_Driftwake already exists")
+        log("ABP_SkyburnProtocol already exists")
         return unreal.EditorAssetLibrary.load_asset(path)
     factory = unreal.AnimBlueprintFactory()
     factory.set_editor_property("target_skeleton", skeleton)
@@ -57,10 +57,10 @@ def create_animbp(skeleton):
     if parent:
         factory.set_editor_property("parent_class", parent)
     else:
-        log("UDriftwakeAnimInstance class not found. Compile the C++ project first.")
+        log("USkyburnProtocolAnimInstance class not found. Compile the C++ project first.")
         factory.set_editor_property("parent_class", unreal.AnimInstance)
     asset = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        "ABP_Driftwake", "/Game/Models/Animation", unreal.AnimBlueprint, factory
+        "ABP_SkyburnProtocol", "/Game/Models/Animation", unreal.AnimBlueprint, factory
     )
     if asset:
         unreal.EditorAssetLibrary.save_asset(path)

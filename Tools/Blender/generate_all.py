@@ -22,7 +22,7 @@ def main():
     run("generate_props.py")
     run("generate_weapons.py")
     run("generate_characters.py")
-    print("All Driftwake model generators finished.")
+    print("All Skyburn Protocol model generators finished.")
 
 
 if __name__ == "__main__":

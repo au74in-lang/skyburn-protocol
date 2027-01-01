@@ -4,7 +4,7 @@ Owns ships, ship flight, ship cargo, and the ship-side atmosphere / star-map tra
 
 ## What Play does now
 
-1. Walk to the spawned ship and press **E**. The ship implements `IDriftwakeInteractable` and still exposes `TryEnter`.
+1. Walk to the spawned ship and press **E**. The ship implements `ISkyburnProtocolInteractable` and still exposes `TryEnter`.
 2. Engines start cold. Hold **W** or **F** to spool. Startup time comes from the ship row, then gets faster with ship tier and engine research. A restart within 10 s is shorter.
 3. **G** lowers or raises landing gear. Gear meshes animate in C++.
 4. Fly with mouse aim, **WASD**, **Space** / **Ctrl**, **Shift** boost, left-click fire, right-click precision.
@@ -31,16 +31,16 @@ Loot/Economy can call `ApplyResearchRanks` when research exists on the player. U
 
 ## Contracts used, not rewritten
 
-- `UDriftwakeDataCatalog::FindShip` and `DT_Ships`
-- `UDriftwakeAudioLibrary::PlayEvent`
-- `UDriftwakeFXLibrary::SpawnFX`
-- `ADriftwakePlayerController::ServerRequestAtmosphereExit`
-- `ADriftwakePlayerController::ServerTravelToPlanet`
+- `USkyburnProtocolDataCatalog::FindShip` and `DT_Ships`
+- `USkyburnProtocolAudioLibrary::PlayEvent`
+- `USkyburnProtocolFXLibrary::SpawnFX`
+- `ASkyburnProtocolPlayerController::ServerRequestAtmosphereExit`
+- `ASkyburnProtocolPlayerController::ServerTravelToPlanet`
 - `UStarMapSubsystem::TravelToPlanet`
 - `AAshwakeGameMode::NotifyPlayerExtracted`
-- Inventory stays on `ADriftwakePlayerState`. The ship reads the pilot inventory only to stow cargo.
+- Inventory stays on `ASkyburnProtocolPlayerState`. The ship reads the pilot inventory only to stow cargo.
 
-Respawn/Raids still owns `Source/Driftwake/Raids/` and `Content/StarMap/`. The existing 2D star map widget still opens through the atmosphere contract. Vehicles adds the 3D rotating-planet view from `ADriftwakeStarMapActor`.
+Respawn/Raids still owns `Source/SkyburnProtocol/Raids/` and `Content/StarMap/`. The existing 2D star map widget still opens through the atmosphere contract. Vehicles adds the 3D rotating-planet view from `ASkyburnProtocolStarMapActor`.
 
 Gameplay owns input assets. Missing ship keys are bound on the pawn so flight still works before `IMC_Ship` is updated.
 

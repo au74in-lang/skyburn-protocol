@@ -1,4 +1,4 @@
-# Unreal Editor Python: import Driftwake FBX sources from Content/Models.
+# Unreal Editor Python: import Skyburn Protocol FBX sources from Content/Models.
 # Tools > Execute Python Script, then pick this file.
 # Missing files are skipped. Existing assets are left in place.
 
@@ -17,7 +17,7 @@ IMPORTS = [
 
 
 def log(msg):
-    unreal.log("[Driftwake Models] " + msg)
+    unreal.log("[Skyburn Protocol Models] " + msg)
 
 
 def ensure_folder(path):
@@ -94,7 +94,7 @@ def run():
         for filename in sorted(os.listdir(src)):
             if filename.lower().endswith(".fbx"):
                 import_fbx(os.path.join(src, filename), dest, skeletal)
-    log("Import pass done. Assign M_DriftwakePBR after Art creates it.")
+    log("Import pass done. Assign M_SkyburnProtocolPBR after Art creates it.")
     log("Characters: prefer Epic Manny/Quinn at /Game/Characters/Mannequins when those packs are added.")
 
 

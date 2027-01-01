@@ -1,21 +1,21 @@
 # Art team — manual editor steps
 
-Art owns look, materials, post process, VFX assets, and visual reference. Unreal Engine 5.5.
+Art owns look, materials, post process, VFX assets, and visual reference. Unreal Engine 5.9.
 
 Code and scripts cannot finish Niagara emitter graphs or the final material lookdev pass. Follow these clicks after the C++ build.
 
 ## 1. Build and open
 
-1. Build **DriftwakeEditor** for Win64 Development Editor.
-2. Open `Driftwake.uproject`.
+1. Build **SkyburnProtocolEditor** for Win64 Development Editor.
+2. Open `SkyburnProtocol.uproject`.
 3. Enable **Python Editor Script Plugin** if asked.
 
 ## 2. Run the Art bootstrap
 
-1. Run `Content/Python/driftwake_bootstrap.py` first if maps are missing.
+1. Run `Content/Python/skyburnprotocol_bootstrap.py` first if maps are missing.
 2. **Tools → Execute Python Script**.
-3. Choose `Content/Art/Python/driftwake_art.py`.
-4. Watch the Output Log for `[Driftwake Art]` lines.
+3. Choose `Content/Art/Python/skyburnprotocol_art.py`.
+4. Watch the Output Log for `[Skyburn Protocol Art]` lines.
 
 The script generates LUT PNGs, imports them, builds the master materials, scaffolds Niagara systems at `/Game/VFX`, applies planet Post Process Volumes, and sets Epic session CVars.
 
@@ -32,7 +32,7 @@ Project Settings → Engine → Rendering should already match `Config/DefaultEn
 
 On the RTX 5080, set viewport scalability to **Epic**. For weaker PCs use **Low**, **Medium**, or **High**.
 
-`Content/Art/Rendering/DriftwakeScalability.ini` is the Art preset file. `Config/` is a shared contract. Copy it to `Config/DefaultScalability.ini` only in a named contract PR. Until then, Play applies quality CVars from `UDriftwakeLookLibrary`.
+`Content/Art/Rendering/SkyburnProtocolScalability.ini` is the Art preset file. `Config/` is a shared contract. Copy it to `Config/DefaultScalability.ini` only in a named contract PR. Until then, Play applies quality CVars from `USkyburnProtocolLookLibrary`.
 
 Console:
 
@@ -41,13 +41,13 @@ Console:
 
 ## 4. Planet grade
 
-After the Art bootstrap, each map should have an unbound Post Process Volume labeled `PPV_DriftwakeArt_Haven`, `_Homestead`, or `_Ashwake`.
+After the Art bootstrap, each map should have an unbound Post Process Volume labeled `PPV_SkyburnProtocolArt_Haven`, `_Homestead`, or `_Ashwake`.
 
 - Haven: bright and welcoming, not blown out
 - Ashwake: hazy, scorched, hostile
 - Homestead: green and open
 
-If a map was created later, run `Content/Art/Python/driftwake_postprocess.py`.
+If a map was created later, run `Content/Art/Python/skyburnprotocol_postprocess.py`.
 
 World still owns sun, sky, fog, and lighting volumes. Do not add a second streaming or lighting system.
 
@@ -55,17 +55,17 @@ World still owns sun, sky, fog, and lighting volumes. Do not add a second stream
 
 Open each master under `/Game/Materials` and confirm it compiles:
 
-- `M_DriftwakePBR`
-- `M_DriftwakeLandscape`
-- `M_DriftwakeGlass`
-- `M_DriftwakeHologram`
-- `M_DriftwakeShipPaint`
-- `M_DriftwakeLootCrate`
-- `M_DriftwakeDecal`
+- `M_SkyburnProtocolPBR`
+- `M_SkyburnProtocolLandscape`
+- `M_SkyburnProtocolGlass`
+- `M_SkyburnProtocolHologram`
+- `M_SkyburnProtocolShipPaint`
+- `M_SkyburnProtocolLootCrate`
+- `M_SkyburnProtocolDecal`
 
 Assign Megascans or original maps to `BaseColor`, `Normal`, and `ORM` on instances. Keep loot crates on `MI_LootCrateNeutral`. No rarity color until the crate is opened.
 
-World assigns `M_DriftwakeLandscape` to the landscape.
+World assigns `M_SkyburnProtocolLandscape` to the landscape.
 
 ## 6. Niagara emitter graphs
 

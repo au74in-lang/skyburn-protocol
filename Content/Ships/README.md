@@ -21,4 +21,4 @@ Mesh contract: centimeters, +X forward after Unreal import, `SM_Name_LOD0` / `LO
 
 ## Data
 
-Stats and prices come from `/Game/Data/DT_Ships` when that table exists. Until then `UDriftwakeDataCatalog` uses the version-3-stable defaults.
+Stats and prices come from `/Game/Data/DT_Ships` when that table exists. Until then `USkyburnProtocolDataCatalog` uses the version-3-stable defaults.

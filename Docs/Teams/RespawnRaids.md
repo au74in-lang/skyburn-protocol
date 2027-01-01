@@ -29,7 +29,7 @@ Team folder ownership is listed in `CONTRIBUTING-AGENTS.md`. This page records t
 Vehicles already call two raid APIs. Do not add a second extract path on the ship.
 
 - `AAshwakeGameMode::NotifyPlayerExtracted` — Vehicles call this while a piloted ship is above the atmosphere. Raids treat that as extract-ready only. The ship currently reports altitude every tick, so this call is idempotent and does not travel.
-- `ADriftwakePlayerController::ServerRequestAtmosphereExit` — Vehicles call this after the 2.8 s Leaving atmosphere hold. Raids complete the extract if the player is alive in a ship on Ashwake, bank the carried loot, then open the star map.
+- `ASkyburnProtocolPlayerController::ServerRequestAtmosphereExit` — Vehicles call this after the 2.8 s Leaving atmosphere hold. Raids complete the extract if the player is alive in a ship on Ashwake, bank the carried loot, then open the star map.
 
 Keep those two names and meanings stable.
 
@@ -41,7 +41,7 @@ Keep those two names and meanings stable.
 - Supply drops broadcast `Supply drop inbound`, fall, and become a neutral crate.
 - Banners are top-center.
 
-Gameplay still owns the interact key. Hold-E for vaults needs a held interact bind in `ADriftwakeCharacter`. Until then, one E press starts the 3.4 s crack and the hack cancels if the player walks farther than 280 cm.
+Gameplay still owns the interact key. Hold-E for vaults needs a held interact bind in `ASkyburnProtocolCharacter`. Until then, one E press starts the 3.4 s crack and the hack cancels if the player walks farther than 280 cm.
 
 ## Homestead raids
 
@@ -61,7 +61,7 @@ Death on Homestead still drops a bag. Home respawn is allowed.
 
 Haven is the only safe zone. `AHavenGameMode` already sets `bCombatEnabled = false` and `bSafeZone = true`. `UHavenSafeZoneSubsystem` restores health if anything still applies damage.
 
-Gameplay/Combat should also early-out `UDriftwakeCombatLibrary::ApplyZonedDamage` when `bSafeZone` is true. That header is a shared contract and was not changed here.
+Gameplay/Combat should also early-out `USkyburnProtocolCombatLibrary::ApplyZonedDamage` when `bSafeZone` is true. That header is a shared contract and was not changed here.
 
 ## Session, travel, save
 
@@ -71,11 +71,11 @@ Flow: star map click, loading/transition screen, then the planet.
 - Standalone uses `OpenLevel`
 - Travel URLs pass `?game=` so Ashwake, Homestead, and Haven load their own game modes
 
-Persistence uses slot `driftwake-save-v1` for currency, owned ship, home tier, plot, and banked extracted items. `UDriftwakePersistenceBackend` is the swap point for a later online backend. Call `UPersistenceSubsystem::SetBackend`.
+Persistence uses slot `skyburnprotocol-save-v1` for currency, owned ship, home tier, plot, and banked extracted items. `USkyburnProtocolPersistenceBackend` is the swap point for a later online backend. Call `UPersistenceSubsystem::SetBackend`.
 
 ## Editor steps Austin still does
 
-1. Run `Content/Python/driftwake_bootstrap.py` so `L_Haven`, `L_Homestead`, and `L_Ashwake` exist.
+1. Run `Content/Python/skyburnprotocol_bootstrap.py` so `L_Haven`, `L_Homestead`, and `L_Ashwake` exist.
 2. Open each map and set **World Settings → GameMode Override**:
    - `L_Haven` → `HavenGameMode`
    - `L_Homestead` → `HomesteadGameMode`

@@ -1,6 +1,6 @@
-# Driftwake design blueprint
+# Skyburn Protocol design blueprint
 
-Copied from the web prototype `DESIGN_BLUEPRINT.md` on branch `cursor/driftwake-space-extraction-7cf0`.
+Copied from the web prototype `DESIGN_BLUEPRINT.md`.
 Gameplay numbers were checked against tag `version-3-stable` (`src/game/config.js`, casino payouts, death-bag timer, and starter caches). Version 4 art is unfinished and is not imported.
 
 
@@ -10,10 +10,10 @@ The latest stable rollback is `version-3-stable`. The version 4 graphics and fee
 
 ## Identity
 
-- Title: Driftwake
+- Title: Skyburn Protocol
 - Genre: single-player space extraction shooter
 - Currency: scrip
-- Save key: `driftwake-save-v1`
+- Save key: `skyburnprotocol-save-v1`
 - Worlds: Haven (safe hub), Homestead (unsafe home), Ashwake (raid)
 - Original names, ships, UI, and rules only. Do not copy other games' art or silhouettes.
 

@@ -24,11 +24,11 @@ On-foot character, combat, input, camera, HUD, Haven services UI, homestead menu
 ## Editor steps Austin still clicks
 
 1. Add Third Person mannequins so `/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple` and `SKM_Quinn_Simple` exist. Female frame loads Quinn. Missing meshes stay as the default capsule.
-2. Create `ABP_Driftwake` from `UDriftwakeAnimInstance` and the state machine listed in `ROADMAP.md`.
+2. Create `ABP_SkyburnProtocol` from `USkyburnProtocolAnimInstance` and the state machine listed in `ROADMAP.md`.
 3. Optional input assets under `/Game/Input/`. If they are missing, C++ builds the mapping contexts at runtime, including R, Esc, mouse wheel, and arrow look.
 4. Optional tables:
-   - `/Game/Data/DT_Weapons` using `DriftwakeItemRow` for damage and magazine overrides
-   - `/Game/Data/DT_CasinoPayouts` using `FDriftwakeCasinoPayoutRow` (`GameId`, payouts). Missing tables use the version-3-stable defaults in C++
+   - `/Game/Data/DT_Weapons` using `SkyburnProtocolItemRow` for damage and magazine overrides
+   - `/Game/Data/DT_CasinoPayouts` using `FSkyburnProtocolCasinoPayoutRow` (`GameId`, payouts). Missing tables use the version-3-stable defaults in C++
 5. MetaSounds: add `MS_Reload_T0_V1` through `V3` if reload audio should play. Missing sounds stay silent.
 6. Niagara muzzle path is unchanged: `/Game/FX/NS_Muzzle`.
 
@@ -38,9 +38,9 @@ On-foot character, combat, input, camera, HUD, Haven services UI, homestead menu
 - Raids: raider pawns, vault terminals, respawn, death bags
 - Vehicles: ship enter
 - World: greybox, destructible props
-- Art: `UDriftwakeFXLibrary::SpawnFX`
-- Shared: `IDriftwakeInteractable`, `DriftwakeConstants`, catalog
+- Art: `USkyburnProtocolFXLibrary::SpawnFX`
+- Shared: `ISkyburnProtocolInteractable`, `SkyburnProtocolConstants`, catalog
 
 ## Raider ownership
 
-Raids still owns `ARaiderCharacter` and `ARaiderAIController`. Gameplay attaches `UDriftwakeRaiderBrainComponent` at runtime on Ashwake and reports gunshot noise. A finishing shot on a downed raider hides the pawn. If Raids later authors its own brain, remove the runtime attach in `ADriftwakeGameMode::AttachRaiderBrains`.
+Raids still owns `ARaiderCharacter` and `ARaiderAIController`. Gameplay attaches `USkyburnProtocolRaiderBrainComponent` at runtime on Ashwake and reports gunshot noise. A finishing shot on a downed raider hides the pawn. If Raids later authors its own brain, remove the runtime attach in `ASkyburnProtocolGameMode::AttachRaiderBrains`.

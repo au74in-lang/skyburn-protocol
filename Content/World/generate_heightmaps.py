@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 16-bit PNG heightmaps for Driftwake planets.
+"""Generate 16-bit PNG heightmaps for Skyburn Protocol planets.
 
 Safe to run outside the Unreal editor:
     python3 Content/World/generate_heightmaps.py

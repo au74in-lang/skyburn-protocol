@@ -2,9 +2,9 @@
 
 All systems use GPU sim and soft particles. Short lifetimes. Readable at third-person distance. No arcade bloom stacks.
 
-Scaffolds are created at `/Game/VFX/NS_*` by `Content/Art/Python/driftwake_niagara.py`. Emitter graphs still need the Niagara editor. See `Docs/Teams/Art.md`.
+Scaffolds are created at `/Game/VFX/NS_*` by `Content/Art/Python/skyburnprotocol_niagara.py`. Emitter graphs still need the Niagara editor. See `Docs/Teams/Art.md`.
 
-Runtime: `UDriftwakeFXLibrary::SpawnFX` loads `/Game/FX/NS_*` first (existing contract), then `/Game/VFX/NS_*`. Extra effects use `SpawnNamedFX`. Missing systems stay silent.
+Runtime: `USkyburnProtocolFXLibrary::SpawnFX` loads `/Game/FX/NS_*` first (existing contract), then `/Game/VFX/NS_*`. Extra effects use `SpawnNamedFX`. Missing systems stay silent.
 
 | System | Lifetime | Notes |
 | --- | --- | --- |

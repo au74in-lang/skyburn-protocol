@@ -14,7 +14,7 @@ If ORM is missing, pack AO in R, Roughness in G, and Metallic in B.
 
 ## Master material
 
-Create `/Game/Materials/M_DriftwakePBR` with:
+Create `/Game/Materials/M_SkyburnProtocolPBR` with:
 
 - Vector parameter `BaseColorTint`
 - Scalar `Roughness`
@@ -29,4 +29,4 @@ Blender meters, Unreal centimeters. A 1 m cube is 100 uu on a side.
 
 ## Generated maps
 
-`Tools/Blender/generate_all.py` writes `T_Name_BC`, `T_Name_N`, and `T_Name_ORM` into `Content/Models/Textures/`. Import those with `Tools/Blender/unreal_import_models.py`. Art still owns `/Game/Materials/M_DriftwakePBR`.
+`Tools/Blender/generate_all.py` writes `T_Name_BC`, `T_Name_N`, and `T_Name_ORM` into `Content/Models/Textures/`. Import those with `Tools/Blender/unreal_import_models.py`. Art still owns `/Game/Materials/M_SkyburnProtocolPBR`.

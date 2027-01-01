@@ -1,4 +1,4 @@
-# Original Driftwake firearms. Grip pivot, SOCKET_Muzzle and SOCKET_Sight.
+# Original Skyburn Protocol firearms. Grip pivot, SOCKET_Muzzle and SOCKET_Sight.
 # blender --background --python Tools/Blender/generate_weapons.py
 
 from __future__ import annotations

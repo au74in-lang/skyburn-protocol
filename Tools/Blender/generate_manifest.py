@@ -9,7 +9,7 @@ OUT = os.path.join(MODELS, "MANIFEST.txt")
 
 
 def main():
-    lines = ["Driftwake Models export manifest", ""]
+    lines = ["Skyburn Protocol Models export manifest", ""]
     for dirpath, _, filenames in os.walk(MODELS):
         for name in sorted(filenames):
             if name in {".gitkeep", "MANIFEST.txt"}:

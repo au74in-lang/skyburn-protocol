@@ -1,6 +1,6 @@
 # Planet look presets
 
-Canonical numbers live in `UDriftwakeLookLibrary` and `Content/Art/Python/driftwake_postprocess.py`. Runtime Play applies them through `UDriftwakeLookSubsystem` on an unbound volume tagged `DriftwakeArtLook`, priority 10.
+Canonical numbers live in `USkyburnProtocolLookLibrary` and `Content/Art/Python/skyburnprotocol_postprocess.py`. Runtime Play applies them through `USkyburnProtocolLookSubsystem` on an unbound volume tagged `SkyburnProtocolArtLook`, priority 10.
 
 World owns lighting volumes and sun placement. Art owns the grade.
 

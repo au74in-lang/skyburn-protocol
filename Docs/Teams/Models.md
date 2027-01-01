@@ -23,15 +23,15 @@ Play still loads Manny/Quinn from `/Game/Characters/Mannequins/Meshes/` when tho
 blender --background --python Tools/Blender/generate_all.py
 ```
 
-## Import meshes in Unreal 5.5
+## Import meshes in Unreal 5.9
 
-1. Compile the C++ project and open `Driftwake.uproject`.
+1. Compile the C++ project and open `SkyburnProtocol.uproject`.
 2. Enable Python Editor Script Plugin if it is off.
 3. **Tools → Execute Python Script** and choose `Tools/Blender/unreal_import_models.py`.
 4. Confirm static meshes appear under `/Game/Models/Ships`, `/Game/Models/Props`, and `/Game/Models/Weapons`.
 5. Confirm skeletal meshes appear under `/Game/Models/Characters`.
 6. Import `T_*_BC` as sRGB, `T_*_N` as Normal, `T_*_ORM` as linear masks.
-7. After Art creates `/Game/Materials/M_DriftwakePBR`, assign BC / N / ORM on each mesh.
+7. After Art creates `/Game/Materials/M_SkyburnProtocolPBR`, assign BC / N / ORM on each mesh.
 8. Drop a 1 m crate next to a mannequin. The crate side should read about 100 Unreal units. If it is 100 times off, re-export; do not scale the actor.
 
 FBX import defaults used by the Python importer: Convert Scene on, Convert Scene Unit on, Force Front X Axis off. After import, ships and guns should face +X.
@@ -48,20 +48,20 @@ The generated pilots are realistic adult humans, not blobs. Production play shou
 
 ## Animation Blueprint
 
-C++ already fills `UDriftwakeAnimInstance`: `Speed`, `Direction`, `VerticalSpeed`, `bIsInAir`, `bIsCrouched`, `bIsSprinting`, `bIsADS`, `bIsVaulting`, `bHitReact`, `FootIKAlpha`, `bUseFullBodyIK`, `bUseControlRig`. Vaulting writes Motion Warping target `VaultTarget`.
+C++ already fills `USkyburnProtocolAnimInstance`: `Speed`, `Direction`, `VerticalSpeed`, `bIsInAir`, `bIsCrouched`, `bIsSprinting`, `bIsADS`, `bIsVaulting`, `bHitReact`, `FootIKAlpha`, `bUseFullBodyIK`, `bUseControlRig`. Vaulting writes Motion Warping target `VaultTarget`.
 
 ### Python shell
 
 1. Import a skeleton first (Manny/Quinn or the generated pilot).
 2. **Tools → Execute Python Script** → `Tools/Blender/unreal_setup_animbp.py`.
-3. The script creates `/Game/Models/Animation/ABP_Driftwake` parented to `UDriftwakeAnimInstance` when the class is compiled.
+3. The script creates `/Game/Models/Animation/ABP_SkyburnProtocol` parented to `USkyburnProtocolAnimInstance` when the class is compiled.
 4. It also creates empty `BS_Locomotion` (Direction −180..180, Speed 0..920) and `BS_Crouch` (Speed 0..315).
 
-UE 5.5 Python cannot add state-machine nodes, FBIK, or montage notifies. Do the clicks below.
+UE 5.9 Python cannot add state-machine nodes, FBIK, or montage notifies. Do the clicks below.
 
 ### State machine
 
-1. Open `ABP_Driftwake`.
+1. Open `ABP_SkyburnProtocol`.
 2. In AnimGraph, add a **State Machine** named `Locomotion`.
 3. Add states: `Idle`, `Walk`, `Run`, `Crouch`, `Jump`, `Fall`, `Vault`, `ADS`.
 4. Entry goes to `Idle`.
@@ -113,7 +113,7 @@ UE 5.5 Python cannot add state-machine nodes, FBIK, or montage notifies. Do the 
 ### Assign the AnimBP
 
 1. Open the playable skeletal mesh component on the character, or set Anim Class on a Blueprint child if one is added later.
-2. Current C++ calls `SetAnimInstanceClass(UDriftwakeAnimInstance::StaticClass())`. After `ABP_Driftwake` exists, change that assignment in a Gameplay PR, or set Anim Class on the mesh in the editor and confirm Play uses the Blueprint.
+2. Current C++ calls `SetAnimInstanceClass(USkyburnProtocolAnimInstance::StaticClass())`. After `ABP_SkyburnProtocol` exists, change that assignment in a Gameplay PR, or set Anim Class on the mesh in the editor and confirm Play uses the Blueprint.
 
 ## Ship animation sockets
 

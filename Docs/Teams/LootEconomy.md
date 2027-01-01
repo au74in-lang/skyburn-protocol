@@ -1,6 +1,6 @@
 # Loot / Economy team notes
 
-Owned folders: `Source/Driftwake/Loot/`, `Content/Loot/`, `Content/Data/`.
+Owned folders: `Source/SkyburnProtocol/Loot/`, `Content/Loot/`, `Content/Data/`.
 
 This pass keeps every price, weight, and payout in data that matches `Docs/DesignBlueprint.md`. Shared Core headers were not changed.
 
@@ -52,6 +52,6 @@ These cannot be finished from C++ alone.
 
 ## Cross-team contracts left untouched
 
-- Inventory still lives on `ADriftwakePlayerState` and is read through `GetInventory()`.
-- Interact still goes through `IDriftwakeInteractable`.
-- Item, ship, and rarity row structs in `Source/Driftwake/Core/DriftwakeTypes.h` were not renamed.
+- Inventory still lives on `ASkyburnProtocolPlayerState` and is read through `GetInventory()`.
+- Interact still goes through `ISkyburnProtocolInteractable`.
+- Item, ship, and rarity row structs live in `Source/SkyburnProtocol/Core/SkyburnProtocolTypes.h`.
