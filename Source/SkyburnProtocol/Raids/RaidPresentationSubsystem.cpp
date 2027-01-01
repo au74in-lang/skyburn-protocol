@@ -2,6 +2,7 @@
 
 #include "Raids/RaidPresentationSubsystem.h"
 #include "Raids/UI/RaidEventBannerWidget.h"
+#include "Framework/SkyburnProtocolGameInstance.h"
 #include "Raids/UI/VaultHackWidget.h"
 #include "Raids/UI/TravelTransitionWidget.h"
 #include "Raids/VaultTerminal.h"
@@ -95,6 +96,11 @@ void URaidPresentationSubsystem::BindGameState()
 
 void URaidPresentationSubsystem::HandleBanner(const FText& Message)
 {
+	const USkyburnProtocolGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance<USkyburnProtocolGameInstance>() : nullptr;
+	if (!GI || !GI->bEventBannersEnabled)
+	{
+		return; // pop-up banners disabled
+	}
 	if (APlayerController* PC = GetLocalController())
 	{
 		EnsureWidgets(PC);

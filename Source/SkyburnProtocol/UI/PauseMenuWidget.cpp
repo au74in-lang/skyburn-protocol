@@ -9,6 +9,7 @@
 #include "Components/Button.h"
 #include "Framework/SkyburnProtocolPlayerController.h"
 #include "Characters/SkyburnProtocolCharacter.h"
+#include "Framework/SkyburnProtocolGameInstance.h"
 
 void UPauseMenuWidget::NativeOnInitialized()
 {
@@ -39,6 +40,8 @@ void UPauseMenuWidget::NativeOnInitialized()
 	Up->OnClicked.AddDynamic(this, &UPauseMenuWidget::FOVUp);
 	UButton* Bob = Make(TEXT("Bob"), TEXT("Head bob"));
 	Bob->OnClicked.AddDynamic(this, &UPauseMenuWidget::CycleBob);
+	UButton* CamBtn = Make(TEXT("PauseCamera"), TEXT("Camera"));
+	CamBtn->OnClicked.AddDynamic(this, &UPauseMenuWidget::TogglePreset);
 	UButton* CloseBtn = Make(TEXT("PauseClose"), TEXT("Resume"));
 	CloseBtn->OnClicked.AddDynamic(this, &UPauseMenuWidget::Close);
 
@@ -53,12 +56,19 @@ void UPauseMenuWidget::NativeOnInitialized()
 		}
 	};
 
-	Place(Panel, FVector2D::ZeroVector, FVector2D(480.f, 320.f));
+	Place(Panel, FVector2D::ZeroVector, FVector2D(480.f, 380.f));
 	Place(Body, FVector2D(0.f, -80.f), FVector2D(420.f, 80.f));
 	Place(Down, FVector2D(-120.f, 10.f), FVector2D(140.f, 36.f));
 	Place(Up, FVector2D(120.f, 10.f), FVector2D(140.f, 36.f));
 	Place(Bob, FVector2D(0.f, 60.f), FVector2D(160.f, 36.f));
-	Place(CloseBtn, FVector2D(0.f, 120.f), FVector2D(160.f, 36.f));
+		const USkyburnProtocolGameInstance* DevGI = Cast<USkyburnProtocolGameInstance>(GetGameInstance());
+		if (!DevGI || !DevGI->bShowDevCameraOptions)
+		{
+			Bob->SetVisibility(ESlateVisibility::Collapsed);
+			CamBtn->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	Place(CamBtn, FVector2D(0.f, 110.f), FVector2D(220.f, 36.f));
+	Place(CloseBtn, FVector2D(0.f, 160.f), FVector2D(160.f, 36.f));
 }
 
 void UPauseMenuWidget::RefreshFromController(ASkyburnProtocolPlayerController* PC)
@@ -82,10 +92,12 @@ void UPauseMenuWidget::RefreshFromController(ASkyburnProtocolPlayerController* P
 			}
 		}
 	}
-	Body->SetText(FText::FromString(FString::Printf(TEXT("Paused\nFOV %.0f   Head bob %s"), FOV, *Bob)));
+	const TCHAR* Preset = (PC && Cast<ASkyburnProtocolCharacter>(PC->GetPawn()) && Cast<ASkyburnProtocolCharacter>(PC->GetPawn())->GetCameraPreset() == 0) ? TEXT("Classic") : TEXT("Close");
+	Body->SetText(FText::FromString(FString::Printf(TEXT("Paused\nFOV %.0f   Head bob %s\nCamera %s"), FOV, *Bob, Preset)));
 }
 
 void UPauseMenuWidget::Close() { OnClosed.ExecuteIfBound(); }
 void UPauseMenuWidget::FOVDown() { OnFOV.ExecuteIfBound(-5.f); }
 void UPauseMenuWidget::FOVUp() { OnFOV.ExecuteIfBound(5.f); }
 void UPauseMenuWidget::CycleBob() { OnHeadBob.ExecuteIfBound(); }
+void UPauseMenuWidget::TogglePreset() { OnCameraPreset.ExecuteIfBound(); }

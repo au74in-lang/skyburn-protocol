@@ -113,6 +113,7 @@ public:
 protected:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
+	void UpdateChaseCamera(float DeltaSeconds);
 	void Lift(const FInputActionValue& Value);
 	void StartBoost();
 	void StopBoost();
@@ -128,6 +129,12 @@ protected:
 	void StartPrecision();
 	void StopPrecision();
 	void ToggleTablet();
+public:
+	void CloseTablet();
+	FVector FindExitSpot(const AActor* Pilot, const TCHAR*& OutWhere) const;
+	void UpdateFlipRecovery(float DeltaSeconds);
+protected:
+	bool IsTabletOpen() const { return bTabletOpen; }
 	void ToggleLandedHold();
 	void StowCargo();
 	void DivePressed();
@@ -217,6 +224,14 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<USpringArmComponent> CameraBoom;
+	float ChaseOrbitYaw = 0.f;
+	float ChaseOrbitPitch = 0.f;
+	float ChaseIdleSeconds = 0.f;
+	int32 FlipRockCount = 0;
+	float FlipRockRoll = 0.f;
+	float FlipRockSign = 1.f;
+	int32 LastRockDir = 0;
+	float FlippedSeconds = 0.f;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<UCameraComponent> FollowCamera;

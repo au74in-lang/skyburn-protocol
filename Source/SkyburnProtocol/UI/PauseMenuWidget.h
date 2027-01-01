@@ -24,12 +24,15 @@ public:
 	FFOVChanged OnFOV;
 	DECLARE_DELEGATE(FHeadBobCycled);
 	FHeadBobCycled OnHeadBob;
+	DECLARE_DELEGATE(FCameraPresetToggled);
+	FCameraPresetToggled OnCameraPreset;
 
 protected:
 	UFUNCTION() void Close();
 	UFUNCTION() void FOVDown();
 	UFUNCTION() void FOVUp();
 	UFUNCTION() void CycleBob();
+	UFUNCTION() void TogglePreset();
 
 	UPROPERTY() TObjectPtr<UTextBlock> Body;
 };

@@ -45,7 +45,26 @@ public:
 	int32 SavedHeadBob = 0;
 
 	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
-	float SavedCameraFOV = 103.f;
+	float SavedCameraFOV = 110.f;
+
+	/** Set once the saved FOV has been moved to the 110 default. */
+	UPROPERTY(Config)
+	bool bCameraFOV110Applied = false;
+
+	/** On-foot camera preset: 1 = close low chase cam (default), 0 = classic framing. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
+	int32 SavedCameraPreset = 1;
+
+	/** Auto world events (bank heist etc.) and their pop-up banners. Off for now. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
+	bool bAutoWorldEventsEnabled = false;
+
+	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
+	bool bEventBannersEnabled = false;
+
+	/** Dev-only: show the pause-menu Camera preset and Head bob buttons. Released game: players cannot change framing, only FOV. Default off in shipping. */
+	UPROPERTY(Config, EditAnywhere, Category = "Skyburn Protocol")
+	bool bShowDevCameraOptions = UE_BUILD_SHIPPING ? false : true;
 
 protected:
 	UPROPERTY()

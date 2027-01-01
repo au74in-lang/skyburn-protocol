@@ -2,6 +2,8 @@
 
 #include "Characters/Animation/SkyburnProtocolCrouchPose.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/AnimTypes.h"
+#include "Animation/AnimationAsset.h"
 #include "BoneIndices.h"
 #include "Animation/Skeleton.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -18,6 +20,22 @@ namespace
 	bool bLoggedPose = false;
 	TWeakObjectPtr<UAnimSequence> CachedIdle;
 	TWeakObjectPtr<UAnimSequence> CachedWalk;
+	TWeakObjectPtr<UAnimSequence> CachedWalkBwd;
+	TWeakObjectPtr<UAnimSequence> CachedWalkLeft;
+	TWeakObjectPtr<UAnimSequence> CachedWalkRight;
+
+	// Authored ground speed of a clip from its root motion (cm/s). Falls back to a typical crouch-walk speed.
+	float ClipAuthoredSpeed(UAnimSequence* Clip, float Fallback)
+	{
+		if (!Clip || Clip->GetPlayLength() <= KINDA_SMALL_NUMBER)
+		{
+			return Fallback;
+		}
+		const FTransform RootMotion = Clip->ExtractRootMotionFromRange(0.0, Clip->GetPlayLength(), FAnimExtractContext());
+		const float Dist = RootMotion.GetTranslation().Size2D();
+		const float Speed = Dist / Clip->GetPlayLength();
+		return Speed > 20.f ? Speed : Fallback;
+	}
 
 	int32 BoneIndex(const USkeletalMeshComponent* MeshComp, FName BoneName)
 	{
@@ -185,6 +203,22 @@ namespace
 			ClipCS[Index] = Parent == INDEX_NONE ? Local[Index] : Local[Index] * ClipCS[Parent];
 		}
 
+		// Crouch walk clips carry root translation. Left in, the blended mesh slides away from the capsule
+		// (forward: character runs away from the camera; back: camera appears to pull away and up) and snaps back on stop.
+		// Lock the root to its reference position so the crouch pose stays on the capsule.
+		if (ClipCS.Num() > 0)
+		{
+			const FVector RefRoot = Ref.GetRefBonePose()[0].GetLocation();
+			FVector RootDelta = ClipCS[0].GetLocation() - RefRoot;
+			RootDelta.Z = 0.f;
+			if (!RootDelta.IsNearlyZero())
+			{
+				for (int32 Index = 0; Index < ClipCS.Num(); ++Index)
+				{
+					ClipCS[Index].AddToTranslation(-RootDelta);
+				}
+			}
+		}
 		const int32 Count = FMath::Min(CS.Num(), ClipCS.Num());
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
@@ -247,12 +281,40 @@ void SkyburnProtocolCrouchPose::SearchCrouchSequences(UAnimSequence*& OutIdle, U
 	{
 		Walk = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Fwd.MM_Unarmed_Crouch_Walk_Fwd"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
-	UE_LOG(LogTemp, Log, TEXT("CROUCHANIM idle=%s walk=%s"), Idle ? *Idle->GetPathName() : TEXT("none"), Walk ? *Walk->GetPathName() : TEXT("none"));
+	CachedWalkBwd = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Bwd.MM_Unarmed_Crouch_Walk_Bwd"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	CachedWalkLeft = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Left.MM_Unarmed_Crouch_Walk_Left"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	CachedWalkRight = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Right.MM_Unarmed_Crouch_Walk_Right"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UE_LOG(LogTemp, Log, TEXT("CROUCHANIM idle=%s walk=%s bwd=%s left=%s right=%s"), Idle ? *Idle->GetPathName() : TEXT("none"), Walk ? *Walk->GetPathName() : TEXT("none"),
+		CachedWalkBwd.IsValid() ? TEXT("yes") : TEXT("no"), CachedWalkLeft.IsValid() ? TEXT("yes") : TEXT("no"), CachedWalkRight.IsValid() ? TEXT("yes") : TEXT("no"));
 
 	CachedIdle = Idle;
 	CachedWalk = Walk;
 	OutIdle = Idle;
 	OutWalk = Walk;
+}
+
+
+float SkyburnProtocolCrouchPose::GetCrouchLocomotionPlayRate(const FVector& LocalVelocity, UAnimSequence* WalkClip)
+{
+	UAnimSequence* Clip = WalkClip;
+	if (FMath::Abs(LocalVelocity.X) >= FMath::Abs(LocalVelocity.Y))
+	{
+		if (LocalVelocity.X < 0.f && CachedWalkBwd.IsValid())
+		{
+			Clip = CachedWalkBwd.Get();
+		}
+	}
+	else if (LocalVelocity.Y > 0.f && CachedWalkRight.IsValid())
+	{
+		Clip = CachedWalkRight.Get();
+	}
+	else if (LocalVelocity.Y < 0.f && CachedWalkLeft.IsValid())
+	{
+		Clip = CachedWalkLeft.Get();
+	}
+	const float Authored = ClipAuthoredSpeed(Clip, 150.f);
+	const float StrideStretch = 1.45f;
+	return FMath::Clamp(LocalVelocity.Size2D() / FMath::Max(Authored * StrideStretch, 1.f), 0.3f, 1.6f);
 }
 
 void SkyburnProtocolCrouchPose::Apply(USkeletalMeshComponent* MeshComp, ACharacter* Character, float Alpha, UAnimSequence* IdleClip, UAnimSequence* WalkClip, float ClipTime)
@@ -277,6 +339,30 @@ void SkyburnProtocolCrouchPose::Apply(USkeletalMeshComponent* MeshComp, ACharact
 	}
 
 	const float Speed = Character->GetVelocity().Size2D();
+	// Directional crouch locomotion: use the matching backward / strafe clip when the velocity is not forward.
+	UAnimSequence* DirClip = WalkClip;
+	{
+		const FVector LocalVel = Character->GetActorTransform().InverseTransformVectorNoScale(Character->GetVelocity());
+		if (FMath::Abs(LocalVel.X) >= FMath::Abs(LocalVel.Y))
+		{
+			if (LocalVel.X < 0.f && CachedWalkBwd.IsValid())
+			{
+				DirClip = CachedWalkBwd.Get();
+			}
+		}
+		else if (LocalVel.Y > 0.f && CachedWalkRight.IsValid())
+		{
+			DirClip = CachedWalkRight.Get();
+		}
+		else if (LocalVel.Y < 0.f && CachedWalkLeft.IsValid())
+		{
+			DirClip = CachedWalkLeft.Get();
+		}
+	}
+	if (DirClip)
+	{
+		WalkClip = DirClip;
+	}
 	UAnimSequence* Clip = (Speed > 40.f && WalkClip) ? WalkClip : IdleClip;
 	// Moderate crouch: blend only partway toward the deep squat clip.
 	const float Depth = 0.75f;
@@ -415,6 +501,149 @@ void SkyburnProtocolCrouchPose::Apply(USkeletalMeshComponent* MeshComp, ACharact
 	{
 		// Moving: walk clip was applied; ease from idle by blending idle back in while WalkWeight rises.
 		BlendTowardClip(MeshComp, CS, IdleClip, ClipTime, PoseAlpha * (1.f - WalkWeight));
+	}
+
+	// Crouch walking sits ~7 cm lower than idle crouch (idle stays at depth 0.75).
+	// Pelvis and upper body drop; legs re-solve to the planted feet so they do not slide or clip.
+	if (bClipApplied && WalkWeight > KINDA_SMALL_NUMBER)
+	{
+		const FVector FootLNow = CS[FootL].GetLocation();
+		const FVector FootRNow = CS[FootR].GetLocation();
+		const FQuat FootLNowRot = CS[FootL].GetRotation();
+		const FQuat FootRNowRot = CS[FootR].GetRotation();
+		const FVector ExtraDrop(0.f, 0.f, -7.f * WalkWeight * Alpha);
+		TArray<int32> PelvisAll;
+		CollectDescendants(Ref, Pelvis, PelvisAll);
+		for (const int32 Index : PelvisAll)
+		{
+			OffsetBones(CS, TArray<int32>{ Index }, ExtraDrop);
+		}
+		auto Replant = [&](int32 Thigh, int32 Calf, int32 Foot, const FVector& Planted, const FQuat& PlantRot)
+		{
+			FVector Knee;
+			FVector SolvedFoot;
+			if (SolveTwoBone(CS[Thigh].GetLocation(), CS[Calf].GetLocation(), CS[Foot].GetLocation(), Planted, Knee, SolvedFoot))
+			{
+				AimBone(CS, Ref, Thigh, Calf, Knee);
+				AimBone(CS, Ref, Calf, Foot, SolvedFoot);
+			}
+			CS[Foot].SetLocation(Planted);
+			CS[Foot].SetRotation(PlantRot);
+		};
+		Replant(ThighL, CalfL, FootL, FootLNow, FootLNowRot);
+		Replant(ThighR, CalfR, FootR, FootRNow, FootRNowRot);
+		static float LastLoggedWalkPelvis = -1.f;
+		if (WalkWeight > 0.99f && FMath::Abs(CS[Pelvis].GetLocation().Z - LastLoggedWalkPelvis) > 1.f)
+		{
+			LastLoggedWalkPelvis = CS[Pelvis].GetLocation().Z;
+			UE_LOG(LogTemp, Log, TEXT("CROUCHWALK pelvisZ=%.1f walkWeight=%.2f"), LastLoggedWalkPelvis, WalkWeight);
+		}
+	}
+
+	// Crouch idle = taking a knee: right knee on the ground, left foot planted forward, torso upright.
+	// Weight fades out as the crouch walk fades in (WalkWeight, ~0.2 s) and with the crouch blend (Alpha).
+	const float KneelWeight = Alpha * (1.f - WalkWeight);
+	if (KneelWeight > KINDA_SMALL_NUMBER)
+	{
+		const FTransform& CompToWorld = MeshComp->GetComponentTransform();
+		FVector Fwd = CompToWorld.InverseTransformVectorNoScale(Character->GetActorForwardVector()).GetSafeNormal2D();
+		FVector Right = CompToWorld.InverseTransformVectorNoScale(Character->GetActorRightVector()).GetSafeNormal2D();
+		if (Fwd.IsNearlyZero()) { Fwd = FVector::ForwardVector; }
+		if (Right.IsNearlyZero()) { Right = FVector::RightVector; }
+		const float GroundZ = FMath::Min(CS[FootL].GetLocation().Z, CS[FootR].GetLocation().Z);
+
+		const FVector FootL0 = CS[FootL].GetLocation();
+		const FVector FootR0 = CS[FootR].GetLocation();
+		const FQuat FootLRot0 = CS[FootL].GetRotation();
+		const FQuat FootRRot0 = CS[FootR].GetRotation();
+
+		// Lower the pelvis toward kneel height (~42 cm above the ground).
+		const float PelvisZ = CS[Pelvis].GetLocation().Z;
+		const float TargetPelvisZ = GroundZ + 42.f;
+		const float DropZ = FMath::Min(0.f, TargetPelvisZ - PelvisZ) * KneelWeight;
+		TArray<int32> PelvisChain;
+		CollectDescendants(Ref, Pelvis, PelvisChain);
+		TArray<int32> LegBones;
+		for (const int32 Leg : { ThighL, ThighR })
+		{
+			TArray<int32> Chain;
+			CollectDescendants(Ref, Leg, Chain);
+			LegBones.Append(Chain);
+		}
+		for (const int32 Index : PelvisChain)
+		{
+			if (!LegBones.Contains(Index))
+			{
+				OffsetBones(CS, TArray<int32>{ Index }, FVector(0.f, 0.f, DropZ));
+			}
+		}
+
+		auto SolveTo = [&](int32 Thigh, int32 Calf, int32 Foot, const FVector& Target, const FQuat& Rot)
+		{
+			FVector Knee, SolvedFoot;
+			if (SolveTwoBone(CS[Thigh].GetLocation(), CS[Calf].GetLocation(), CS[Foot].GetLocation(), Target, Knee, SolvedFoot))
+			{
+				AimBone(CS, Ref, Thigh, Calf, Knee);
+				AimBone(CS, Ref, Calf, Foot, SolvedFoot);
+			}
+			CS[Foot].SetLocation(Target);
+			CS[Foot].SetRotation(Rot);
+		};
+
+		// Left foot forward and planted.
+		FVector LeftTarget = FootL0 + Fwd * 30.f;
+		LeftTarget.Z = GroundZ;
+		LeftTarget = FMath::Lerp(FootL0, LeftTarget, KneelWeight);
+		SolveTo(ThighL, CalfL, FootL, LeftTarget, FootLRot0);
+
+		// Right knee down: put the right foot back and low so the knee rests near the ground behind the hip.
+		const FVector HipR = CS[ThighR].GetLocation();
+		FVector KneeTarget = HipR - Fwd * 6.f + Right * 4.f;
+		KneeTarget.Z = GroundZ + 9.f;
+		FVector RightFootTarget = KneeTarget - Fwd * 36.f;
+		RightFootTarget.Z = GroundZ + 6.f;
+		// Blend targets from the current pose.
+		const FVector KneeNow = CS[CalfR].GetLocation();
+		KneeTarget = FMath::Lerp(KneeNow, KneeTarget, KneelWeight);
+		RightFootTarget = FMath::Lerp(FootR0, RightFootTarget, KneelWeight);
+		AimBone(CS, Ref, ThighR, CalfR, KneeTarget);
+		AimBone(CS, Ref, CalfR, FootR, RightFootTarget);
+		CS[FootR].SetLocation(RightFootTarget);
+
+		// Keep the torso upright: undo lean by aligning spine up if needed is skipped; the crouch clip is already fairly upright.
+		static bool bLoggedKneel = false;
+		if (!bLoggedKneel && KneelWeight > 0.99f)
+		{
+			bLoggedKneel = true;
+			UE_LOG(LogTemp, Log, TEXT("KNEEL pelvisZ=%.1f kneeRZ=%.1f footLZ=%.1f groundZ=%.1f"), CS[Pelvis].GetLocation().Z, CS[CalfR].GetLocation().Z, CS[FootL].GetLocation().Z, GroundZ);
+		}
+	}
+
+	// Crouch walk: lengthen the stride (wide low gait) by stretching each foot's offset from the pelvis along the ground.
+	if (bClipApplied && WalkWeight > KINDA_SMALL_NUMBER && Speed > 40.f)
+	{
+		const FVector PelvisLoc = CS[Pelvis].GetLocation();
+		const float Stretch = 1.f + 0.45f * WalkWeight;
+		auto StretchFoot = [&](int32 Thigh, int32 Calf, int32 Foot)
+		{
+			const FVector FootLoc = CS[Foot].GetLocation();
+			const FQuat Rot = CS[Foot].GetRotation();
+			FVector Off = FootLoc - PelvisLoc;
+			const float Z = Off.Z;
+			Off.Z = 0.f;
+			FVector Target = PelvisLoc + Off * Stretch;
+			Target.Z = FootLoc.Z;
+			FVector Knee, Solved;
+			if (SolveTwoBone(CS[Thigh].GetLocation(), CS[Calf].GetLocation(), FootLoc, Target, Knee, Solved))
+			{
+				AimBone(CS, Ref, Thigh, Calf, Knee);
+				AimBone(CS, Ref, Calf, Foot, Solved);
+			}
+			CS[Foot].SetLocation(Target);
+			CS[Foot].SetRotation(Rot);
+		};
+		StretchFoot(ThighL, CalfL, FootL);
+		StretchFoot(ThighR, CalfR, FootR);
 	}
 
 	static bool bLoggedSource = false;

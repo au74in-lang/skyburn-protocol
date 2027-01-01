@@ -319,6 +319,9 @@ void USkyburnProtocolLookLibrary::ApplyQualityPreset(ESkyburnProtocolQualityPres
 	Scalability::SetQualityLevels(Levels);
 
 	SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.ContactShadows"), Level >= 1 ? 1 : 0);
+	// Shadow resolution stays high on every preset; lighter shadows come from sky and fill light, not lower resolution.
+	SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional"), -0.5f);
+	SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Shadow.Virtual.ResolutionLodBiasLocal"), -0.5f);
 	SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.SSR.Quality"), Level <= 0 ? 1 : (Level == 1 ? 2 : 3));
 	SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.SceneColorFringeQuality"), Level >= 2 ? 1 : 0);
 
@@ -330,7 +333,7 @@ void USkyburnProtocolLookLibrary::ApplyQualityPreset(ESkyburnProtocolQualityPres
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.DiffuseIndirect.Allow"), 0);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.Reflections.Allow"), 0);
 		SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 2.5f);
-		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 768);
+		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 1536);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("fx.Niagara.QualityLevel"), 0);
 		break;
 	case ESkyburnProtocolQualityPreset::Medium:
@@ -339,7 +342,7 @@ void USkyburnProtocolLookLibrary::ApplyQualityPreset(ESkyburnProtocolQualityPres
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.DiffuseIndirect.Allow"), 1);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.Reflections.Allow"), 0);
 		SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 1.6f);
-		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 1024);
+		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 1536);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("fx.Niagara.QualityLevel"), 1);
 		break;
 	case ESkyburnProtocolQualityPreset::High:
@@ -348,7 +351,7 @@ void USkyburnProtocolLookLibrary::ApplyQualityPreset(ESkyburnProtocolQualityPres
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.DiffuseIndirect.Allow"), 1);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Lumen.Reflections.Allow"), 1);
 		SkyburnProtocolLookPrivate::SetCVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 1.0f);
-		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 1280);
+		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("r.Shadow.Virtual.MaxPhysicalPages"), 1536);
 		SkyburnProtocolLookPrivate::SetCVarInt(TEXT("fx.Niagara.QualityLevel"), 2);
 		break;
 	case ESkyburnProtocolQualityPreset::Epic:
