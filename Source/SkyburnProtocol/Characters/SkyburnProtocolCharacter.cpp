@@ -21,6 +21,7 @@
 #include "Raids/RespawnSubsystem.h"
 #include "Input/SkyburnProtocolInputConfig.h"
 #include "Ships/SkyburnProtocolShipPawn.h"
+#include "Components/SphereComponent.h"
 #include "Loot/HomesteadPlot.h"
 #include "World/DestructibleProp.h"
 #include "Characters/Animation/SkyburnProtocolAnimInstance.h"
@@ -78,6 +79,9 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 	CameraBoom->bUsePawnControlRotation = true;
 	CameraBoom->SocketOffset = FVector(0.f, 70.f, 55.f);
 	CameraBoom->bEnableCameraLag = true;
+	CameraBoom->bDoCollisionTest = true;
+	CameraBoom->ProbeSize = 12.f;
+	CameraBoom->ProbeChannel = ECC_Camera;
 
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
@@ -782,7 +786,7 @@ void ASkyburnProtocolCharacter::UpdateInteractPrompt()
 	GetActorEyesViewPoint(Start, Rot);
 	FHitResult Hit;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolPrompt), false, this);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Rot.Vector() * 280.f, ECC_Visibility, Params))
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Rot.Vector() * 420.f, ECC_Visibility, Params))
 	{
 		if (AActor* Actor = Hit.GetActor())
 		{
@@ -793,6 +797,23 @@ void ASkyburnProtocolCharacter::UpdateInteractPrompt()
 			else if (Cast<ASkyburnProtocolShipPawn>(Actor))
 			{
 				CachedInteractPrompt = FText::FromString(TEXT("Enter ship"));
+			}
+		}
+	}
+	if (CachedInteractPrompt.IsEmpty())
+	{
+		TArray<AActor*> Ships;
+		UGameplayStatics::GetAllActorsOfClass(this, ASkyburnProtocolShipPawn::StaticClass(), Ships);
+		for (AActor* ShipActor : Ships)
+		{
+			if (ASkyburnProtocolShipPawn* Ship = Cast<ASkyburnProtocolShipPawn>(ShipActor))
+			{
+				const float Reach = Ship->InteractSphere ? Ship->InteractSphere->GetScaledSphereRadius() : 400.f;
+				if (FVector::Dist(GetActorLocation(), Ship->GetActorLocation()) <= Reach && Ship->CanInteract(this))
+				{
+					CachedInteractPrompt = Ship->GetInteractPrompt();
+					break;
+				}
 			}
 		}
 	}
@@ -840,7 +861,7 @@ void ASkyburnProtocolCharacter::ServerInteract_Implementation()
 	FVector Start;
 	FRotator Rot;
 	GetActorEyesViewPoint(Start, Rot);
-	const FVector End = Start + Rot.Vector() * 280.f;
+	const FVector End = Start + Rot.Vector() * 420.f;
 
 	FHitResult Hit;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolInteract), false, this);
@@ -865,6 +886,20 @@ void ASkyburnProtocolCharacter::ServerInteract_Implementation()
 	}
 	if (!Actor)
 	{
+		TArray<AActor*> Ships;
+		UGameplayStatics::GetAllActorsOfClass(this, ASkyburnProtocolShipPawn::StaticClass(), Ships);
+		for (AActor* ShipActor : Ships)
+		{
+			if (ASkyburnProtocolShipPawn* Ship = Cast<ASkyburnProtocolShipPawn>(ShipActor))
+			{
+				const float Reach = Ship->InteractSphere ? Ship->InteractSphere->GetScaledSphereRadius() : 400.f;
+				if (FVector::Dist(GetActorLocation(), Ship->GetActorLocation()) <= Reach && Ship->CanInteract(this))
+				{
+					Ship->TryEnter(this);
+					return;
+				}
+			}
+		}
 		return;
 	}
 

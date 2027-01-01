@@ -17,6 +17,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
+#include "Engine/OverlapResult.h"
 #include "SkyburnProtocol.h"
 #include "EngineUtils.h"
 #include "World/PlanetSkyRig.h"
@@ -287,6 +288,20 @@ APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(ACon
 
 	if (Blocked(ClearTransform.GetLocation()))
 	{
+		TArray<FOverlapResult> Overlaps;
+		FCollisionQueryParams OverlapParams(SCENE_QUERY_STAT(SkyburnProtocolSpawnOverlap), false);
+		World->OverlapMultiByChannel(Overlaps, ClearTransform.GetLocation(), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, HalfHeight), OverlapParams);
+		for (const FOverlapResult& Overlap : Overlaps)
+		{
+			if (AActor* OverlapActor = Overlap.GetActor())
+			{
+				UE_LOG(LogSkyburnProtocol, Warning, TEXT("SPAWNOVERLAP %s at %s"), *OverlapActor->GetName(), *OverlapActor->GetActorLocation().ToCompactString());
+				if (!OverlapActor->GetActorNameOrLabel().Contains(TEXT("PlayGround")))
+				{
+					OverlapActor->AddActorWorldOffset(FVector(400.f, 0.f, 0.f));
+				}
+			}
+		}
 		const FVector Origin = ClearTransform.GetLocation();
 		bool bFound = false;
 		for (int32 Ring = 1; Ring <= 8 && !bFound; ++Ring)
@@ -649,14 +664,18 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 		FVector(2400.f, -2600.f, 640.f),
 		FVector(2400.f, -1800.f, 640.f),
 		FVector(3000.f, -2200.f, 640.f),
+		FVector(3200.f, -2700.f, 520.f),
+		FVector(3200.f, -1700.f, 520.f),
 	};
 	const FLinearColor LightColors[] = {
 		FLinearColor(1.f, 0.84f, 0.62f),
 		FLinearColor(0.72f, 0.84f, 1.f),
 		FLinearColor(1.f, 0.84f, 0.62f),
 		FLinearColor(0.72f, 0.84f, 1.f),
+		FLinearColor(1.f, 0.84f, 0.62f),
+		FLinearColor(0.72f, 0.84f, 1.f),
 	};
-	for (int32 Index = 0; Index < 4; ++Index)
+	for (int32 Index = 0; Index < 6; ++Index)
 	{
 		if (APointLight* Light = World->SpawnActor<APointLight>(APointLight::StaticClass(), LightLocs[Index], FRotator::ZeroRotator))
 		{

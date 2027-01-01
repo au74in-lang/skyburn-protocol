@@ -20,6 +20,7 @@
 #include "Input/SkyburnProtocolInputConfig.h"
 #include "Combat/SkyburnProtocolCombatLibrary.h"
 #include "Components/BoxComponent.h"
+#include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InputComponent.h"
 #include "Camera/CameraComponent.h"
@@ -51,7 +52,16 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 	Collision->InitBoxExtent(FVector(180.f, 90.f, 50.f));
 	Collision->SetCollisionProfileName(TEXT("Pawn"));
 	Collision->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	Collision->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
 	SetRootComponent(Collision);
+
+	InteractSphere = CreateDefaultSubobject<USphereComponent>(TEXT("InteractSphere"));
+	InteractSphere->SetupAttachment(Collision);
+	InteractSphere->InitSphereRadius(400.f);
+	InteractSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	InteractSphere->SetCollisionResponseToAllChannels(ECR_Ignore);
+	InteractSphere->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	InteractSphere->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 
 	HullMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HullMesh"));
 	HullMesh->SetupAttachment(Collision);
@@ -281,8 +291,29 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 			SkyburnProtocolPaintLoanSkiff(EngineRMesh);
 			SkyburnProtocolPaintLoanSkiff(GearMesh);
 			SkyburnProtocolFitLoanSkiff(this, HullMesh, CanopyMesh, EngineLMesh);
-			const FVector Extent = SkyburnProtocolMeshBounds(this).GetExtent();
-			Collision->SetBoxExtent(FVector(FMath::Max(Extent.X, 180.f), FMath::Max(Extent.Y, 90.f), FMath::Max(Extent.Z, 50.f)));
+			const FBox WorldBounds = SkyburnProtocolMeshBounds(this);
+			const FVector LocalExtent = GetActorTransform().InverseTransformVector(WorldBounds.GetExtent()).GetAbs();
+			Collision->SetBoxExtent(FVector(FMath::Max(LocalExtent.X, 180.f), FMath::Max(LocalExtent.Y, 90.f), FMath::Max(LocalExtent.Z, 50.f)));
+			if (InteractSphere)
+			{
+				InteractSphere->SetSphereRadius(WorldBounds.GetExtent().GetMax() + 200.f);
+			}
+			auto BlockCamera = [](UStaticMeshComponent* MeshComp)
+			{
+				if (!MeshComp)
+				{
+					return;
+				}
+				MeshComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				MeshComp->SetCollisionResponseToAllChannels(ECR_Ignore);
+				MeshComp->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+				MeshComp->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+			};
+			BlockCamera(HullMesh);
+			BlockCamera(CanopyMesh);
+			BlockCamera(EngineLMesh);
+			BlockCamera(EngineRMesh);
+			BlockCamera(GearMesh);
 			UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn Hull=%s extent=(%.0f,%.0f,%.0f)"), *HullPart->GetName(), Extent.X, Extent.Y, Extent.Z);
 			return;
 		}

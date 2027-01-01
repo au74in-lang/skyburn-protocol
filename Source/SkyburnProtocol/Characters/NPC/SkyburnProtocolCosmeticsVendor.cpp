@@ -38,6 +38,7 @@ void ASkyburnProtocolCosmeticsVendor::BeginPlay()
 		}
 	}
 	SkyburnProtocolAttachNameLabel(this, VendorName);
+	UE_LOG(LogTemp, Log, TEXT("HUB label=%s id=vendor"), *VendorName);
 }
 
 void ASkyburnProtocolCosmeticsVendor::Interact(APawn* InstigatorPawn)

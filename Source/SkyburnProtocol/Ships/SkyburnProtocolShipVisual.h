@@ -142,7 +142,11 @@ inline void SkyburnProtocolPaintLoanSkiff(UStaticMeshComponent* MeshComp)
 		return;
 	}
 
-	UMaterialInstanceDynamic* MID = MeshComp->CreateDynamicMaterialInstance(0, Paint);
+	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Paint, MeshComp);
+	if (MID)
+	{
+		MeshComp->SetMaterial(0, MID);
+	}
 	if (!MID)
 	{
 		MeshComp->SetMaterial(0, Paint);

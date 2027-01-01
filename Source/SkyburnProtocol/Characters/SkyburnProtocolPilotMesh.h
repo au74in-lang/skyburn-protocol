@@ -197,14 +197,14 @@ inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString&
 	{
 		NameLabel = NewObject<UTextRenderComponent>(Character, TEXT("NpcName"));
 		NameLabel->SetupAttachment(Character->GetCapsuleComponent());
-		NameLabel->SetRelativeLocation(FVector(0.f, 0.f, 110.f));
+		NameLabel->SetRelativeLocation(FVector(0.f, 0.f, 96.f));
 		NameLabel->SetHorizontalAlignment(EHTA_Center);
 		NameLabel->SetTextRenderColor(FColor(235, 230, 210));
 		NameLabel->SetWorldSize(26.f);
 		NameLabel->RegisterComponent();
 	}
 	NameLabel->SetText(FText::FromString(Name));
-	NameLabel->SetCullDistance(1600.f);
+	NameLabel->SetCullDistance(900.f);
 
 	UStaticMeshComponent* Backplate = nullptr;
 	TArray<UStaticMeshComponent*> Plates;
@@ -224,7 +224,7 @@ inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString&
 			Backplate = NewObject<UStaticMeshComponent>(Character, TEXT("NpcNamePlate"));
 			Backplate->SetupAttachment(Character->GetCapsuleComponent());
 			Backplate->SetStaticMesh(Cube);
-			Backplate->SetRelativeLocation(FVector(-4.f, 0.f, 110.f));
+			Backplate->SetRelativeLocation(FVector(-4.f, 0.f, 96.f));
 			Backplate->SetRelativeScale3D(FVector(0.04f, 1.4f, 0.28f));
 			Backplate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Backplate->RegisterComponent();
@@ -239,7 +239,7 @@ inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString&
 	}
 	if (Backplate)
 	{
-		Backplate->SetCullDistance(1600.f);
+		Backplate->SetCullDistance(900.f);
 	}
 }
 

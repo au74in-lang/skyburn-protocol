@@ -186,6 +186,9 @@ protected:
 	TObjectPtr<UBoxComponent> Collision;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<class USphereComponent> InteractSphere;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<UStaticMeshComponent> HullMesh;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
