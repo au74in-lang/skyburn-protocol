@@ -16,6 +16,8 @@ class UAbilitySystemComponent;
 class UInputAction;
 class UMotionWarpingComponent;
 class UDriftwakeCameraShake;
+class UDriftwakeWeaponComponent;
+class UDriftwakeHitboxComponent;
 struct FInputActionValue;
 
 UCLASS()
@@ -35,6 +37,7 @@ public:
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 	virtual bool CanJumpInternal_Implementation() const override;
+	virtual void Landed(const FHitResult& Hit) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Driftwake")
 	void ResetForRespawn();
@@ -44,6 +47,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Driftwake")
 	UInventoryComponent* GetInventory() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Driftwake")
+	UDriftwakeWeaponComponent* GetWeapon() const { return WeaponComponent; }
 
 	/** Other players see the body and held item, never rarity or backpack. */
 	UFUNCTION(BlueprintCallable, Category = "Driftwake")
@@ -73,12 +79,23 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Driftwake")
 	bool IsHitReacting() const { return bHitReact; }
 
+	UFUNCTION(BlueprintCallable, Category = "Driftwake")
+	FText GetInteractPrompt() const { return CachedInteractPrompt; }
+
 	void NotifyHitReact(float Damage);
 	void NotifyLandedFeel();
+	void RefreshAppearance();
 	UMotionWarpingComponent* GetMotionWarping() const { return MotionWarping; }
+
+	UFUNCTION(Server, Reliable)
+	void ServerFire();
+
+	UFUNCTION(Server, Reliable)
+	void ServerReload();
 
 protected:
 	void InitAbilityActor();
+	void GrantCombatAbilities();
 	void BindInput(UInputComponent* PlayerInputComponent);
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
@@ -93,13 +110,12 @@ protected:
 	void SwapShoulder();
 	void Interact();
 	void Fire();
+	void Reload();
 	void SelectHotbar(const FInputActionValue& Value, int32 Index);
+	void CycleHotbar(const FInputActionValue& Value);
 
 	UFUNCTION(Server, Reliable)
 	void ServerInteract();
-
-	UFUNCTION(Server, Reliable)
-	void ServerFire();
 
 	UFUNCTION(Server, Reliable)
 	void ServerSelectHotbar(int32 Index);
@@ -109,6 +125,9 @@ protected:
 
 	UFUNCTION(Client, Unreliable)
 	void ClientPlayFireFeel();
+
+	UFUNCTION(Client, Reliable)
+	void ClientApplyRecoil(FRotator Recoil);
 
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastPlayWorldFeel(uint8 AudioEvent, uint8 FX, FVector_NetQuantize Location);
@@ -122,6 +141,11 @@ protected:
 	void TryLoadMannequin();
 	void PlayLocalRumble(float Intensity, float Duration);
 	void UpdateFootsteps(float DeltaSeconds);
+	void UpdateMoveSpeed();
+	void UpdateInteractPrompt();
+	void TrySprintVault();
+	void ApplyFallDamage(float ImpactSpeed);
+	void TickVitals(float DeltaSeconds);
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -137,6 +161,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Animation")
 	TObjectPtr<UMotionWarpingComponent> MotionWarping;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
+	TObjectPtr<UDriftwakeWeaponComponent> WeaponComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
+	TObjectPtr<UDriftwakeHitboxComponent> HitboxComponent;
 
 	UPROPERTY()
 	TObjectPtr<UDriftwakeCameraShake> CameraShake;
@@ -164,11 +194,9 @@ protected:
 	float SprintSpeed = 920.f;
 	float ADSSpeed = 345.f;
 
-	/** Third-person and first-person field of view. Default 103. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	float CameraFOV = 103.f;
 
-	/** Head bob amount. Default Low. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	EDriftwakeHeadBob HeadBob = EDriftwakeHeadBob::Low;
 
@@ -181,8 +209,10 @@ protected:
 	float HitStopRemaining = 0.f;
 	float FireAnticipationRemaining = 0.f;
 	float FootstepDistance = 0.f;
-	float LastFireTime = -100.f;
+	float LastFallSpeed = 0.f;
 	bool bWasInAir = false;
+	bool bAbilitiesGranted = false;
+	FText CachedInteractPrompt;
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Driftwake")
 	bool bVaulting = false;

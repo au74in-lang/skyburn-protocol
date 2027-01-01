@@ -8,12 +8,17 @@
 #include "Characters/DriftwakeCharacter.h"
 #include "Ships/DriftwakeShipPawn.h"
 #include "World/GreyboxBootstrap.h"
+#include "Characters/NPC/DriftwakeQuestNPC.h"
+#include "Characters/NPC/DriftwakeCosmeticsVendor.h"
+#include "Characters/AI/DriftwakeRaiderBrainComponent.h"
+#include "Raids/AI/RaiderCharacter.h"
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 
 ADriftwakeGameMode::ADriftwakeGameMode()
 {
+	PrimaryActorTick.bCanEverTick = true;
 	GameStateClass = ADriftwakeGameState::StaticClass();
 	PlayerStateClass = ADriftwakePlayerState::StaticClass();
 	PlayerControllerClass = ADriftwakePlayerController::StaticClass();
@@ -35,12 +40,70 @@ void ADriftwakeGameMode::StartPlay()
 {
 	Super::StartPlay();
 	EnsureGreybox();
+	SpawnHavenServices();
 
 	if (ADriftwakeGameState* GS = GetGameState<ADriftwakeGameState>())
 	{
 		GS->SetCurrentPlanet(Planet);
 		GS->bCombatEnabled = bCombatEnabled;
 		GS->bSafeZone = bSafeZone;
+		if (Planet == EDriftwakePlanet::Ashwake)
+		{
+			GS->StartRaidClock();
+		}
+	}
+}
+
+void ADriftwakeGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	AttachRaiderBrains();
+	if (ADriftwakeGameState* GS = GetGameState<ADriftwakeGameState>())
+	{
+		GS->TickRaidClock(DeltaSeconds);
+	}
+}
+
+void ADriftwakeGameMode::SpawnHavenServices()
+{
+	if (Planet != EDriftwakePlanet::Haven || !HasAuthority() || !GetWorld())
+	{
+		return;
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	if (ADriftwakeQuestNPC* Mira = GetWorld()->SpawnActor<ADriftwakeQuestNPC>(ADriftwakeQuestNPC::StaticClass(), FVector(-200.f, 500.f, 96.f), FRotator(0.f, 180.f, 0.f), Params))
+	{
+		Mira->NPCId = TEXT("mira");
+		Mira->DisplayName = FText::FromString(TEXT("Mira Quill"));
+	}
+	if (ADriftwakeQuestNPC* Orrin = GetWorld()->SpawnActor<ADriftwakeQuestNPC>(ADriftwakeQuestNPC::StaticClass(), FVector(-80.f, 500.f, 96.f), FRotator(0.f, 180.f, 0.f), Params))
+	{
+		Orrin->NPCId = TEXT("orrin");
+		Orrin->DisplayName = FText::FromString(TEXT("Orrin Bell"));
+	}
+	GetWorld()->SpawnActor<ADriftwakeCosmeticsVendor>(ADriftwakeCosmeticsVendor::StaticClass(), FVector(40.f, 500.f, 96.f), FRotator(0.f, 180.f, 0.f), Params);
+}
+
+void ADriftwakeGameMode::AttachRaiderBrains()
+{
+	if (Planet != EDriftwakePlanet::Ashwake || !HasAuthority() || !GetWorld())
+	{
+		return;
+	}
+
+	TArray<AActor*> Raiders;
+	UGameplayStatics::GetAllActorsOfClass(this, ARaiderCharacter::StaticClass(), Raiders);
+	for (AActor* Actor : Raiders)
+	{
+		if (Actor && !Actor->FindComponentByClass<UDriftwakeRaiderBrainComponent>())
+		{
+			UDriftwakeRaiderBrainComponent* Brain = NewObject<UDriftwakeRaiderBrainComponent>(Actor, TEXT("RaiderBrain"));
+			Actor->AddInstanceComponent(Brain);
+			Brain->RegisterComponent();
+		}
 	}
 }
 

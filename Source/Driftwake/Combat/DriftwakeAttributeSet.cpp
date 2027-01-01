@@ -4,6 +4,7 @@
 #include "Core/DriftwakeTypes.h"
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
+#include "Engine/World.h"
 
 UDriftwakeAttributeSet::UDriftwakeAttributeSet()
 {
@@ -12,6 +13,7 @@ UDriftwakeAttributeSet::UDriftwakeAttributeSet()
 	InitShield(0.f);
 	InitMaxShield(0.f);
 	InitShieldTier(0.f);
+	InitShieldWear(0.f);
 }
 
 void UDriftwakeAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -23,6 +25,7 @@ void UDriftwakeAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
 	DOREPLIFETIME_CONDITION_NOTIFY(UDriftwakeAttributeSet, Shield, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDriftwakeAttributeSet, MaxShield, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDriftwakeAttributeSet, ShieldTier, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDriftwakeAttributeSet, ShieldWear, COND_None, REPNOTIFY_Always);
 }
 
 void UDriftwakeAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
@@ -49,6 +52,10 @@ void UDriftwakeAttributeSet::PreAttributeChange(const FGameplayAttribute& Attrib
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxShield());
 	}
+	else if (Attribute == GetShieldWearAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxShield() * 0.55f);
+	}
 }
 
 void UDriftwakeAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)
@@ -70,6 +77,10 @@ void UDriftwakeAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModC
 		SetShieldTier(Tier);
 		SetMaxShield(MaxPoints);
 		SetShield(FMath::Min(GetShield(), MaxPoints));
+	}
+	else if (Data.EvaluatedData.Attribute == GetShieldWearAttribute())
+	{
+		SetShieldWear(FMath::Clamp(GetShieldWear(), 0.f, GetMaxShield() * 0.55f));
 	}
 }
 
@@ -98,6 +109,11 @@ void UDriftwakeAttributeSet::OnRep_ShieldTier(const FGameplayAttributeData& OldS
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UDriftwakeAttributeSet, ShieldTier, OldShieldTier);
 }
 
+void UDriftwakeAttributeSet::OnRep_ShieldWear(const FGameplayAttributeData& OldShieldWear)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UDriftwakeAttributeSet, ShieldWear, OldShieldWear);
+}
+
 void UDriftwakeAttributeSet::ResetToSpawnDefaults()
 {
 	SetMaxHealth(DriftwakeConstants::MaxHealth);
@@ -105,4 +121,48 @@ void UDriftwakeAttributeSet::ResetToSpawnDefaults()
 	SetShieldTier(0.f);
 	SetMaxShield(0.f);
 	SetShield(0.f);
+	SetShieldWear(0.f);
+	LastDamageWorldTime = -10000.f;
+}
+
+void UDriftwakeAttributeSet::NotifyDamaged(float WorldTime)
+{
+	LastDamageWorldTime = WorldTime;
+}
+
+float UDriftwakeAttributeSet::GetRegenCap() const
+{
+	const float MaxPoints = GetMaxShield();
+	if (MaxPoints <= 0.f)
+	{
+		return 0.f;
+	}
+
+	const float Wear = GetShieldWear();
+	float Cap = FMath::Max(0.f, MaxPoints - Wear);
+	if (Wear >= MaxPoints * 0.35f)
+	{
+		Cap = FMath::Min(Cap, MaxPoints * 0.45f);
+	}
+	return Cap;
+}
+
+void UDriftwakeAttributeSet::TickRegen(float DeltaSeconds, float WorldTime)
+{
+	if (GetMaxShield() <= 0.f || GetHealth() <= 0.f)
+	{
+		return;
+	}
+	if (WorldTime - LastDamageWorldTime < DriftwakeConstants::ShieldRegenDelay)
+	{
+		return;
+	}
+
+	const float Cap = GetRegenCap();
+	if (GetShield() >= Cap)
+	{
+		return;
+	}
+
+	SetShield(FMath::Min(Cap, GetShield() + DriftwakeConstants::ShieldRegenPerSecond * DeltaSeconds));
 }

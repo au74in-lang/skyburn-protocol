@@ -20,7 +20,13 @@ public:
 	static EDriftwakeHitZone HitZoneFromBone(FName BoneName);
 
 	UFUNCTION(BlueprintCallable, Category = "Driftwake|Combat")
+	static EDriftwakeHitZone HitZoneFromHit(const FHitResult& Hit);
+
+	UFUNCTION(BlueprintCallable, Category = "Driftwake|Combat")
 	static float ApplyZonedDamage(AActor* Target, float BaseDamage, EDriftwakeHitZone Zone, AActor* InstigatorActor);
+
+	UFUNCTION(BlueprintCallable, Category = "Driftwake|Combat")
+	static bool TargetHasHelmet(AActor* Target);
 
 	static UAbilitySystemComponent* GetASC(AActor* Actor);
 };

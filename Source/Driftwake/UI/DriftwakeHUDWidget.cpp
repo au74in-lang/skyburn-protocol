@@ -7,19 +7,47 @@
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Components/Border.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
 #include "Combat/DriftwakeAttributeSet.h"
 #include "Combat/DriftwakeCombatLibrary.h"
+#include "Combat/DriftwakeWeaponComponent.h"
 #include "AbilitySystemComponent.h"
 #include "Characters/DriftwakeCharacter.h"
 #include "Loot/Inventory/InventoryComponent.h"
 #include "Framework/DriftwakeGameState.h"
 #include "Core/DriftwakeTypes.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 
 void UDriftwakeHUDWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	BuildLayout();
+}
+
+void UDriftwakeHUDWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+	BindBanner();
+}
+
+void UDriftwakeHUDWidget::BindBanner()
+{
+	if (bBannerBound)
+	{
+		return;
+	}
+	if (ADriftwakeGameState* GS = GetWorld() ? GetWorld()->GetGameState<ADriftwakeGameState>() : nullptr)
+	{
+		GS->OnEventBanner.AddDynamic(this, &UDriftwakeHUDWidget::HandleBanner);
+		bBannerBound = true;
+	}
+}
+
+void UDriftwakeHUDWidget::HandleBanner(const FText& Message)
+{
+	SetBanner(Message);
 }
 
 void UDriftwakeHUDWidget::BuildLayout()
@@ -33,15 +61,27 @@ void UDriftwakeHUDWidget::BuildLayout()
 	WidgetTree->RootWidget = RootCanvas;
 
 	HealthBar = MakeBar(TEXT("HealthBar"), FLinearColor(0.85f, 0.85f, 0.82f));
-	ShieldBar = MakeBar(TEXT("ShieldBar"), FLinearColor(0.35f, 0.65f, 0.95f));
 	Minimap = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Minimap"));
-	Minimap->SetBrushColor(FLinearColor(0.05f, 0.06f, 0.07f, 0.7f));
-	HotbarLabel = MakeLabel(TEXT("Hotbar"), TEXT("[1] [2] [3] [4] [5] [6]"), 16);
+	Minimap->SetBrushColor(FLinearColor(0.05f, 0.06f, 0.07f, 0.72f));
+	MinimapPlayer = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("MinimapPlayer"));
+	MinimapPlayer->SetBrushColor(FLinearColor(0.95f, 0.82f, 0.35f, 1.f));
+	MinimapLabel = MakeLabel(TEXT("MinimapLabel"), TEXT(""), 12);
+	CompassLabel = MakeLabel(TEXT("Compass"), TEXT("N"), 16);
 	BannerLabel = MakeLabel(TEXT("Banner"), TEXT(""), 22);
 	HitmarkerLabel = MakeLabel(TEXT("Hitmarker"), TEXT(""), 28);
 	PromptLabel = MakeLabel(TEXT("Prompt"), TEXT(""), 16);
+	AmmoLabel = MakeLabel(TEXT("Ammo"), TEXT(""), 14);
 	DebugLabel = MakeLabel(TEXT("Debug"), TEXT(""), 14);
 	DebugLabel->SetVisibility(ESlateVisibility::Collapsed);
+
+	HotbarBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("HotbarBox"));
+	HotbarSlots.Reset();
+	for (int32 i = 0; i < DriftwakeConstants::HotbarSize; ++i)
+	{
+		UTextBlock* SlotLabel = MakeLabel(*FString::Printf(TEXT("Hotbar%d"), i + 1), FString::Printf(TEXT("%d  -"), i + 1), 15);
+		HotbarSlots.Add(SlotLabel);
+		HotbarBox->AddChildToVerticalBox(SlotLabel);
+	}
 
 	auto Place = [this](UWidget* Widget, const FAnchors& Anchors, const FVector2D& Align, const FVector2D& Pos, const FVector2D& Size)
 	{
@@ -55,12 +95,24 @@ void UDriftwakeHUDWidget::BuildLayout()
 	};
 
 	Place(HealthBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -56.f), FVector2D(260.f, 16.f));
-	Place(ShieldBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -32.f), FVector2D(260.f, 12.f));
+
+	ShieldBars.Reset();
+	for (int32 i = 0; i < DriftwakeConstants::MaxShieldBars; ++i)
+	{
+		UProgressBar* Bar = MakeBar(*FString::Printf(TEXT("ShieldBar%d"), i), FLinearColor(0.35f, 0.65f, 0.95f));
+		ShieldBars.Add(Bar);
+		Place(Bar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f + i * 66.f, -32.f), FVector2D(60.f, 12.f));
+	}
+
 	Place(Minimap, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FVector2D(24.f, 24.f), FVector2D(180.f, 180.f));
-	Place(HotbarLabel, FAnchors(1.f, 0.5f), FVector2D(1.f, 0.5f), FVector2D(-24.f, 0.f), FVector2D(220.f, 160.f));
-	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 28.f), FVector2D(520.f, 36.f));
+	Place(MinimapPlayer, FAnchors(0.f, 0.f), FVector2D(0.5f, 0.5f), FVector2D(114.f, 114.f), FVector2D(10.f, 10.f));
+	Place(MinimapLabel, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FVector2D(28.f, 206.f), FVector2D(180.f, 20.f));
+	Place(CompassLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 18.f), FVector2D(240.f, 24.f));
+	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 46.f), FVector2D(520.f, 36.f));
+	Place(HotbarBox, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-24.f, -28.f), FVector2D(200.f, 170.f));
 	Place(HitmarkerLabel, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(40.f, 40.f));
 	Place(PromptLabel, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -80.f), FVector2D(360.f, 28.f));
+	Place(AmmoLabel, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-24.f, -210.f), FVector2D(160.f, 22.f));
 	Place(DebugLabel, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FVector2D(-24.f, 24.f), FVector2D(280.f, 120.f));
 }
 
@@ -98,11 +150,23 @@ void UDriftwakeHUDWidget::RefreshFromPawn(APawn* Pawn)
 			{
 				HealthBar->SetPercent(Attr->GetHealth() / DriftwakeConstants::MaxHealth);
 			}
-			if (ShieldBar)
+
+			const int32 Bars = FMath::Clamp(FMath::RoundToInt(Attr->GetShieldTier()), 0, DriftwakeConstants::MaxShieldBars);
+			for (int32 i = 0; i < ShieldBars.Num(); ++i)
 			{
-				const float MaxShield = Attr->GetMaxShield();
-				ShieldBar->SetPercent(MaxShield > 0.f ? Attr->GetShield() / MaxShield : 0.f);
-				ShieldBar->SetVisibility(MaxShield > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+				if (!ShieldBars[i])
+				{
+					continue;
+				}
+				if (i >= Bars)
+				{
+					ShieldBars[i]->SetVisibility(ESlateVisibility::Collapsed);
+					continue;
+				}
+				ShieldBars[i]->SetVisibility(ESlateVisibility::HitTestInvisible);
+				const float Start = i * DriftwakeConstants::ShieldPerBar;
+				const float Fill = FMath::Clamp((Attr->GetShield() - Start) / DriftwakeConstants::ShieldPerBar, 0.f, 1.f);
+				ShieldBars[i]->SetPercent(Fill);
 			}
 		}
 	}
@@ -111,32 +175,72 @@ void UDriftwakeHUDWidget::RefreshFromPawn(APawn* Pawn)
 	{
 		if (UInventoryComponent* Inv = Character->GetInventory())
 		{
-			FString Hotbar;
-			for (int32 i = 0; i < DriftwakeConstants::HotbarSize; ++i)
+			const int32 Active = Inv->GetActiveHotbarIndex();
+			for (int32 i = 0; i < HotbarSlots.Num(); ++i)
 			{
 				const FDriftwakeItemStack Slot = Inv->GetHotbarSlot(i);
-				Hotbar += FString::Printf(TEXT("[%d] %s\n"), i + 1, Slot.IsValid() ? *Slot.ItemId.ToString() : TEXT("-"));
+				const FString Name = Slot.IsValid() ? Slot.ItemId.ToString() : TEXT("-");
+				const FString Prefix = (i == Active) ? TEXT("> ") : TEXT("  ");
+				HotbarSlots[i]->SetText(FText::FromString(FString::Printf(TEXT("%s%d  %s"), *Prefix, i + 1, *Name)));
 			}
-			if (HotbarLabel)
-			{
-				HotbarLabel->SetText(FText::FromString(Hotbar));
-			}
+		}
+
+		if (PromptLabel)
+		{
+			const FText Prompt = Character->GetInteractPrompt();
+			PromptLabel->SetText(Prompt.IsEmpty() ? FText::GetEmpty() : FText::FromString(FString::Printf(TEXT("E  %s"), *Prompt.ToString())));
+		}
+
+		if (AmmoLabel && Character->GetWeapon() && Character->GetWeapon()->HasGun())
+		{
+			AmmoLabel->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"),
+				Character->GetWeapon()->GetMagazineAmmo(), Character->GetWeapon()->GetReserveAmmo())));
+		}
+		else if (AmmoLabel)
+		{
+			AmmoLabel->SetText(FText::GetEmpty());
+		}
+
+		if (CompassLabel)
+		{
+			const float Yaw = FMath::Fmod(Pawn->GetControlRotation().Yaw + 360.f, 360.f);
+			const TCHAR* Dir = TEXT("N");
+			if (Yaw >= 45.f && Yaw < 135.f) Dir = TEXT("E");
+			else if (Yaw >= 135.f && Yaw < 225.f) Dir = TEXT("S");
+			else if (Yaw >= 225.f && Yaw < 315.f) Dir = TEXT("W");
+			CompassLabel->SetText(FText::FromString(Dir));
 		}
 	}
 
-	if (PromptLabel)
+	if (MinimapLabel)
 	{
-		PromptLabel->SetText(FText::FromString(TEXT("E Interact")));
+		if (const ADriftwakeGameState* GS = GetWorld() ? GetWorld()->GetGameState<ADriftwakeGameState>() : nullptr)
+		{
+			if (GS->GetCurrentPlanet() == EDriftwakePlanet::Ashwake)
+			{
+				const int32 Seconds = FMath::CeilToInt(GS->GetRaidTimeRemaining());
+				MinimapLabel->SetText(FText::FromString(FString::Printf(TEXT("Ashwake  %d:%02d"), Seconds / 60, Seconds % 60)));
+			}
+			else if (GS->GetCurrentPlanet() == EDriftwakePlanet::Homestead)
+			{
+				MinimapLabel->SetText(FText::FromString(TEXT("Homestead")));
+			}
+			else
+			{
+				MinimapLabel->SetText(FText::FromString(TEXT("Haven")));
+			}
+		}
 	}
 }
 
-void UDriftwakeHUDWidget::FlashHitmarker(bool bKill)
+void UDriftwakeHUDWidget::FlashHitmarker(bool bKill, bool bHeadshot)
 {
 	HitmarkerTime = 0.18f;
 	if (HitmarkerLabel)
 	{
 		HitmarkerLabel->SetText(FText::FromString(TEXT("+")));
-		HitmarkerLabel->SetColorAndOpacity(FSlateColor(bKill ? FLinearColor(0.9f, 0.15f, 0.12f) : FLinearColor::White));
+		const bool bRed = bKill || bHeadshot;
+		HitmarkerLabel->SetColorAndOpacity(FSlateColor(bRed ? FLinearColor(0.9f, 0.15f, 0.12f) : FLinearColor::White));
 	}
 }
 
@@ -166,6 +270,7 @@ void UDriftwakeHUDWidget::SetDebugOverlayVisible(bool bVisible)
 void UDriftwakeHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	BindBanner();
 
 	if (bDebugOverlayVisible && DebugLabel)
 	{
@@ -194,11 +299,5 @@ void UDriftwakeHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 		{
 			BannerLabel->SetText(FText::GetEmpty());
 		}
-	}
-
-	if (const ADriftwakeGameState* GS = GetWorld() ? GetWorld()->GetGameState<ADriftwakeGameState>() : nullptr)
-	{
-		// Banner text is pushed through SetBanner when events fire; keep HUD ticking.
-		(void)GS;
 	}
 }

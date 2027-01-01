@@ -28,6 +28,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Driftwake")
 	void BroadcastEvent(const FText& Message);
 
+	void StartRaidClock();
+	void TickRaidClock(float DeltaSeconds);
+
+	UFUNCTION(BlueprintCallable, Category = "Driftwake")
+	float GetRaidTimeRemaining() const { return RaidTimeRemaining; }
+
 	UPROPERTY(BlueprintAssignable, Category = "Driftwake")
 	FDriftwakeEventBanner OnEventBanner;
 
@@ -36,6 +42,9 @@ public:
 
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Driftwake")
 	bool bSafeZone = false;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Driftwake")
+	float RaidTimeRemaining = 0.f;
 
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentPlanet, BlueprintReadOnly, Category = "Driftwake")

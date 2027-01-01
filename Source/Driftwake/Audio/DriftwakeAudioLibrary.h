@@ -19,6 +19,7 @@ enum class EDriftwakeAudioEvent : uint8
 	Vault,
 	Fire,
 	Hit,
+	Reload,
 	Interact,
 	ShipEngine,
 	VaultHack,

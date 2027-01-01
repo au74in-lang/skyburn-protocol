@@ -49,6 +49,11 @@ public:
 	FGameplayAttributeData ShieldTier;
 	DRIFTWAKE_ATTRIBUTE_ACCESSORS(UDriftwakeAttributeSet, ShieldTier)
 
+	/** Wear reduces the regen cap. Each absorbed hit adds 22% of absorbed, cap 55% of max. */
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_ShieldWear, Category = "Vitals")
+	FGameplayAttributeData ShieldWear;
+	DRIFTWAKE_ATTRIBUTE_ACCESSORS(UDriftwakeAttributeSet, ShieldWear)
+
 	UFUNCTION()
 	void OnRep_Health(const FGameplayAttributeData& OldHealth);
 
@@ -64,5 +69,13 @@ public:
 	UFUNCTION()
 	void OnRep_ShieldTier(const FGameplayAttributeData& OldShieldTier);
 
+	UFUNCTION()
+	void OnRep_ShieldWear(const FGameplayAttributeData& OldShieldWear);
+
 	void ResetToSpawnDefaults();
+	void NotifyDamaged(float WorldTime);
+	void TickRegen(float DeltaSeconds, float WorldTime);
+	float GetRegenCap() const;
+
+	float LastDamageWorldTime = -10000.f;
 };
