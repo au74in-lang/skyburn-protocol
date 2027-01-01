@@ -272,7 +272,15 @@ void SkyburnProtocolCrouchPose::SearchCrouchSequences(UAnimSequence*& OutIdle, U
 		}
 	}
 
-	// Real mannequin crouch clips (Epic Mover Examples content), used when present.
+	// Prefer IK-retargeted Pilot crouch clips (matching SKM_Pilot_Male_Skeleton), falling back to Mover Examples Mannequin clips.
+	if (UAnimSequence* PilotIdle = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Pilot_MM_Unarmed_Crouch_Idle.Pilot_MM_Unarmed_Crouch_Idle"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Idle = PilotIdle;
+	}
+	if (UAnimSequence* PilotWalk = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Pilot_MM_Unarmed_Crouch_Walk_Fwd.Pilot_MM_Unarmed_Crouch_Walk_Fwd"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Walk = PilotWalk;
+	}
 	if (!Idle)
 	{
 		Idle = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Idle.MM_Unarmed_Crouch_Idle"), nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -281,9 +289,21 @@ void SkyburnProtocolCrouchPose::SearchCrouchSequences(UAnimSequence*& OutIdle, U
 	{
 		Walk = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Fwd.MM_Unarmed_Crouch_Walk_Fwd"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
-	CachedWalkBwd = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Bwd.MM_Unarmed_Crouch_Walk_Bwd"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	CachedWalkLeft = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Left.MM_Unarmed_Crouch_Walk_Left"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	CachedWalkRight = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Right.MM_Unarmed_Crouch_Walk_Right"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	CachedWalkBwd = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Pilot_MM_Unarmed_Crouch_Walk_Bwd.Pilot_MM_Unarmed_Crouch_Walk_Bwd"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!CachedWalkBwd.IsValid())
+	{
+		CachedWalkBwd = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Bwd.MM_Unarmed_Crouch_Walk_Bwd"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+	CachedWalkLeft = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Pilot_MM_Unarmed_Crouch_Walk_Left.Pilot_MM_Unarmed_Crouch_Walk_Left"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!CachedWalkLeft.IsValid())
+	{
+		CachedWalkLeft = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Left.MM_Unarmed_Crouch_Walk_Left"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+	CachedWalkRight = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Pilot_MM_Unarmed_Crouch_Walk_Right.Pilot_MM_Unarmed_Crouch_Walk_Right"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!CachedWalkRight.IsValid())
+	{
+		CachedWalkRight = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Right.MM_Unarmed_Crouch_Walk_Right"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
 	UE_LOG(LogTemp, Log, TEXT("CROUCHANIM idle=%s walk=%s bwd=%s left=%s right=%s"), Idle ? *Idle->GetPathName() : TEXT("none"), Walk ? *Walk->GetPathName() : TEXT("none"),
 		CachedWalkBwd.IsValid() ? TEXT("yes") : TEXT("no"), CachedWalkLeft.IsValid() ? TEXT("yes") : TEXT("no"), CachedWalkRight.IsValid() ? TEXT("yes") : TEXT("no"));
 
