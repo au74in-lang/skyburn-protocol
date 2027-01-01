@@ -1,0 +1,45 @@
+{
+  "dailyWagerCap": 1000000,
+  "maxBetPerPlay": 50000,
+  "slotsMaxBetPerSpin": 0,
+  "betDenominations": [1000, 5000, 10000, 25000, 50000],
+  "roulette": {
+    "maxBet": 100000,
+    "denominations": [1000, 5000, 10000, 25000, 50000, 100000]
+  },
+  "slots": {
+    "maxBet": 50000,
+    "denominations": [1000, 5000, 10000, 25000, 50000]
+  },
+  "blackjack": {
+    "maxBet": 100000,
+    "denominations": [1000, 5000, 10000, 25000, 50000, 100000]
+  },
+  "maxSplitHands": 4,
+  "doubleAfterSplit": true,
+  "resplitAces": false,
+  "hitSplitAces": false,
+  "dice": {
+    "maxBet": 50000,
+    "denominations": [1000, 5000, 10000, 25000, 50000]
+  },
+  "blackjackSideBets": {
+    "maxBet": 50000,
+    "denominations": [1000, 5000, 10000, 25000, 50000],
+    "bets": [
+      { "id": "perfectPairs", "name": "Perfect Pairs", "enabled": true, "payTable": { "mixed": 5, "colored": 12, "perfect": 25 } },
+      { "id": "twentyOnePlusThree", "name": "21+3", "enabled": true, "payTable": { "flush": 5, "straight": 10, "trips": 30, "straightFlush": 40, "suitedTrips": 100 } },
+      { "id": "luckyLadies", "name": "Lucky Ladies", "enabled": true, "payTable": { "any20": 4, "suited20": 10, "matched20": 25, "queenHearts": 200, "queenHeartsDealerBJ": 1000 } },
+      { "id": "busterBlackjack", "name": "Buster Blackjack", "enabled": true, "payTable": { "bust3": 1, "bust4": 2, "bust5": 9, "bust6": 50, "bust7": 100, "bust8": 250 } },
+      { "id": "royalMatch", "name": "Royal Match", "enabled": true, "payTable": { "suited": 2.5, "suitedKQ": 25 } },
+      { "id": "matchTheDealer", "name": "Match the Dealer", "enabled": true, "payTable": { "nonSuited": 4, "suited": 11 } },
+      { "id": "luckyLucky", "name": "Lucky Lucky", "enabled": true, "payTable": { "total1920": 2, "total21": 3, "suited21": 15, "678mixed": 30, "777mixed": 50, "678suited": 100, "777suited": 200 } },
+      { "id": "hot3", "name": "Hot 3", "enabled": true, "payTable": { "total19": 1, "total20": 2, "suited20": 4, "total21": 10, "suited21": 20, "777": 100 } },
+      { "id": "insurance", "name": "Insurance", "enabled": true, "payTable": { "dealerBlackjack": 2 } }
+    ]
+  },
+  "rouletteBetSeconds": 20,
+  "rouletteSpinSeconds": 15,
+  "rouletteResultSeconds": 5,
+  "roulettePayoutSeconds": 3
+}
