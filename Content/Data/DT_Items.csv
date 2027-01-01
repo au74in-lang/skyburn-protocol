@@ -32,3 +32,16 @@ armor-5,armor-5,Legendary armor kit,Armor,Legendary,Legendary,1,230,0,4,True,0,4
 alloy,alloy,Refined alloy,Material,Uncommon,Uncommon,10,58,0,0,False,0,0
 seal,seal,Sealed plate,Material,Rare,Uncommon,10,96,0,0,False,0,0
 core,core,Pulse core,Material,Epic,Epic,5,150,0,0,False,0,0
+pack-1,pack-1,Field pack,Backpack,Common,Common,1,26,0,0,True,0,0
+pack-2,pack-2,Raid pack,Backpack,Uncommon,Uncommon,1,48,0,0,True,0,0
+pack-3,pack-3,Drop pack,Backpack,Epic,Epic,1,90,0,0,True,0,0
+pack-4,pack-4,Exfil pack,Backpack,Legendary,Legendary,1,160,0,0,True,0,0
+helm-1,helm-1,Field helmet,Helmet,Common,Common,1,24,0,0,True,0,0
+melee-1,melee-1,Pry bar,Melee,Common,Common,1,16,8,0,True,0,0
+gadget-1,gadget-1,Signal flare,Gadget,Common,Common,1,14,0,0,True,0,0
+chip-1k,chip-1k,Casino chip 1K,Currency,Common,Common,100,1000,0,0,False,0,0
+chip-5k,chip-5k,Casino chip 5K,Currency,Common,Common,100,5000,0,0,False,0,0
+chip-10k,chip-10k,Casino chip 10K,Currency,Uncommon,Common,100,10000,0,0,False,0,0
+chip-25k,chip-25k,Casino chip 25K,Currency,Uncommon,Uncommon,100,25000,0,0,False,0,0
+chip-50k,chip-50k,Casino chip 50K,Currency,Rare,Uncommon,100,50000,0,0,False,0,0
+chip-100k,chip-100k,Casino chip 100K,Currency,Epic,Epic,100,100000,0,0,False,0,0

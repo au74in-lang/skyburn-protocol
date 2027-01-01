@@ -535,6 +535,19 @@ void USkyburnProtocolEconomyCatalog::TryLoadTables()
 	EnsureGearItem(TEXT("rig-2"), TEXT("Field rig"), ESkyburnProtocolItemCategory::Rig, 1, 48, 2);
 	EnsureGearItem(TEXT("rig-3"), TEXT("Raid rig"), ESkyburnProtocolItemCategory::Rig, 1, 72, 3);
 	EnsureGearItem(TEXT("rig-4"), TEXT("Heavy rig"), ESkyburnProtocolItemCategory::Rig, 1, 110, 4);
+	EnsureGearItem(TEXT("pack-1"), TEXT("Field pack"), ESkyburnProtocolItemCategory::Backpack, 1, 26, 0);
+	EnsureGearItem(TEXT("pack-2"), TEXT("Raid pack"), ESkyburnProtocolItemCategory::Backpack, 1, 48, 0);
+	EnsureGearItem(TEXT("pack-3"), TEXT("Drop pack"), ESkyburnProtocolItemCategory::Backpack, 1, 90, 0);
+	EnsureGearItem(TEXT("pack-4"), TEXT("Exfil pack"), ESkyburnProtocolItemCategory::Backpack, 1, 160, 0);
+	EnsureGearItem(TEXT("helm-1"), TEXT("Field helmet"), ESkyburnProtocolItemCategory::Helmet, 1, 24, 0);
+	EnsureGearItem(TEXT("melee-1"), TEXT("Pry bar"), ESkyburnProtocolItemCategory::Melee, 1, 16, 0);
+	EnsureGearItem(TEXT("gadget-1"), TEXT("Signal flare"), ESkyburnProtocolItemCategory::Gadget, 1, 14, 0);
+	EnsureGearItem(TEXT("chip-1k"), TEXT("Casino chip 1K"), ESkyburnProtocolItemCategory::Currency, 100, 1000, 0);
+	EnsureGearItem(TEXT("chip-5k"), TEXT("Casino chip 5K"), ESkyburnProtocolItemCategory::Currency, 100, 5000, 0);
+	EnsureGearItem(TEXT("chip-10k"), TEXT("Casino chip 10K"), ESkyburnProtocolItemCategory::Currency, 100, 10000, 0);
+	EnsureGearItem(TEXT("chip-25k"), TEXT("Casino chip 25K"), ESkyburnProtocolItemCategory::Currency, 100, 25000, 0);
+	EnsureGearItem(TEXT("chip-50k"), TEXT("Casino chip 50K"), ESkyburnProtocolItemCategory::Currency, 100, 50000, 0);
+	EnsureGearItem(TEXT("chip-100k"), TEXT("Casino chip 100K"), ESkyburnProtocolItemCategory::Currency, 100, 100000, 0);
 	if (UDataTable* Table = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Ships.DT_Ships")))
 	{
 		TArray<FSkyburnProtocolShipRow*> Rows;

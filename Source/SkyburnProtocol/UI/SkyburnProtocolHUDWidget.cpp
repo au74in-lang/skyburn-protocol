@@ -92,6 +92,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	HotbarFrames.Reset();
 	HotbarIcons.Reset();
 	HotbarCounts.Reset();
+	HotbarLockMarks.Reset();
 	for (int32 i = 0; i < SkyburnProtocolConstants::HotbarSize; ++i)
 	{
 		UBorder* Frame = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), *FString::Printf(TEXT("HotbarFrame%d"), i + 1));
@@ -137,9 +138,20 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 			CountSlot->SetSize(FVector2D(22.f, 14.f));
 		}
 
+		UTextBlock* LockMark = MakeLabel(*FString::Printf(TEXT("HotbarLock%d"), i + 1), TEXT("X"), 28);
+		LockMark->SetJustification(ETextJustify::Center);
+		LockMark->SetColorAndOpacity(FSlateColor(FLinearColor(0.62f, 0.63f, 0.65f, 0.38f)));
+		LockMark->SetVisibility(ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* LockSlot = SlotCanvas->AddChildToCanvas(LockMark))
+		{
+			LockSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+			LockSlot->SetOffsets(FMargin(0.f));
+		}
+
 		HotbarFrames.Add(Frame);
 		HotbarIcons.Add(Icon);
 		HotbarCounts.Add(Count);
+		HotbarLockMarks.Add(LockMark);
 		HotbarSlots.Add(Number);
 		if (UHorizontalBoxSlot* HotbarSlot = HotbarBox->AddChildToHorizontalBox(Frame))
 		{
@@ -461,7 +473,7 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 			for (int32 i = 0; i < HotbarFrames.Num(); ++i)
 			{
 				const bool bShow = true; // gear slots 3-6 always visible, even when empty or locked
-				(void)Unlocked;
+				const bool bLocked = i >= Unlocked;
 				if (HotbarFrames[i])
 				{
 					HotbarFrames[i]->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
@@ -509,6 +521,14 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 						}
 					}
 					HotbarCounts[i]->SetText(CountText);
+				}
+				if (HotbarLockMarks.IsValidIndex(i) && HotbarLockMarks[i])
+				{
+					HotbarLockMarks[i]->SetVisibility(bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+				}
+				if (bLocked && HotbarIcons.IsValidIndex(i) && HotbarIcons[i])
+				{
+					HotbarIcons[i]->SetText(FText::GetEmpty());
 				}
 			}
 		}

@@ -24,6 +24,7 @@ Ship speeds in the CSV are Unreal centimeters per second. The web prototype stor
 | `DT_Cosmetics.csv` | `SkyburnProtocolCosmeticRow` | Haven cosmetic prices |
 | `DT_Casino.csv` | `SkyburnProtocolCasinoPayoutRow` | Casino bets and payouts |
 | `DT_ProgressionTiers.csv` | `SkyburnProtocolTierRow` | Four progression tiers |
+| `InventorySizes.json` | runtime JSON | Pockets, backpack bonus, stash, ship storage, and ship cargo sizes |
 
 ## Import in Unreal Engine 5.9
 

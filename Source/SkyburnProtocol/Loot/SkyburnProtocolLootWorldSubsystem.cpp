@@ -7,6 +7,8 @@
 #include "Loot/HomesteadEconomyActors.h"
 #include "Loot/Inventory/InventoryComponent.h"
 #include "Loot/Inventory/LootContainer.h"
+#include "Loot/Inventory/SkyburnProtocolInventoryConfig.h"
+#include "Ships/SkyburnProtocolShipCargoComponent.h"
 #include "Raids/AI/RaiderCharacter.h"
 #include "Raids/DeathLootBag.h"
 #include "Ships/SkyburnProtocolShipPawn.h"
@@ -203,15 +205,20 @@ void USkyburnProtocolLootWorldSubsystem::BindShipCargo()
 		if (UInventoryComponent* Cargo = Ship->GetCargo())
 		{
 			Cargo->SetInventoryKind(ESkyburnProtocolInventoryKind::ShipCargo);
-			int32 Slots = SkyburnProtocolConstants::ShipHoldCapacity;
+			ESkyburnProtocolProgressionTier ShipTier = ESkyburnProtocolProgressionTier::Common;
 			if (Catalog)
 			{
 				if (const FSkyburnProtocolShipRow* Row = Catalog->FindShipPrice(Ship->GetShipId()))
 				{
-					Slots = FMath::Max(1, Row->CargoSlots);
+					ShipTier = Row->Tier;
 				}
 			}
+			const int32 Slots = USkyburnProtocolInventoryConfig::ShipStorageFor(Ship->GetShipId(), ShipTier);
 			Cargo->SetCapacity(Slots);
+			if (USkyburnProtocolShipCargoComponent* Hold = Ship->FindComponentByClass<USkyburnProtocolShipCargoComponent>())
+			{
+				Hold->SetCargoCapacity(USkyburnProtocolInventoryConfig::ShipCargoFor(Ship->GetShipId(), ShipTier));
+			}
 
 			FActorSpawnParameters Params;
 			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

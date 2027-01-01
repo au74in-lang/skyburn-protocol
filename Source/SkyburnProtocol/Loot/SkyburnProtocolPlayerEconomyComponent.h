@@ -25,6 +25,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Economy")
 	UInventoryComponent* GetHomesteadStash() const { return HomesteadStash; }
 
+	void RefreshStashCapacity();
+
 	UFUNCTION(BlueprintCallable, Category = "Economy")
 	int32 GetResearchRank(ESkyburnProtocolResearchNode Node) const;
 
