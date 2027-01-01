@@ -28,10 +28,19 @@ void ASkyburnProtocolQuestNPC::BeginPlay()
 
 void ASkyburnProtocolQuestNPC::ApplyAppearance()
 {
-	const bool bFemale = NPCId != FName(TEXT("orrin"));
-	const FLinearColor Suit = bFemale ? FLinearColor(0.08f, 0.14f, 0.28f) : FLinearColor(0.28f, 0.29f, 0.30f);
-	SkyburnProtocolApplyPilotMesh(this, bFemale, Suit);
+	const bool bOrrin = NPCId == FName(TEXT("orrin"));
+	if (bOrrin)
+	{
+		DisplayName = FText::FromString(TEXT("Orrin Bell"));
+	}
+	else
+	{
+		DisplayName = FText::FromString(TEXT("Mira Quill"));
+	}
+	const FLinearColor Suit = bOrrin ? FLinearColor(0.42f, 0.43f, 0.45f) : FLinearColor(0.12f, 0.20f, 0.42f);
+	SkyburnProtocolApplyPilotMesh(this, !bOrrin, Suit);
 	SkyburnProtocolAttachNameLabel(this, DisplayName.ToString());
+	UE_LOG(LogTemp, Log, TEXT("HUB label=%s id=%s"), *DisplayName.ToString(), *NPCId.ToString());
 }
 
 void ASkyburnProtocolQuestNPC::Interact(APawn* InstigatorPawn)

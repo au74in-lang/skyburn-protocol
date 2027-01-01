@@ -95,36 +95,27 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 		return;
 	}
 
-	UMaterialInterface* Master = Cast<UMaterialInterface>(SkyburnProtocolQuietLoad(UMaterialInterface::StaticClass(), TEXT("/Game/Materials/M_FlightSuit.M_FlightSuit")));
-	if (!Master)
-	{
-		Master = Cast<UMaterialInterface>(SkyburnProtocolQuietLoad(UMaterialInterface::StaticClass(), TEXT("/Game/Materials/M_SkyburnProtocolPBR.M_SkyburnProtocolPBR")));
-	}
-	if (!Master)
-	{
-		Master = Cast<UMaterialInterface>(SkyburnProtocolQuietLoad(UMaterialInterface::StaticClass(), TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")));
-	}
-	if (!Master)
-	{
-		return;
-	}
-
 	const int32 Count = FMath::Max(MeshComp->GetNumMaterials(), 1);
 	const TArray<FName> SlotNames = MeshComp->GetMaterialSlotNames();
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		UMaterialInstanceDynamic* MID = MeshComp->CreateDynamicMaterialInstance(Index, Master);
-		if (!MID)
+		UMaterialInterface* SourceMat = MeshComp->GetMaterial(Index);
+		if (!SourceMat)
 		{
 			continue;
 		}
-		MID->SetVectorParameterValue(TEXT("SuitColor"), SuitColor);
+		UMaterialInstanceDynamic* MID = MeshComp->CreateDynamicMaterialInstance(Index, SourceMat);
+		if (!MID)
+		{
+			MeshComp->SetMaterial(Index, SourceMat);
+			continue;
+		}
+		MID->SetVectorParameterValue(TEXT("Tint"), SuitColor);
+		MID->SetVectorParameterValue(TEXT("ColorTint"), SuitColor);
 		MID->SetVectorParameterValue(TEXT("BaseColorTint"), SuitColor);
-		MID->SetVectorParameterValue(TEXT("Color"), SuitColor);
-		MID->SetScalarParameterValue(TEXT("Roughness"), 0.78f);
-		MID->SetScalarParameterValue(TEXT("Metallic"), 0.02f);
+		MID->SetVectorParameterValue(TEXT("Paint Tint"), SuitColor);
 		const FString Slot = SlotNames.IsValidIndex(Index) ? SlotNames[Index].ToString() : FString::Printf(TEXT("Slot%d"), Index);
-		UE_LOG(LogTemp, Log, TEXT("PILOTMAT slot=%s material=%s female=%d"), *Slot, *MID->GetName(), bFemale ? 1 : 0);
+		UE_LOG(LogTemp, Log, TEXT("PILOTMAT slot=%s material=%s female=%d"), *Slot, *SourceMat->GetName(), bFemale ? 1 : 0);
 	}
 }
 
@@ -191,20 +182,65 @@ inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString&
 	{
 		return;
 	}
+	UTextRenderComponent* NameLabel = nullptr;
 	TArray<UTextRenderComponent*> ExistingLabels;
 	Character->GetComponents<UTextRenderComponent>(ExistingLabels);
-	if (ExistingLabels.Num() > 0)
+	for (UTextRenderComponent* Existing : ExistingLabels)
 	{
-		return;
+		if (Existing && Existing->GetFName() == TEXT("NpcName"))
+		{
+			NameLabel = Existing;
+			break;
+		}
 	}
-	UTextRenderComponent* Label = NewObject<UTextRenderComponent>(Character, TEXT("NpcName"));
-	Label->SetupAttachment(Character->GetCapsuleComponent());
-	Label->SetRelativeLocation(FVector(0.f, 0.f, 110.f));
-	Label->SetHorizontalAlignment(EHTA_Center);
-	Label->SetText(FText::FromString(Name));
-	Label->SetTextRenderColor(FColor(235, 230, 210));
-	Label->SetWorldSize(28.f);
-	Label->RegisterComponent();
+	if (!NameLabel)
+	{
+		NameLabel = NewObject<UTextRenderComponent>(Character, TEXT("NpcName"));
+		NameLabel->SetupAttachment(Character->GetCapsuleComponent());
+		NameLabel->SetRelativeLocation(FVector(0.f, 0.f, 110.f));
+		NameLabel->SetHorizontalAlignment(EHTA_Center);
+		NameLabel->SetTextRenderColor(FColor(235, 230, 210));
+		NameLabel->SetWorldSize(26.f);
+		NameLabel->RegisterComponent();
+	}
+	NameLabel->SetText(FText::FromString(Name));
+	NameLabel->SetCullDistance(1600.f);
+
+	UStaticMeshComponent* Backplate = nullptr;
+	TArray<UStaticMeshComponent*> Plates;
+	Character->GetComponents<UStaticMeshComponent>(Plates);
+	for (UStaticMeshComponent* Plate : Plates)
+	{
+		if (Plate && Plate->GetFName() == TEXT("NpcNamePlate"))
+		{
+			Backplate = Plate;
+			break;
+		}
+	}
+	if (!Backplate)
+	{
+		if (UStaticMesh* Cube = Cast<UStaticMesh>(SkyburnProtocolQuietLoad(UStaticMesh::StaticClass(), TEXT("/Engine/BasicShapes/Cube.Cube"))))
+		{
+			Backplate = NewObject<UStaticMeshComponent>(Character, TEXT("NpcNamePlate"));
+			Backplate->SetupAttachment(Character->GetCapsuleComponent());
+			Backplate->SetStaticMesh(Cube);
+			Backplate->SetRelativeLocation(FVector(-4.f, 0.f, 110.f));
+			Backplate->SetRelativeScale3D(FVector(0.04f, 1.4f, 0.28f));
+			Backplate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Backplate->RegisterComponent();
+			if (UMaterialInterface* Base = Cast<UMaterialInterface>(SkyburnProtocolQuietLoad(UMaterialInterface::StaticClass(), TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"))))
+			{
+				if (UMaterialInstanceDynamic* PlateMID = Backplate->CreateDynamicMaterialInstance(0, Base))
+				{
+					PlateMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.02f, 0.02f, 0.03f));
+				}
+			}
+		}
+	}
+	if (Backplate)
+	{
+		Backplate->SetCullDistance(1600.f);
+	}
 }
 
 inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale, const FLinearColor& SuitColor = FLinearColor(0.30f, 0.34f, 0.26f))
@@ -225,7 +261,6 @@ inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale, c
 		MeshComp->SetHiddenInGame(false);
 		Character->GetCapsuleComponent()->SetHiddenInGame(true);
 		SkyburnProtocolApplyPilotMaterials(MeshComp, bFemale, SuitColor);
-		SkyburnProtocolAttachHelmet(Character);
 		if (UClass* AnimClass = SkyburnProtocolLoadMannequinAnimClass())
 		{
 			MeshComp->SetAnimInstanceClass(AnimClass);

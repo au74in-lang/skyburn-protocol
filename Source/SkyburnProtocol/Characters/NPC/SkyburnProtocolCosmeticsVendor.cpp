@@ -8,6 +8,8 @@
 #include "Core/SkyburnProtocolTypes.h"
 #include "Engine/SkeletalMesh.h"
 #include "Characters/SkyburnProtocolPilotMesh.h"
+#include "Loot/SkyburnProtocolEconomyCatalog.h"
+#include "Loot/SkyburnProtocolLootTypes.h"
 
 ASkyburnProtocolCosmeticsVendor::ASkyburnProtocolCosmeticsVendor()
 {
@@ -22,8 +24,20 @@ ASkyburnProtocolCosmeticsVendor::ASkyburnProtocolCosmeticsVendor()
 void ASkyburnProtocolCosmeticsVendor::BeginPlay()
 {
 	Super::BeginPlay();
-	SkyburnProtocolApplyPilotMesh(this, false, FLinearColor(0.36f, 0.22f, 0.16f));
-	SkyburnProtocolAttachNameLabel(this, TEXT("Cosmetics"));
+	SkyburnProtocolApplyPilotMesh(this, false, FLinearColor(0.38f, 0.10f, 0.14f));
+	FString VendorName = TEXT("Cosmetics Vendor");
+	if (USkyburnProtocolEconomyCatalog* Catalog = USkyburnProtocolEconomyCatalog::Get(this))
+	{
+		for (const FSkyburnProtocolCosmeticRow& Row : Catalog->GetCosmetics())
+		{
+			if (Row.CosmeticId.ToString().Contains(TEXT("vendor")) && !Row.DisplayName.IsEmpty())
+			{
+				VendorName = Row.DisplayName.ToString();
+				break;
+			}
+		}
+	}
+	SkyburnProtocolAttachNameLabel(this, VendorName);
 }
 
 void ASkyburnProtocolCosmeticsVendor::Interact(APawn* InstigatorPawn)

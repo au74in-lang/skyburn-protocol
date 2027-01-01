@@ -761,8 +761,12 @@ void ASkyburnProtocolShipPawn::EnterLandedState(const FHitResult& GroundHit)
 	bLanded = true;
 	bGearDown = true;
 	FlightVelocity = FVector::ZeroVector;
-	const FVector Snap = GroundHit.ImpactPoint + FVector(0.f, 0.f, SkyburnProtocolShipTuning::ShipClearanceCm);
+	const FVector Snap = GroundHit.ImpactPoint + FVector(0.f, 0.f, bImportedHull ? 40.f : SkyburnProtocolShipTuning::ShipClearanceCm);
 	SetActorLocation(Snap, false);
+	if (bImportedHull)
+	{
+		SkyburnProtocolSnapLoanSkiffToFloor(this);
+	}
 	Collision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	if (HasAuthority())
 	{

@@ -10,6 +10,9 @@
 #include "Materials/MaterialInterface.h"
 #include "Engine/Texture.h"
 #include "UObject/UObjectGlobals.h"
+#include "Engine/World.h"
+#include "CollisionQueryParams.h"
+#include "Engine/HitResult.h"
 
 /** Fit an assembled Loan Skiff to about 12 m long and 3 m tall, nose toward spawn. */
 inline FBox SkyburnProtocolMeshBounds(AActor* Ship)
@@ -19,10 +22,12 @@ inline FBox SkyburnProtocolMeshBounds(AActor* Ship)
 	Ship->GetComponents<UStaticMeshComponent>(Meshes);
 	for (UStaticMeshComponent* MeshComp : Meshes)
 	{
-		if (MeshComp && MeshComp->GetStaticMesh() && MeshComp->IsVisible())
+		if (MeshComp && MeshComp->GetStaticMesh() && MeshComp->IsVisible() && !MeshComp->bHiddenInGame)
 		{
 			MeshComp->UpdateBounds();
-			Bounds += MeshComp->Bounds.GetBox();
+			const FBox PartBox = MeshComp->Bounds.GetBox();
+			Bounds += PartBox;
+			UE_LOG(LogTemp, Log, TEXT("SHIPMESH part=%s minZ=%.1f maxZ=%.1f"), *MeshComp->GetName(), PartBox.Min.Z, PartBox.Max.Z);
 		}
 	}
 	return Bounds;
@@ -83,15 +88,35 @@ inline void SkyburnProtocolFitLoanSkiff(AActor* Ship, UStaticMeshComponent* Hull
 		Ship->SetActorRotation(FRotator(0.f, 180.f, 0.f));
 	}
 
+	SkyburnProtocolSnapLoanSkiffToFloor(Ship);
+}
+
+inline void SkyburnProtocolSnapLoanSkiffToFloor(AActor* Ship)
+{
+	if (!Ship || !Ship->GetWorld())
+	{
+		return;
+	}
+
 	Ship->UpdateComponentTransforms();
-	FBox Fitted = SkyburnProtocolMeshBounds(Ship);
+	const FBox Fitted = SkyburnProtocolMeshBounds(Ship);
+	const FVector Start(Fitted.GetCenter().X, Fitted.GetCenter().Y, Fitted.Max.Z + 50.f);
+	const FVector End(Start.X, Start.Y, Fitted.Min.Z - 400.f);
+	FHitResult FloorHit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolShipSnap), false, Ship);
+	float FloorZ = 0.f;
+	if (Ship->GetWorld()->LineTraceSingleByChannel(FloorHit, Start, End, ECC_WorldStatic, Params) && FloorHit.bBlockingHit)
+	{
+		FloorZ = FloorHit.ImpactPoint.Z;
+	}
+
 	FVector Location = Ship->GetActorLocation();
-	Location.Z += 2.f - Fitted.Min.Z;
+	Location.Z += (FloorZ + 2.f) - Fitted.Min.Z;
 	Ship->SetActorLocation(Location);
 	Ship->UpdateComponentTransforms();
-	Fitted = SkyburnProtocolMeshBounds(Ship);
-	UE_LOG(LogTemp, Log, TEXT("SHIPMESH fitted size=(%.0f,%.0f,%.0f) yaw=%.0f bottom=%.1f"),
-		Fitted.GetSize().X, Fitted.GetSize().Y, Fitted.GetSize().Z, Ship->GetActorRotation().Yaw, Fitted.Min.Z);
+	const FBox Snapped = SkyburnProtocolMeshBounds(Ship);
+	UE_LOG(LogTemp, Log, TEXT("SHIPMESH fitted size=(%.0f,%.0f,%.0f) yaw=%.0f bottom=%.1f floor=%.1f"),
+		Snapped.GetSize().X, Snapped.GetSize().Y, Snapped.GetSize().Z, Ship->GetActorRotation().Yaw, Snapped.Min.Z, FloorZ);
 }
 
 inline void SkyburnProtocolPaintLoanSkiff(UStaticMeshComponent* MeshComp)
@@ -122,24 +147,24 @@ inline void SkyburnProtocolPaintLoanSkiff(UStaticMeshComponent* MeshComp)
 		return;
 	}
 	const FString Part = MeshComp->GetName();
-	FLinearColor PaintColor(0.58f, 0.60f, 0.62f);
+	FLinearColor HullPaint(0.80f, 0.82f, 0.84f);
 	if (Part.Contains(TEXT("Canopy")))
 	{
-		PaintColor = FLinearColor(0.08f, 0.14f, 0.18f);
+		HullPaint = FLinearColor(0.12f, 0.32f, 0.36f);
 	}
 	else if (Part.Contains(TEXT("Engine")))
 	{
-		PaintColor = FLinearColor(0.16f, 0.17f, 0.18f);
+		HullPaint = FLinearColor(0.88f, 0.46f, 0.18f);
 	}
 	else if (Part.Contains(TEXT("Gear")))
 	{
-		PaintColor = FLinearColor(0.10f, 0.10f, 0.11f);
+		HullPaint = FLinearColor(0.28f, 0.29f, 0.30f);
 	}
-	MID->SetVectorParameterValue(TEXT("PaintColor"), PaintColor);
-	MID->SetVectorParameterValue(TEXT("BaseColorTint"), PaintColor);
-	MID->SetVectorParameterValue(TEXT("Color"), PaintColor);
-	MID->SetScalarParameterValue(TEXT("Metallic"), Part.Contains(TEXT("Canopy")) ? 0.15f : 0.55f);
-	MID->SetScalarParameterValue(TEXT("Roughness"), Part.Contains(TEXT("Canopy")) ? 0.18f : 0.48f);
+	MID->SetVectorParameterValue(TEXT("PaintColor"), HullPaint);
+	MID->SetVectorParameterValue(TEXT("BaseColorTint"), HullPaint);
+	MID->SetVectorParameterValue(TEXT("Color"), HullPaint);
+	MID->SetScalarParameterValue(TEXT("Metallic"), Part.Contains(TEXT("Canopy")) ? 0.10f : 0.22f);
+	MID->SetScalarParameterValue(TEXT("Roughness"), Part.Contains(TEXT("Canopy")) ? 0.24f : 0.64f);
 	MID->SetScalarParameterValue(TEXT("NormalStrength"), 0.f);
 	MeshComp->SetVisibility(true);
 	MeshComp->SetHiddenInGame(false);

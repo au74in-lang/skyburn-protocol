@@ -66,6 +66,7 @@ def ensure_mannequins():
     if os.path.isfile(mesh_marker) or os.path.isfile(simple_marker) or unreal.EditorAssetLibrary.does_directory_exist(DEST):
         if unreal.EditorAssetLibrary.does_directory_exist(DEST):
             log("Mannequin folder already present")
+            create_suit_instances()
             return True
 
     source = find_source()
@@ -84,4 +85,44 @@ def ensure_mannequins():
         unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([DEST], True)
     except Exception as exc:
         warn("Asset scan failed: " + str(exc))
+    create_suit_instances()
     return unreal.EditorAssetLibrary.does_directory_exist(DEST)
+
+
+def create_suit_instances():
+    """Tint the mannequin's own materials so the suit keeps its fabric detail."""
+    if not unreal.EditorAssetLibrary.does_directory_exist(DEST):
+        return
+    parent = None
+    for asset_path in unreal.EditorAssetLibrary.list_assets(DEST, recursive=True):
+        asset = unreal.EditorAssetLibrary.load_asset(asset_path)
+        if isinstance(asset, unreal.MaterialInterface) and ("Manny" in asset_path or "Quinn" in asset_path or "Mannequin" in asset_path):
+            parent = asset
+            break
+    if not parent:
+        warn("No mannequin material found to tint")
+        return
+    suits = (
+        ("MI_Suit_Pilot", unreal.LinearColor(0.16, 0.18, 0.14, 1)),
+        ("MI_Suit_Mira", unreal.LinearColor(0.10, 0.16, 0.36, 1)),
+        ("MI_Suit_Orrin", unreal.LinearColor(0.34, 0.35, 0.36, 1)),
+        ("MI_Suit_Vendor", unreal.LinearColor(0.32, 0.08, 0.10, 1)),
+    )
+    for name, tint in suits:
+        path = "/Game/Materials/" + name
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            inst = unreal.EditorAssetLibrary.load_asset(path)
+        else:
+            factory = unreal.MaterialInstanceConstantFactoryNew()
+            inst = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, "/Game/Materials", unreal.MaterialInstanceConstant, factory)
+        if not inst:
+            continue
+        unreal.MaterialEditingLibrary.set_material_instance_parent(inst, parent)
+        for param in ("Tint", "ColorTint", "BaseColorTint", "Paint Tint"):
+            try:
+                unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(inst, param, tint)
+            except Exception:
+                pass
+        unreal.EditorAssetLibrary.save_asset(path)
+        log("SUIT " + name)
+

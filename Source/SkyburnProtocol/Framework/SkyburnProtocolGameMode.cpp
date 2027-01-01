@@ -26,6 +26,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Engine/SkyLight.h"
+#include "Components/SkyLightComponent.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -558,7 +559,7 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 			{
 				if (UMaterialInstanceDynamic* MID = Mesh->CreateDynamicMaterialInstance(0, HangarMat))
 				{
-					const FLinearColor Metal = Label.Contains(TEXT("Roof")) ? FLinearColor(0.10f, 0.11f, 0.12f) : FLinearColor(0.07f, 0.08f, 0.09f);
+					const FLinearColor Metal = Label.Contains(TEXT("Roof")) ? FLinearColor(0.28f, 0.29f, 0.30f) : FLinearColor(0.38f, 0.39f, 0.40f);
 					MID->SetVectorParameterValue(TEXT("Color"), Metal);
 					MID->SetVectorParameterValue(TEXT("BaseColorTint"), Metal);
 					MID->SetScalarParameterValue(TEXT("Metallic"), 0.78f);
@@ -661,7 +662,7 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 		{
 			if (UPointLightComponent* Comp = Cast<UPointLightComponent>(Light->GetLightComponent()))
 			{
-				Comp->SetIntensity(12000.f);
+				Comp->SetIntensity(45000.f);
 				Comp->SetLightColor(LightColors[Index]);
 				Comp->SetAttenuationRadius(1400.f);
 				Comp->SetCastShadows(false);
@@ -682,6 +683,23 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 					}
 				}
 			}
+		}
+	}
+	if (APointLight* Fill = World->SpawnActor<APointLight>(APointLight::StaticClass(), FVector(1800.f, -2200.f, 220.f), FRotator::ZeroRotator))
+	{
+		if (UPointLightComponent* FillComp = Cast<UPointLightComponent>(Fill->GetLightComponent()))
+		{
+			FillComp->SetIntensity(28000.f);
+			FillComp->SetLightColor(FLinearColor(1.f, 0.95f, 0.88f));
+			FillComp->SetAttenuationRadius(1600.f);
+			FillComp->SetCastShadows(false);
+		}
+	}
+	for (TActorIterator<ASkyLight> It(World); It; ++It)
+	{
+		if (*It && (*It)->GetLightComponent())
+		{
+			(*It)->GetLightComponent()->SetIntensity(2.2f);
 		}
 	}
 	UE_LOG(LogSkyburnProtocol, Log, TEXT("HUB hangar lights on"));

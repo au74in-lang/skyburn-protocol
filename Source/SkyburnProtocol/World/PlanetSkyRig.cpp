@@ -121,7 +121,7 @@ void APlanetSkyRig::SpawnIfMissing(ESkyburnProtocolPlanet InPlanet)
 		if (USkyLightComponent* SkyComp = Sky->GetLightComponent())
 		{
 			SkyComp->SetMobility(EComponentMobility::Movable);
-			SkyComp->SetIntensity(1.2f);
+			SkyComp->SetIntensity(2.2f);
 			SkyComp->bRealTimeCapture = true;
 			SkyComp->SourceType = ESkyLightSourceType::SLS_CapturedScene;
 			SkyComp->bLowerHemisphereIsBlack = false;
