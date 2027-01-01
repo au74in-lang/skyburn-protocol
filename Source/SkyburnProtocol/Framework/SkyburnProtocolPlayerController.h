@@ -36,6 +36,9 @@ public:
 	virtual void AcknowledgePossession(APawn* P) override;
 	virtual void PlayerTick(float DeltaTime) override;
 
+	float GetMouseSensitivity() const;
+	void AdjustMouseSensitivity(float Step);
+
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	void SetMenuCursorVisible(bool bVisible);
 
@@ -135,6 +138,8 @@ public:
 protected:
 	void EnsureWidgets();
 	void BindControllerInput();
+	void DecreaseMouseSensitivity();
+	void IncreaseMouseSensitivity();
 	void ApplyOnFootMapping();
 	void ApplyShipMapping();
 	void RefreshCursorMode();

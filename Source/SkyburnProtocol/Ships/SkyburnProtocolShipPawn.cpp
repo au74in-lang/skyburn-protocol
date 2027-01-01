@@ -485,8 +485,13 @@ void ASkyburnProtocolShipPawn::Look(const FInputActionValue& Value)
 	}
 	const FVector2D Axis = Value.Get<FVector2D>();
 	const float Scale = bPrecision ? 0.35f : 1.f;
-	AddControllerYawInput(Axis.X * Scale);
-	AddControllerPitchInput(Axis.Y * Scale);
+	float Sensitivity = 0.35f;
+	if (const ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(GetController()))
+	{
+		Sensitivity = PC->GetMouseSensitivity();
+	}
+	AddControllerYawInput(Axis.X * Scale * Sensitivity);
+	AddControllerPitchInput(Axis.Y * Scale * Sensitivity * 0.85f);
 }
 
 void ASkyburnProtocolShipPawn::Lift(const FInputActionValue& Value)

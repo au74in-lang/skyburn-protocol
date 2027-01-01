@@ -36,6 +36,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Skyburn Protocol")
 	float RespawnResetIdleSeconds = 300.f;
 
+	/** Mouse look scale. 1.0 is the old raw look; 0.35 is the default after the sensitivity pass. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
+	float MouseSensitivity = 0.35f;
+
 protected:
 	UPROPERTY()
 	TObjectPtr<USkyburnProtocolDataCatalog> Catalog;

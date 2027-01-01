@@ -28,6 +28,8 @@
 #include "Blueprint/UserWidget.h"
 #include "Engine/LocalPlayer.h"
 #include "Kismet/GameplayStatics.h"
+#include "Framework/SkyburnProtocolGameInstance.h"
+#include "Engine/Engine.h"
 
 ASkyburnProtocolPlayerController::ASkyburnProtocolPlayerController()
 {
@@ -210,6 +212,46 @@ void ASkyburnProtocolPlayerController::BindControllerInput()
 		EIC->BindAction(InputConfig->DebugOverlay, ETriggerEvent::Started, this, &ASkyburnProtocolPlayerController::OnDebugOverlayPressed);
 		EIC->BindAction(InputConfig->Pause, ETriggerEvent::Started, this, &ASkyburnProtocolPlayerController::OnPausePressed);
 	}
+
+	if (InputComponent)
+	{
+		InputComponent->BindKey(EKeys::LeftBracket, IE_Pressed, this, &ASkyburnProtocolPlayerController::DecreaseMouseSensitivity);
+		InputComponent->BindKey(EKeys::RightBracket, IE_Pressed, this, &ASkyburnProtocolPlayerController::IncreaseMouseSensitivity);
+	}
+}
+
+float ASkyburnProtocolPlayerController::GetMouseSensitivity() const
+{
+	if (const USkyburnProtocolGameInstance* GI = GetGameInstance<USkyburnProtocolGameInstance>())
+	{
+		return FMath::Clamp(GI->MouseSensitivity, 0.05f, 2.f);
+	}
+	return 0.35f;
+}
+
+void ASkyburnProtocolPlayerController::AdjustMouseSensitivity(float Step)
+{
+	USkyburnProtocolGameInstance* GI = GetGameInstance<USkyburnProtocolGameInstance>();
+	if (!GI)
+	{
+		return;
+	}
+	GI->MouseSensitivity = FMath::Clamp(GI->MouseSensitivity * Step, 0.05f, 2.f);
+	GI->SaveConfig();
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(0x51A7, 1.4f, FColor(230, 230, 220), FString::Printf(TEXT("Mouse sensitivity %.2f"), GI->MouseSensitivity));
+	}
+}
+
+void ASkyburnProtocolPlayerController::DecreaseMouseSensitivity()
+{
+	AdjustMouseSensitivity(0.9f);
+}
+
+void ASkyburnProtocolPlayerController::IncreaseMouseSensitivity()
+{
+	AdjustMouseSensitivity(1.1f);
 }
 
 void ASkyburnProtocolPlayerController::ApplyOnFootMapping()

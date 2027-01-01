@@ -75,7 +75,7 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = 280.f;
+	CameraBoom->TargetArmLength = 200.f;
 	CameraBoom->bUsePawnControlRotation = true;
 	CameraBoom->SocketOffset = FVector(0.f, 70.f, 55.f);
 	CameraBoom->bEnableCameraLag = true;
@@ -378,8 +378,13 @@ void ASkyburnProtocolCharacter::Move(const FInputActionValue& Value)
 void ASkyburnProtocolCharacter::Look(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	AddControllerYawInput(Axis.X);
-	AddControllerPitchInput(Axis.Y);
+	float Sensitivity = 0.35f;
+	if (const ASkyburnProtocolPlayerController* PC = Cast<ASkyburnProtocolPlayerController>(GetController()))
+	{
+		Sensitivity = PC->GetMouseSensitivity();
+	}
+	AddControllerYawInput(Axis.X * Sensitivity);
+	AddControllerPitchInput(Axis.Y * Sensitivity * 0.85f);
 }
 
 void ASkyburnProtocolCharacter::StartJump()
