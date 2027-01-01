@@ -33,6 +33,8 @@ inline FBox SkyburnProtocolMeshBounds(AActor* Ship)
 	return Bounds;
 }
 
+inline void SkyburnProtocolSnapLoanSkiffToFloor(AActor* Ship);
+
 inline void SkyburnProtocolFitLoanSkiff(AActor* Ship, UStaticMeshComponent* Hull, UStaticMeshComponent* Canopy, UStaticMeshComponent* EngineL)
 {
 	if (!Ship || !Hull)
