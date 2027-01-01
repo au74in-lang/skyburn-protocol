@@ -252,8 +252,16 @@ def try_import_landscape(planet, spec, height):
 
 
 def build_fallback_terrain(planet, spec, height):
-    if find_by_label("TerrainFallback_00_00"):
+    # Replace the stepped tile grid with one outer ground mesh. The hub plaza is authored separately.
+    for actor in list(all_actors()):
+        if actor and actor.get_actor_label().startswith("TerrainFallback_"):
+            actor_subsystem().destroy_actor(actor)
+    if find_by_label("TerrainOuter_" + planet):
         return
+    half = spec["half_extent"]
+    spawn_mesh(unreal.Vector(0.0, 0.0, -80.0), unreal.Vector((half * 2.0) / 100.0, (half * 2.0) / 100.0, 0.4), "TerrainOuter_" + planet)
+    log(planet + " outer ground placed as one mesh")
+    return
     tiles = 12
     half = spec["half_extent"]
     tile = (half * 2.0) / tiles

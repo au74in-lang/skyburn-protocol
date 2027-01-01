@@ -59,6 +59,10 @@ void ASkyburnProtocolPlayerController::SetupInputComponent()
 void ASkyburnProtocolPlayerController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
+	if (InPawn)
+	{
+		SetControlRotation(InPawn->GetActorRotation());
+	}
 	if (Cast<ASkyburnProtocolShipPawn>(InPawn))
 	{
 		ApplyShipMapping();

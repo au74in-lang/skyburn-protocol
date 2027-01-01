@@ -165,6 +165,11 @@ def apply_to_open_level(planet_name, enable_fringe=True):
     actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     volume = _find_art_volume(actor_sub)
     if volume is None:
+        for actor in actor_sub.get_all_level_actors():
+            if isinstance(actor, unreal.PostProcessVolume):
+                volume = actor
+                break
+    if volume is None:
         volume = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
         volume.set_actor_label("PPV_SkyburnProtocolArt_" + planet_name)
         try:

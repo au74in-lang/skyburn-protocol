@@ -24,6 +24,13 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Engine/SkyLight.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Characters/SkyburnProtocolCharacter.h"
 
 static FAutoConsoleCommandWithWorld GListHavenActorsCommand(
 	TEXT("ListHavenActors"),
@@ -74,9 +81,11 @@ void ASkyburnProtocolGameMode::StartPlay()
 	// PlayerStart must exist before GameMode restarts players.
 	EnsureGreybox();
 	APlanetSkyRig::EnsureInWorld(GetWorld(), Planet);
+	KeepSingleEnvironmentActors();
 	LogHavenActors();
 	Super::StartPlay();
 	SpawnHavenServices();
+	RunSpawnCheck();
 
 	if (ASkyburnProtocolGameState* GS = GetGameState<ASkyburnProtocolGameState>())
 	{
@@ -201,6 +210,15 @@ APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(ACon
 	}
 
 	FTransform ClearTransform = SpawnTransform;
+	{
+		const FVector Probe = ClearTransform.GetLocation();
+		FHitResult FloorHit;
+		FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(SkyburnProtocolSpawnFloor), false);
+		if (World->LineTraceSingleByChannel(FloorHit, Probe + FVector(0.f, 0.f, 400.f), Probe - FVector(0.f, 0.f, 4000.f), ECC_WorldStatic, TraceParams))
+		{
+			ClearTransform.SetLocation(FVector(Probe.X, Probe.Y, FloorHit.ImpactPoint.Z + 89.f + 5.f));
+		}
+	}
 	const float Radius = 42.f;
 	const float HalfHeight = 92.f;
 	auto Blocked = [&](const FVector& Location) -> bool
@@ -243,6 +261,77 @@ APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(ACon
 	return Spawned;
 }
 
+void ASkyburnProtocolGameMode::KeepSingleEnvironmentActors()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	auto KeepOne = [World](UClass* Class)
+	{
+		TArray<AActor*> Found;
+		UGameplayStatics::GetAllActorsOfClass(World, Class, Found);
+		for (int32 Index = 1; Index < Found.Num(); ++Index)
+		{
+			if (Found[Index])
+			{
+				Found[Index]->Destroy();
+			}
+		}
+	};
+
+	KeepOne(ASkyAtmosphere::StaticClass());
+	KeepOne(AExponentialHeightFog::StaticClass());
+	KeepOne(ASkyLight::StaticClass());
+	KeepOne(APostProcessVolume::StaticClass());
+}
+
+void ASkyburnProtocolGameMode::RunSpawnCheck()
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Pawn)
+	{
+		UE_LOG(LogSkyburnProtocol, Error, TEXT("SPAWNCHECK fail no pawn"));
+		return;
+	}
+
+	const float HalfHeight = 89.f;
+	const FVector Loc = Pawn->GetActorLocation();
+	const float CapsuleBottom = Loc.Z - HalfHeight;
+	FHitResult FloorHit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolSpawnCheck), false, Pawn);
+	const bool bHit = World->LineTraceSingleByChannel(FloorHit, Loc, Loc - FVector(0.f, 0.f, 400.f), ECC_WorldStatic, Params);
+	const float Gap = bHit ? (CapsuleBottom - FloorHit.ImpactPoint.Z) : -1.f;
+
+	bool bCameraBlocked = false;
+	FString CameraDetail = TEXT("no boom");
+	if (const ASkyburnProtocolCharacter* Character = Cast<ASkyburnProtocolCharacter>(Pawn))
+	{
+		if (USpringArmComponent* Boom = Character->FindComponentByClass<USpringArmComponent>())
+		{
+			const FVector Start = Boom->GetComponentLocation();
+			const FVector End = Boom->GetSocketLocation(USpringArmComponent::SocketName);
+			FHitResult CamHit;
+			bCameraBlocked = World->LineTraceSingleByChannel(CamHit, Start, End, ECC_Camera, Params) && CamHit.bBlockingHit;
+			CameraDetail = bCameraBlocked ? CamHit.GetActor()->GetName() : TEXT("clear");
+		}
+	}
+
+	if (bHit && Gap >= -2.f && Gap <= 10.f && !bCameraBlocked)
+	{
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("SPAWNCHECK ok gap=%.1f camera=%s"), Gap, *CameraDetail);
+	}
+	else
+	{
+		UE_LOG(LogSkyburnProtocol, Error, TEXT("SPAWNCHECK fail hit=%d gap=%.1f bottom=%.1f floor=%.1f camera=%s pawn=%s"),
+			bHit ? 1 : 0, Gap, CapsuleBottom, bHit ? FloorHit.ImpactPoint.Z : 0.f, *CameraDetail, *Loc.ToCompactString());
+	}
+}
+
 void ASkyburnProtocolGameMode::LogHavenActors()
 {
 	UWorld* World = GetWorld();
@@ -280,7 +369,9 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 
 	APawn* Pawn = Player->GetPawn();
 	const FVector Base = Pawn ? Pawn->GetActorLocation() : FVector(0.f, 0.f, 120.f);
-	const FVector ShipLoc = Base + FVector(400.f, 0.f, 80.f);
+	const FVector ShipLoc = (Planet == ESkyburnProtocolPlanet::Haven)
+		? FVector(2500.f, -2200.f, 80.f)
+		: Base + FVector(400.f, 0.f, 80.f);
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;

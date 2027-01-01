@@ -148,13 +148,22 @@ def ensure_sky(planet):
         except Exception:
             pass
 
-    if not actors_of(unreal.SkyAtmosphere):
-        spawn(unreal.SkyAtmosphere, unreal.Vector(0.0, 0.0, 0.0), label="SkyAtmosphere_" + planet)
+    atmospheres = actors_of(unreal.SkyAtmosphere)
+    if not atmospheres:
+        atmospheres = [spawn(unreal.SkyAtmosphere, unreal.Vector(0.0, 0.0, 0.0), label="SkyAtmosphere_" + planet)]
+    for extra in atmospheres[1:]:
+        destroy_actor(extra)
     cloud_cls = getattr(unreal, "VolumetricCloud", None)
-    if cloud_cls and not actors_of(cloud_cls):
-        spawn(cloud_cls, unreal.Vector(0.0, 0.0, 0.0), label="VolumetricCloud_" + planet)
+    if cloud_cls:
+        clouds = actors_of(cloud_cls)
+        if not clouds:
+            clouds = [spawn(cloud_cls, unreal.Vector(0.0, 0.0, 0.0), label="VolumetricCloud_" + planet)]
+        for extra in clouds[1:]:
+            destroy_actor(extra)
     fogs = actors_of(unreal.ExponentialHeightFog)
     fog = fogs[0] if fogs else spawn(unreal.ExponentialHeightFog, unreal.Vector(0.0, 0.0, 0.0), label="HeightFog_" + planet)
+    for extra in fogs[1:]:
+        destroy_actor(extra)
     fog_comp = component(fog, getattr(unreal, "ExponentialHeightFogComponent", None))
     fog_colors = {
         "Haven": unreal.LinearColor(0.62, 0.70, 0.78, 1.0),
@@ -203,8 +212,11 @@ def ensure_post_process(planet):
     volumes = actors_of(unreal.PostProcessVolume)
     if not volumes:
         volumes = [spawn(unreal.PostProcessVolume, unreal.Vector(0.0, 0.0, 0.0), label="PostProcess_" + planet)]
-    for volume in volumes:
-        apply_exposure(volume)
+    keep = volumes[0]
+    for extra in volumes[1:]:
+        log("Removing extra post process " + extra.get_actor_label())
+        destroy_actor(extra)
+    apply_exposure(keep)
 
 
 def apply_surface(comp, texture_name, tint):
@@ -254,6 +266,7 @@ def spawn_mesh(location, scale, label, mesh_path="/Engine/BasicShapes/Cube.Cube"
             comp.set_mobility(unreal.ComponentMobility.STATIC)
             comp.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
             comp.set_collision_profile_name("BlockAll")
+            comp.set_editor_property("cast_shadow", True)
         except Exception:
             pass
     return actor
@@ -279,7 +292,9 @@ def remove_empty_landscapes():
 
 def ensure_ground(planet):
     start = STARTS[planet]
-    spawn_mesh(unreal.Vector(start.x, start.y, -50.0), unreal.Vector(40.0, 40.0, 0.4), planet + "_PlayGround", texture_name="T_StationFloor_BC")
+    # One flat plaza, 120 m across, top at Z=0. Terrain tiles stay outside this deck.
+    spawn_mesh(unreal.Vector(start.x + 2000.0, start.y, -20.0), unreal.Vector(120.0, 120.0, 0.4), planet + "_PlayGround", texture_name="T_StationFloor_BC")
+    remove_hub_terrain(start)
     if planet == "Haven":
         # Spawn faces +X (yaw 0). Hub sits 18-36 m ahead, clear of the PlayerStart capsule.
         spawn_mesh(unreal.Vector(2200.0, -2200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
@@ -289,7 +304,7 @@ def ensure_ground(planet):
         spawn_mesh(unreal.Vector(2200.0, -2200.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
         spawn_mesh(unreal.Vector(1800.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_L", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
         spawn_mesh(unreal.Vector(1800.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_R", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
-        spawn_mesh(unreal.Vector(2500.0, -1600.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", 180.0)
+        spawn_mesh(unreal.Vector(2500.0, -2200.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", 180.0)
         spawn_mesh(unreal.Vector(3400.0, -2200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
         spawn_mesh(unreal.Vector(3400.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
         spawn_mesh(unreal.Vector(3400.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
@@ -304,6 +319,40 @@ def ensure_ground(planet):
         spawn_mesh(unreal.Vector(2000.0, -1200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
         spawn_mesh(unreal.Vector(2000.0, -1200.0, 80.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ShopCase", "/Game/Models/Props/SM_DisplayCase.SM_DisplayCase", "T_DisplayCase_BC", 180.0)
         clear_spawn_overlaps(start)
+
+
+def remove_hub_terrain(start):
+    plaza = 6000.0
+    for actor in list(all_actors()):
+        if not actor:
+            continue
+        label = actor.get_actor_label()
+        if not label.startswith("TerrainFallback_"):
+            continue
+        loc = actor.get_actor_location()
+        if abs(loc.x - (start.x + 2000.0)) < plaza and abs(loc.y - start.y) < plaza:
+            destroy_actor(actor)
+
+
+def trace_floor_z(x, y):
+    world = None
+    try:
+        world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    except Exception:
+        world = None
+    if not world:
+        return 0.0
+    start = unreal.Vector(x, y, 4000.0)
+    end = unreal.Vector(x, y, -4000.0)
+    try:
+        hit = unreal.SystemLibrary.line_trace_single(
+            world, start, end, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], unreal.DrawDebugTrace.NONE, True
+        )
+        if hit and hit[0]:
+            return hit[1].location.z
+    except Exception:
+        pass
+    return 0.0
 
 
 def clear_spawn_overlaps(start):
@@ -338,8 +387,12 @@ def ensure_player_start(planet):
     z = max(loc.z, start.z)
     # Always park Haven on the authored clear plaza. Other planets keep a sane height.
     if planet == "Haven":
-        keep.set_actor_location(start, False, False)
+        floor_z = trace_floor_z(start.x, start.y)
+        placed = unreal.Vector(start.x, start.y, floor_z + 89.0 + 5.0)
+        keep.set_actor_location(placed, False, False)
+        # Face the hub, which sits ahead along +X.
         keep.set_actor_rotation(unreal.Rotator(0.0, 0.0, 0.0), False)
+        log("PlayerStart traced to Z %.1f" % placed.z)
     else:
         keep.set_actor_location(unreal.Vector(x, y, z), False, False)
     return keep

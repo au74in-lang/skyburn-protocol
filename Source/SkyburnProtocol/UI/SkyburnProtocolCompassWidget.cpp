@@ -26,8 +26,8 @@ float USkyburnProtocolCompassWidget::HudScale() const
 
 float USkyburnProtocolCompassWidget::HeadingFromYaw(float CameraYawDegrees)
 {
-	// Layouts put north on world +Y. Unreal yaw 90 faces +Y.
-	return FMath::Fmod(90.f - CameraYawDegrees + 360.f, 360.f);
+	// Yaw 0 faces world +X, which the Haven spawn uses as its forward heading.
+	return FMath::Fmod(CameraYawDegrees + 360.f, 360.f);
 }
 
 void USkyburnProtocolCompassWidget::BuildLayout()

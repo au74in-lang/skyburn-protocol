@@ -129,13 +129,25 @@ void APlanetSkyRig::SpawnIfMissing(ESkyburnProtocolPlanet InPlanet)
 	}
 
 	ASkyAtmosphere* Atmosphere = nullptr;
+	TArray<ASkyAtmosphere*> ExtraAtmospheres;
 	for (TActorIterator<ASkyAtmosphere> It(World); It; ++It)
 	{
-		if (*It)
+		if (!*It)
+		{
+			continue;
+		}
+		if (!Atmosphere)
 		{
 			Atmosphere = *It;
-			break;
 		}
+		else
+		{
+			ExtraAtmospheres.Add(*It);
+		}
+	}
+	for (ASkyAtmosphere* Extra : ExtraAtmospheres)
+	{
+		Extra->Destroy();
 	}
 	if (!Atmosphere)
 	{
@@ -179,13 +191,25 @@ void APlanetSkyRig::SpawnIfMissing(ESkyburnProtocolPlanet InPlanet)
 	}
 
 	AExponentialHeightFog* Fog = nullptr;
+	TArray<AExponentialHeightFog*> ExtraFogs;
 	for (TActorIterator<AExponentialHeightFog> It(World); It; ++It)
 	{
-		if (*It)
+		if (!*It)
+		{
+			continue;
+		}
+		if (!Fog)
 		{
 			Fog = *It;
-			break;
 		}
+		else
+		{
+			ExtraFogs.Add(*It);
+		}
+	}
+	for (AExponentialHeightFog* Extra : ExtraFogs)
+	{
+		Extra->Destroy();
 	}
 	if (!Fog)
 	{

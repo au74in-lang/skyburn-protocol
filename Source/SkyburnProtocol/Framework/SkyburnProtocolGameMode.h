@@ -32,6 +32,8 @@ protected:
 	virtual void ConfigurePlanetRules();
 	void EnsureGreybox();
 	void LogHavenActors();
+	void RunSpawnCheck();
+	void KeepSingleEnvironmentActors();
 	void SpawnStarterShipFor(APlayerController* Player);
 	void SpawnHavenServices();
 	void AttachRaiderBrains();
