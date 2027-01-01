@@ -27,11 +27,15 @@ public:
 protected:
 	void Rebuild();
 	void HandleAction(int32 Index);
+	void UpdateSpotChipBadge(FName SpotId);
 
 	UPROPERTY() TArray<TObjectPtr<UHavenClickProxy>> ActionProxies;
 	UPROPERTY() TObjectPtr<UTextBlock> PhaseBannerLabel;
 	UPROPERTY() TObjectPtr<UTextBlock> WinnersBannerLabel;
 	UPROPERTY() TObjectPtr<UBorder> WinnersBannerBox;
+	TMap<FName, TObjectPtr<UTextBlock>> SpotLabels;
+	TMap<FName, FString> SpotBaseTexts;
+	TMap<FName, int32> LocalSpotBets;
 	TArray<FName> SpotActions;
 	TWeakObjectPtr<AHavenRouletteTableActor> TableActor;
 	int32 SelectedChip = 1000;
