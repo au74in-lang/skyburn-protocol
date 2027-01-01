@@ -1,6 +1,10 @@
 // Copyright Driftwake. All Rights Reserved.
 
 #include "World/GreyboxBootstrap.h"
+#include "World/AtmosphereBoundaryVolume.h"
+#include "World/DriftwakeWorldLayout.h"
+#include "World/PlanetSkyRig.h"
+#include "World/WorldLayoutActor.h"
 #include "Loot/HavenCasinoActor.h"
 #include "Loot/HomesteadPlot.h"
 #include "Engine/DirectionalLight.h"
@@ -18,6 +22,7 @@
 #include "Materials/MaterialInterface.h"
 #include "GameFramework/PlayerStart.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/AudioVolume.h"
 #include "World/DestructibleProp.h"
@@ -40,19 +45,33 @@ void AGreyboxBootstrap::BuildForPlanet(EDriftwakePlanet Planet)
 	SpawnPostProcess(Planet);
 	SpawnAudioAndDestruction(Planet);
 
-	switch (Planet)
+	APlanetSkyRig::EnsureInWorld(GetWorld(), Planet);
+	AWorldLayoutActor::EnsureInWorld(GetWorld(), Planet);
+
+	if (!AWorldLayoutActor::WorldHasAuthoredLandscape(GetWorld()))
 	{
-	case EDriftwakePlanet::Homestead: SpawnHomestead(); break;
-	case EDriftwakePlanet::Ashwake: SpawnAshwake(); break;
-	case EDriftwakePlanet::Haven:
-	default: SpawnHaven(); break;
+		// WorldLayoutActor already built the district greybox. Keep a safety floor
+		// only if layout construction failed to leave a walkable start.
+		TArray<AActor*> Starts;
+		UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), Starts);
+		if (Starts.Num() == 0)
+		{
+			switch (Planet)
+			{
+			case EDriftwakePlanet::Homestead: SpawnHomestead(); break;
+			case EDriftwakePlanet::Ashwake: SpawnAshwake(); break;
+			case EDriftwakePlanet::Haven:
+			default: SpawnHaven(); break;
+			}
+		}
 	}
 
 	TArray<AActor*> Starts;
 	UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), Starts);
 	if (Starts.Num() == 0)
 	{
-		GetWorld()->SpawnActor<APlayerStart>(APlayerStart::StaticClass(), FVector(0.f, 0.f, 120.f), FRotator::ZeroRotator);
+		const DriftwakeWorld::FPlanetWorldSpec Spec = DriftwakeWorld::GetPlanetSpec(Planet);
+		GetWorld()->SpawnActor<APlayerStart>(APlayerStart::StaticClass(), Spec.PlayerStart, FRotator::ZeroRotator);
 	}
 }
 
@@ -81,6 +100,13 @@ void AGreyboxBootstrap::SpawnLighting(EDriftwakePlanet Planet)
 		SunRot = FRotator(-28.f, 55.f, 0.f);
 		SunIntensity = 6.4f;
 		SunColor = FLinearColor(1.f, 0.82f, 0.68f);
+	}
+
+	TArray<AActor*> ExistingSuns;
+	UGameplayStatics::GetAllActorsOfClass(World, ADirectionalLight::StaticClass(), ExistingSuns);
+	if (ExistingSuns.Num() > 0)
+	{
+		return;
 	}
 
 	if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(), FVector(0.f, 0.f, 800.f), SunRot, Params))
@@ -122,6 +148,13 @@ void AGreyboxBootstrap::SpawnPostProcess(EDriftwakePlanet Planet)
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	TArray<AActor*> ExistingPP;
+	UGameplayStatics::GetAllActorsOfClass(World, APostProcessVolume::StaticClass(), ExistingPP);
+	if (ExistingPP.Num() > 0)
+	{
+		return;
+	}
+
 	APostProcessVolume* Volume = World->SpawnActor<APostProcessVolume>(APostProcessVolume::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
 	if (!Volume)
 	{
