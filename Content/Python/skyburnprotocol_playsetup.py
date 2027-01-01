@@ -290,14 +290,13 @@ def ensure_ground(planet):
     remove_hub_terrain(start)
     if planet == "Haven":
         # Open hangar facing spawn. Back wall sits behind the ship, off the near view.
-        spawn_mesh(unreal.Vector(2400.0, -2200.0, 8.0), unreal.Vector(16.0, 12.0, 0.2), "Haven_HangarFloor", texture_name="T_StationFloor_BC")
-        # Wall tops meet the roof underside. Roof center 448, thickness 24, underside 436.
-        spawn_mesh(unreal.Vector(2400.0, -2780.0, 218.0), unreal.Vector(16.0, 0.4, 4.36), "Haven_HangarWall_L", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(2400.0, -1620.0, 218.0), unreal.Vector(16.0, 0.4, 4.36), "Haven_HangarWall_R", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(3180.0, -2200.0, 218.0), unreal.Vector(0.4, 12.0, 4.36), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(2400.0, -2200.0, 448.0), unreal.Vector(16.0, 12.0, 0.24), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
-        spawn_mesh(unreal.Vector(1700.0, -2900.0, 218.0), unreal.Vector(0.5, 0.5, 4.36), "Haven_HangarPillar_L", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(1700.0, -1500.0, 218.0), unreal.Vector(0.5, 0.5, 4.36), "Haven_HangarPillar_R", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -2200.0, 8.0), unreal.Vector(20.0, 16.0, 0.2), "Haven_HangarFloor", texture_name="T_StationFloor_BC")
+        spawn_mesh(unreal.Vector(2400.0, -2980.0, 350.0), unreal.Vector(20.0, 0.4, 7.0), "Haven_HangarWall_L", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -1420.0, 350.0), unreal.Vector(20.0, 0.4, 7.0), "Haven_HangarWall_R", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(3380.0, -2200.0, 350.0), unreal.Vector(0.4, 16.0, 7.0), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -2200.0, 712.0), unreal.Vector(20.0, 16.0, 0.24), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
+        spawn_mesh(unreal.Vector(1420.0, -2980.0, 350.0), unreal.Vector(0.5, 0.5, 7.0), "Haven_HangarPillar_L", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(1420.0, -1420.0, 350.0), unreal.Vector(0.5, 0.5, 7.0), "Haven_HangarPillar_R", texture_name="T_StationWall_BC")
         existing_ship = find_label("Haven_ParkedLoanSkiff")
         if existing_ship:
             destroy_actor(existing_ship)

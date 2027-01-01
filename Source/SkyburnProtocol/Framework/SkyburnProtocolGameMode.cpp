@@ -137,9 +137,22 @@ void ASkyburnProtocolGameMode::SpawnHavenServices()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
+	TArray<AActor*> ExistingNpcs;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ASkyburnProtocolQuestNPC::StaticClass(), ExistingNpcs);
+	TArray<AActor*> ExistingVendors;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ASkyburnProtocolCosmeticsVendor::StaticClass(), ExistingVendors);
+	ExistingNpcs.Append(ExistingVendors);
+	for (AActor* Existing : ExistingNpcs)
+	{
+		if (Existing)
+		{
+			Existing->Destroy();
+		}
+	}
+
 	const FVector MiraLoc(1100.f, -1550.f, 89.f);
 	const FVector OrrinLoc(1100.f, -2850.f, 89.f);
-	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(2200.f, -3600.f, 90.f), -84.f);
+	const FVector ShopLoc(2200.f, -3600.f, 89.f);
 
 	if (ASkyburnProtocolQuestNPC* Mira = GetWorld()->SpawnActor<ASkyburnProtocolQuestNPC>(ASkyburnProtocolQuestNPC::StaticClass(), MiraLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{
@@ -555,35 +568,44 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 			}
 		}
 
-		if (Label.Contains(TEXT("HangarWall_L")))
+		if (Label.Contains(TEXT("HangarFloor")))
 		{
-			Actor->SetActorLocation(FVector(2400.f, -2780.f, 218.f));
+			Actor->SetActorLocation(FVector(2400.f, -2200.f, 8.f));
+			Actor->SetActorScale3D(FVector(20.f, 16.f, 0.2f));
+		}
+		else if (Label.Contains(TEXT("HangarWall_L")))
+		{
+			Actor->SetActorLocation(FVector(2400.f, -2980.f, 350.f));
 			Actor->SetActorRotation(FRotator::ZeroRotator);
-			Actor->SetActorScale3D(FVector(16.f, 0.4f, 4.36f));
+			Actor->SetActorScale3D(FVector(20.f, 0.4f, 7.f));
 		}
 		else if (Label.Contains(TEXT("HangarWall_R")))
 		{
-			Actor->SetActorLocation(FVector(2400.f, -1620.f, 218.f));
+			Actor->SetActorLocation(FVector(2400.f, -1420.f, 350.f));
 			Actor->SetActorRotation(FRotator::ZeroRotator);
-			Actor->SetActorScale3D(FVector(16.f, 0.4f, 4.36f));
+			Actor->SetActorScale3D(FVector(20.f, 0.4f, 7.f));
 		}
 		else if (Label.Contains(TEXT("HangarWall_Back")))
 		{
-			Actor->SetActorLocation(FVector(3180.f, -2200.f, 218.f));
+			Actor->SetActorLocation(FVector(3380.f, -2200.f, 350.f));
 			Actor->SetActorRotation(FRotator::ZeroRotator);
-			Actor->SetActorScale3D(FVector(0.4f, 12.f, 4.36f));
+			Actor->SetActorScale3D(FVector(0.4f, 16.f, 7.f));
+		}
+		else if (Label.Contains(TEXT("HangarPillar_L")))
+		{
+			Actor->SetActorLocation(FVector(1420.f, -2980.f, 350.f));
+			Actor->SetActorScale3D(FVector(0.5f, 0.5f, 7.f));
+		}
+		else if (Label.Contains(TEXT("HangarPillar_R")))
+		{
+			Actor->SetActorLocation(FVector(1420.f, -1420.f, 350.f));
+			Actor->SetActorScale3D(FVector(0.5f, 0.5f, 7.f));
 		}
 		if (Label.Contains(TEXT("HangarRoof")))
 		{
-			Actor->SetActorLocation(FVector(2400.f, -2200.f, 448.f));
+			Actor->SetActorLocation(FVector(2400.f, -2200.f, 712.f));
 			Actor->SetActorRotation(FRotator::ZeroRotator);
-			Actor->SetActorScale3D(FVector(16.f, 12.f, 0.24f));
-		}
-
-		if (Label.Contains(TEXT("HangarWall_Back")) && Actor->GetActorLocation().X < 4500.f)
-		{
-			Actor->SetActorLocation(FVector(4800.f, -2200.f, Actor->GetActorLocation().Z));
-			UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENVIEW moved back wall to X=4800"));
+			Actor->SetActorScale3D(FVector(20.f, 16.f, 0.24f));
 		}
 	}
 
@@ -621,17 +643,48 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 		}
 	}
 
-	if (APointLight* Light = World->SpawnActor<APointLight>(APointLight::StaticClass(), FVector(2400.f, -2200.f, 280.f), FRotator::ZeroRotator))
+	const FVector LightLocs[] = {
+		FVector(1900.f, -2200.f, 640.f),
+		FVector(2400.f, -2600.f, 640.f),
+		FVector(2400.f, -1800.f, 640.f),
+		FVector(3000.f, -2200.f, 640.f),
+	};
+	const FLinearColor LightColors[] = {
+		FLinearColor(1.f, 0.84f, 0.62f),
+		FLinearColor(0.72f, 0.84f, 1.f),
+		FLinearColor(1.f, 0.84f, 0.62f),
+		FLinearColor(0.72f, 0.84f, 1.f),
+	};
+	for (int32 Index = 0; Index < 4; ++Index)
 	{
-		if (UPointLightComponent* Comp = Cast<UPointLightComponent>(Light->GetLightComponent()))
+		if (APointLight* Light = World->SpawnActor<APointLight>(APointLight::StaticClass(), LightLocs[Index], FRotator::ZeroRotator))
 		{
-			Comp->SetIntensity(8000.f);
-			Comp->SetLightColor(FLinearColor(1.f, 0.86f, 0.7f));
-			Comp->SetAttenuationRadius(1800.f);
-			Comp->SetCastShadows(false);
+			if (UPointLightComponent* Comp = Cast<UPointLightComponent>(Light->GetLightComponent()))
+			{
+				Comp->SetIntensity(12000.f);
+				Comp->SetLightColor(LightColors[Index]);
+				Comp->SetAttenuationRadius(1400.f);
+				Comp->SetCastShadows(false);
+			}
 		}
-		UE_LOG(LogSkyburnProtocol, Log, TEXT("HUB hangar light on"));
+		if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
+		{
+			if (AStaticMeshActor* Fixture = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), LightLocs[Index] + FVector(0.f, 0.f, 40.f), FRotator::ZeroRotator))
+			{
+				Fixture->GetStaticMeshComponent()->SetStaticMesh(Cube);
+				Fixture->SetActorScale3D(FVector(1.6f, 0.35f, 0.08f));
+				Fixture->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+				{
+					if (UMaterialInstanceDynamic* MID = Fixture->GetStaticMeshComponent()->CreateDynamicMaterialInstance(0, Base))
+					{
+						MID->SetVectorParameterValue(TEXT("Color"), LightColors[Index]);
+					}
+				}
+			}
+		}
 	}
+	UE_LOG(LogSkyburnProtocol, Log, TEXT("HUB hangar lights on"));
 
 	if (AStaticMeshActor* Neon = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FVector(2200.f, -600.f, 340.f), FRotator::ZeroRotator))
 	{
@@ -721,7 +774,7 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 	APawn* Pawn = Player->GetPawn();
 	const FVector Base = Pawn ? Pawn->GetActorLocation() : FVector(0.f, 0.f, 120.f);
 	const FVector ShipLoc = (Planet == ESkyburnProtocolPlanet::Haven)
-		? FVector(1800.f, -2200.f, 80.f)
+		? FVector(2400.f, -2200.f, 80.f)
 		: Base + FVector(400.f, 0.f, 80.f);
 
 	FActorSpawnParameters Params;

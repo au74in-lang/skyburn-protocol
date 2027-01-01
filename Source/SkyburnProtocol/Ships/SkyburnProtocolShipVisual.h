@@ -121,11 +121,27 @@ inline void SkyburnProtocolPaintLoanSkiff(UStaticMeshComponent* MeshComp)
 		MeshComp->SetMaterial(0, Paint);
 		return;
 	}
-	MID->SetVectorParameterValue(TEXT("PaintColor"), FLinearColor(0.62f, 0.64f, 0.66f));
-	MID->SetVectorParameterValue(TEXT("BaseColorTint"), FLinearColor(0.62f, 0.64f, 0.66f));
-	MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.62f, 0.64f, 0.66f));
-	MID->SetScalarParameterValue(TEXT("Metallic"), 0.72f);
-	MID->SetScalarParameterValue(TEXT("Roughness"), 0.32f);
+	const FString Part = MeshComp->GetName();
+	FLinearColor Paint(0.58f, 0.60f, 0.62f);
+	if (Part.Contains(TEXT("Canopy")))
+	{
+		Paint = FLinearColor(0.08f, 0.14f, 0.18f);
+	}
+	else if (Part.Contains(TEXT("Engine")))
+	{
+		Paint = FLinearColor(0.16f, 0.17f, 0.18f);
+	}
+	else if (Part.Contains(TEXT("Gear")))
+	{
+		Paint = FLinearColor(0.10f, 0.10f, 0.11f);
+	}
+	MID->SetVectorParameterValue(TEXT("PaintColor"), Paint);
+	MID->SetVectorParameterValue(TEXT("BaseColorTint"), Paint);
+	MID->SetVectorParameterValue(TEXT("Color"), Paint);
+	MID->SetScalarParameterValue(TEXT("Metallic"), Part.Contains(TEXT("Canopy")) ? 0.15f : 0.55f);
+	MID->SetScalarParameterValue(TEXT("Roughness"), Part.Contains(TEXT("Canopy")) ? 0.18f : 0.48f);
 	MID->SetScalarParameterValue(TEXT("NormalStrength"), 0.f);
+	MeshComp->SetVisibility(true);
+	MeshComp->SetHiddenInGame(false);
 	UE_LOG(LogTemp, Log, TEXT("SHIPMAT %s paint=%s"), *MeshComp->GetName(), *MID->GetName());
 }

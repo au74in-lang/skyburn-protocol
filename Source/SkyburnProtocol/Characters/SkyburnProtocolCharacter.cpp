@@ -1118,5 +1118,5 @@ void ASkyburnProtocolCharacter::RefreshAppearance()
 
 void ASkyburnProtocolCharacter::TryLoadMannequin()
 {
-	SkyburnProtocolApplyPilotMesh(this, BodyPresentation == 2);
+	SkyburnProtocolApplyPilotMesh(this, BodyPresentation == 2, FLinearColor(0.30f, 0.34f, 0.26f));
 }

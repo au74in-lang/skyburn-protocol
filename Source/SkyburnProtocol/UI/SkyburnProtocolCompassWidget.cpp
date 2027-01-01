@@ -43,6 +43,16 @@ void USkyburnProtocolCompassWidget::BuildLayout()
 	RootCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("CompassRoot"));
 	WidgetTree->RootWidget = RootCanvas;
 
+	UBorder* TapeBack = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("CompassBack"));
+	TapeBack->SetBrushColor(FLinearColor(0.01f, 0.01f, 0.02f, 0.55f));
+	if (UCanvasPanelSlot* BackSlot = RootCanvas->AddChildToCanvas(TapeBack))
+	{
+		BackSlot->SetAnchors(FAnchors(0.5f, 0.f));
+		BackSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		BackSlot->SetPosition(FVector2D(0.f, 0.f));
+		BackSlot->SetSize(FVector2D(TapeWidth, 46.f * Scale));
+	}
+
 	TapeCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("CompassTape"));
 	TapeCanvas->SetClipping(EWidgetClipping::ClipToBounds);
 	if (UCanvasPanelSlot* TapeSlot = RootCanvas->AddChildToCanvas(TapeCanvas))

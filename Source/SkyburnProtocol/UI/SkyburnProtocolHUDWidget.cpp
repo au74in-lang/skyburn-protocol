@@ -85,7 +85,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	HotbarSlots.Reset();
 	for (int32 i = 0; i < SkyburnProtocolConstants::HotbarSize; ++i)
 	{
-		UTextBlock* SlotLabel = MakeLabel(*FString::Printf(TEXT("Hotbar%d"), i + 1), FString::Printf(TEXT("%d"), i + 1), 14);
+		UTextBlock* SlotLabel = MakeLabel(*FString::Printf(TEXT("Hotbar%d"), i + 1), FString::Printf(TEXT("%d"), i + 1), 18);
 		SlotLabel->SetJustification(ETextJustify::Center);
 		SlotLabel->SetShadowOffset(FVector2D(1.f, 1.f));
 		SlotLabel->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.85f));

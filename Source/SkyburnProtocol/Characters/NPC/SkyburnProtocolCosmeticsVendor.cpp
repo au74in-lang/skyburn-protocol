@@ -22,7 +22,8 @@ ASkyburnProtocolCosmeticsVendor::ASkyburnProtocolCosmeticsVendor()
 void ASkyburnProtocolCosmeticsVendor::BeginPlay()
 {
 	Super::BeginPlay();
-	SkyburnProtocolApplyPilotMesh(this, false);
+	SkyburnProtocolApplyPilotMesh(this, false, FLinearColor(0.36f, 0.22f, 0.16f));
+	SkyburnProtocolAttachNameLabel(this, TEXT("Cosmetics"));
 }
 
 void ASkyburnProtocolCosmeticsVendor::Interact(APawn* InstigatorPawn)

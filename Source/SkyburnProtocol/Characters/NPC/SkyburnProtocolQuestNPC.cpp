@@ -29,7 +29,9 @@ void ASkyburnProtocolQuestNPC::BeginPlay()
 void ASkyburnProtocolQuestNPC::ApplyAppearance()
 {
 	const bool bFemale = NPCId != FName(TEXT("orrin"));
-	SkyburnProtocolApplyPilotMesh(this, bFemale);
+	const FLinearColor Suit = bFemale ? FLinearColor(0.08f, 0.14f, 0.28f) : FLinearColor(0.28f, 0.29f, 0.30f);
+	SkyburnProtocolApplyPilotMesh(this, bFemale, Suit);
+	SkyburnProtocolAttachNameLabel(this, DisplayName.ToString());
 }
 
 void ASkyburnProtocolQuestNPC::Interact(APawn* InstigatorPawn)

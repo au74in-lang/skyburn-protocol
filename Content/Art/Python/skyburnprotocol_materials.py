@@ -672,9 +672,64 @@ def build_station_surfaces():
     log("Station PBR instances ready")
 
 
+def build_flight_suit():
+    """Fabric flight suit with panel seams, darker gloves and boots, and a chest patch."""
+    mat = create_material("M_FlightSuit")
+    if not mat:
+        return None
+    try:
+        mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    except Exception:
+        pass
+    uv = expr(mat, unreal.MaterialExpressionTextureCoordinate, -1400, 0)
+    fabric = vector(mat, "SuitColor", unreal.LinearColor(0.30, 0.34, 0.26, 1), -1100, -220, "Suit")
+    glove = vector(mat, "GloveColor", unreal.LinearColor(0.05, 0.05, 0.055, 1), -1100, -80, "Suit")
+    boot = vector(mat, "BootColor", unreal.LinearColor(0.04, 0.035, 0.03, 1), -1100, 40, "Suit")
+    patch = vector(mat, "PatchColor", unreal.LinearColor(0.72, 0.62, 0.28, 1), -1100, 160, "Suit")
+    seam = vector(mat, "SeamColor", unreal.LinearColor(0.08, 0.09, 0.07, 1), -1100, 280, "Suit")
+
+    uv_scaled = mul(mat, uv, "", scalar(mat, "PanelScale", 6.0, -1400, 160, "Suit"), "", -1100, 400)
+    frac = expr(mat, unreal.MaterialExpressionFrac, -900, 400)
+    connect(uv_scaled, "", frac, "")
+    seam_u = mask(mat, frac, "", True, False, False, False, -720, 360)
+    seam_v = mask(mat, frac, "", False, True, False, False, -720, 440)
+    seam_min = expr(mat, unreal.MaterialExpressionMin, -540, 400)
+    connect(seam_u, "", seam_min, "A")
+    connect(seam_v, "", seam_min, "B")
+    seam_mask = saturate(mat, one_minus(mat, seam_min, "", -360, 400), "", -180, 400)
+    paneled = lerp(mat, fabric, "", seam, "", seam_mask, "", 40, -40)
+
+    local = None
+    try:
+        local = expr(mat, unreal.MaterialExpressionLocalPosition, -1400, 560)
+    except Exception:
+        local = None
+    dressed = paneled
+    if local:
+        height = mask(mat, local, "", False, False, True, False, -1100, 560)
+        boot_mask = saturate(mat, one_minus(mat, height, "", -700, 620), "", -480, 620)
+        dressed = lerp(mat, paneled, "", boot, "", boot_mask, "", 220, 40)
+        # Hands sit away from the spine in the bind pose.
+        lateral = mask(mat, local, "", True, False, False, False, -1100, 760)
+        glove_mask = saturate(mat, lateral, "", -700, 760)
+        dressed = lerp(mat, dressed, "", glove, "", glove_mask, "", 400, 80)
+        chest = mask(mat, local, "", False, False, True, False, -1100, 900)
+        patch_mask = saturate(mat, chest, "", -700, 900)
+        dressed = lerp(mat, dressed, "", patch, "", patch_mask, "", 580, 120)
+
+    connect_prop(dressed, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    connect_prop(scalar(mat, "Roughness", 0.78, -200, 200, "Suit"), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    connect_prop(scalar(mat, "Metallic", 0.02, -200, 280, "Suit"), "", unreal.MaterialProperty.MP_METALLIC)
+    set_usage(mat, "MATUSAGE_SKELETAL_MESH")
+    finish(mat)
+    log("Built M_FlightSuit")
+    return mat
+
+
 def build_all():
     ensure_folder("/Game/Materials")
     pbr = build_pbr()
+    build_flight_suit()
     landscape = build_landscape()
     glass = build_glass()
     holo = build_hologram()

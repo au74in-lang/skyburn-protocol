@@ -25,8 +25,8 @@ def engine_root():
 def find_source():
     root = engine_root()
     candidates = [
-        os.path.join(root, "Templates", "TP_ThirdPerson", "Content", "Characters", "Mannequins"),
         os.path.join(root, "Templates", "TemplateResources", "High", "Characters", "Content", "Mannequins"),
+        os.path.join(root, "Templates", "TP_ThirdPerson", "Content", "Characters", "Mannequins"),
         os.path.join(root, "Templates", "TemplateResources", "Standard", "Characters", "Content", "Mannequins"),
         os.path.join(root, "FeaturePacks"),
     ]
