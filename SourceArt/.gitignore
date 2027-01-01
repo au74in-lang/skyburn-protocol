@@ -1,0 +1,2 @@
+# Root .gitignore treats *.obj as compiler output. These are MakeHuman CC0 source meshes.
+!ThirdParty/**/*.obj

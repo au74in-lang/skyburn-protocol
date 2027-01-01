@@ -26,3 +26,7 @@ Greybox cubes already try to load this material.
 ## Scale
 
 Blender meters, Unreal centimeters. A 1 m cube is 100 uu on a side.
+
+## Generated maps
+
+`Tools/Blender/generate_all.py` writes `T_Name_BC`, `T_Name_N`, and `T_Name_ORM` into `Content/Models/Textures/`. Import those with `Tools/Blender/unreal_import_models.py`. Art still owns `/Game/Materials/M_DriftwakePBR`.

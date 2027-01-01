@@ -1,0 +1,21 @@
+MakeHuman Community CC0 assets used by Driftwake Models
+
+Source pack: makehuman_system_assets_cc0.zip
+Download: https://files1.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+License: CC0 1.0 Universal
+Date retrieved: 2027-01-01
+
+Included here:
+- proxymeshes/male_generic
+- proxymeshes/female_generic
+- clothes/male_worksuit01
+- clothes/female_sportsuit01
+- clothes/shoes01
+- hair/short01
+- skins/young_caucasian_male
+- skins/young_caucasian_female
+
+These files are public domain. Driftwake scales both bodies to 1.78 m and binds them to a UE5 Manny-compatible skeleton. Clothing is fitted approximately; production outfits still need a proper mhclo fit or hand weighting.
+
+CC0 deed: https://creativecommons.org/publicdomain/zero/1.0/
+MakeHuman license note: https://static.makehumancommunity.org/about/license.html
