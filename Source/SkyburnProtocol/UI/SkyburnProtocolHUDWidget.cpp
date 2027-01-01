@@ -8,8 +8,8 @@
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Components/Border.h"
-#include "Components/VerticalBox.h"
-#include "Components/VerticalBoxSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Combat/SkyburnProtocolAttributeSet.h"
 #include "Combat/SkyburnProtocolCombatLibrary.h"
 #include "Combat/SkyburnProtocolWeaponComponent.h"
@@ -64,7 +64,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	RootCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("RootCanvas"));
 	WidgetTree->RootWidget = RootCanvas;
 
-	HealthBar = MakeBar(TEXT("HealthBar"), FLinearColor(0.85f, 0.85f, 0.82f));
+	HealthBar = MakeBar(TEXT("HealthBar"), FLinearColor(0.96f, 0.96f, 0.94f));
 	MinimapRim = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("MinimapRim"));
 	Minimap = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Minimap"));
 	MinimapFace = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("MinimapFace"));
@@ -81,13 +81,18 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	DebugLabel = MakeLabel(TEXT("Debug"), TEXT(""), 14);
 	DebugLabel->SetVisibility(ESlateVisibility::Collapsed);
 
-	HotbarBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("HotbarBox"));
+	HotbarBox = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("HotbarBox"));
 	HotbarSlots.Reset();
 	for (int32 i = 0; i < SkyburnProtocolConstants::HotbarSize; ++i)
 	{
-		UTextBlock* SlotLabel = MakeLabel(*FString::Printf(TEXT("Hotbar%d"), i + 1), FString::Printf(TEXT("%d  -"), i + 1), 15);
+		UTextBlock* SlotLabel = MakeLabel(*FString::Printf(TEXT("Hotbar%d"), i + 1), FString::Printf(TEXT("%d"), i + 1), 14);
+		SlotLabel->SetJustification(ETextJustify::Center);
 		HotbarSlots.Add(SlotLabel);
-		HotbarBox->AddChildToVerticalBox(SlotLabel);
+		if (UHorizontalBoxSlot* HotbarSlot = HotbarBox->AddChildToHorizontalBox(SlotLabel))
+		{
+			HotbarSlot->SetPadding(FMargin(8.f, 2.f));
+			HotbarSlot->SetHorizontalAlignment(HAlign_Center);
+		}
 	}
 
 	auto Place = [this](UWidget* Widget, const FAnchors& Anchors, const FVector2D& Align, const FVector2D& Pos, const FVector2D& Size)
@@ -102,9 +107,9 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	};
 
 	const float Scale = HudScale();
-	const float BarWidth = 320.f * Scale;
-	const float HealthHeight = 7.f * Scale;
-	const float ShieldHeight = 5.f * Scale;
+	const float BarWidth = 340.f * Scale;
+	const float HealthHeight = 12.f * Scale;
+	const float ShieldHeight = 8.f * Scale;
 	const float Gap = 4.f * Scale;
 	const float Left = 28.f * Scale;
 	const float Bottom = 28.f * Scale;
@@ -116,7 +121,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	ShieldBars.Reset();
 	for (int32 i = 0; i < SkyburnProtocolConstants::MaxShieldBars; ++i)
 	{
-		UProgressBar* Bar = MakeBar(*FString::Printf(TEXT("ShieldBar%d"), i), FLinearColor(0.35f, 0.65f, 0.95f));
+		UProgressBar* Bar = MakeBar(*FString::Printf(TEXT("ShieldBar%d"), i), FLinearColor(0.92f, 0.95f, 1.f));
 		ShieldBars.Add(Bar);
 		const float ShieldX = Left + i * (ShieldWidth + ShieldGap);
 		const float ShieldY = -(Bottom + HealthHeight + Gap);
@@ -139,7 +144,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	Place(MinimapLabel, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FVector2D(-MapMargin, MapMargin + MapSize + 4.f * Scale), FVector2D(MapSize, 18.f * Scale));
 	Place(Compass, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 10.f), FVector2D(600.f * Scale, 46.f * Scale));
 	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 58.f * Scale), FVector2D(520.f, 36.f));
-	Place(HotbarBox, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-24.f, -28.f), FVector2D(200.f, 170.f));
+	Place(HotbarBox, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -22.f * Scale), FVector2D(420.f * Scale, 28.f * Scale));
 	Place(HitmarkerLabel, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(40.f, 40.f));
 	Place(PromptLabel, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -80.f), FVector2D(360.f, 28.f));
 	Place(AmmoLabel, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-24.f, -210.f), FVector2D(160.f, 22.f));
@@ -191,10 +196,20 @@ void USkyburnProtocolHUDWidget::BuildMinimapFace(float FaceSize)
 		}
 	};
 
-	// North is world +Y, drawn toward the top of the unrotated face.
-	AddMark(TEXT("MapNorth"), TEXT("N"), FVector2D(0.f, -1.f), FLinearColor(0.95f, 0.86f, 0.45f));
-	AddMark(TEXT("MapHangar"), TEXT("H"), FVector2D(0.f, -0.55f), FLinearColor(0.7f, 0.74f, 0.78f));
-	AddMark(TEXT("MapCasino"), TEXT("C"), FVector2D(0.f, 0.7f), FLinearColor(0.35f, 0.7f, 0.85f));
+	auto AddDot = [this, FaceSize](const TCHAR* Name, const FVector2D& Normalized, const FLinearColor& Color)
+	{
+		UBorder* Dot = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), Name);
+		Dot->SetBrushColor(Color);
+		if (UCanvasPanelSlot* DotSlot = MinimapFace->AddChildToCanvas(Dot))
+		{
+			DotSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+			DotSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+			DotSlot->SetPosition(FVector2D(Normalized.X * FaceSize * 0.32f, Normalized.Y * FaceSize * 0.32f));
+			DotSlot->SetSize(FVector2D(7.f, 7.f));
+		}
+	};
+	AddDot(TEXT("MapHangar"), FVector2D(0.35f, 0.f), FLinearColor(0.78f, 0.8f, 0.82f, 0.95f));
+	AddDot(TEXT("MapCasino"), FVector2D(0.45f, 0.28f), FLinearColor(0.45f, 0.72f, 0.82f, 0.95f));
 	MinimapFace->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
 }
 
@@ -217,7 +232,7 @@ UProgressBar* USkyburnProtocolHUDWidget::MakeBar(const FName& Name, const FLinea
 	FProgressBarStyle Style = Bar->GetWidgetStyle();
 	const FVector4 Radius(3.f, 3.f, 3.f, 3.f);
 	Style.BackgroundImage.DrawAs = ESlateBrushDrawType::RoundedBox;
-	Style.BackgroundImage.TintColor = FSlateColor(FLinearColor(0.04f, 0.05f, 0.06f, 0.72f));
+	Style.BackgroundImage.TintColor = FSlateColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.55f));
 	Style.BackgroundImage.OutlineSettings.CornerRadii = Radius;
 	Style.BackgroundImage.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
 	Style.FillImage.DrawAs = ESlateBrushDrawType::RoundedBox;

@@ -277,10 +277,10 @@ Mira Quill gives the first five. Orrin Bell gives the last three.
 ## HUD
 
 - Compass strip top center, about 600 px wide at 1080p, anchored to the screen center. The tape scrolls with camera yaw and shows N, NE, E, SE, S, SW, W, NW, degree numbers every 15 degrees, ticks every 5 degrees, a center notch, and the numeric heading. Edges fade. North is world +Y, matching the planet layouts. The same strip stays up in the ship and follows ship yaw.
-- Minimap top right, a circle about 270 px across at 1080p with a 24 px margin, thin rim, player arrow fixed at the center, and the map rotating with yaw so up is where the player faces. Planet or zone name sits under it. `bCircularMinimap` can switch the shape back to a square. It stays clear of the top-center compass.
+- Minimap top right, a circle about 270 px across at 1080p with a 24 px margin, thin rim, player arrow fixed at the center, no letter labels inside the circle, and the map rotating with yaw so up is where the player faces. Planet or zone name sits under it. `bCircularMinimap` can switch the shape back to a square. It stays clear of the top-center compass.
 - M opens a full-screen map of the current planet only: player position and facing, districts, Homestead hex plots, and key POIs. Drag to pan, wheel to zoom, cursor shown. M or Esc closes it. The star map stays separate. In the ship, M does nothing.
-- Shield pips sit directly above the health bar, bottom left, no numbers. Both bars are slim: health about 7 px tall and 320 px wide at 1080p, shield segments about 5 px tall across the same width.
-- Hotbar right, slots 1–6
+- Shield pips sit directly above the health bar, bottom left, no numbers. Both bars are near-white on a dark translucent track: health about 12 px tall and 340 px wide at 1080p, shield segments about 8 px tall across the same width.
+- Hotbar is a single horizontal row of slots 1–6, centered at the bottom.
 - Own and teammate ship markers, squad names, objective chevrons
 - White body hit markers. Red headshot and kill markers.
 

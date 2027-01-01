@@ -109,6 +109,22 @@ void ASkyburnProtocolCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	TryLoadMannequin();
+	TArray<USkeletalMeshComponent*> BodyMeshes;
+	GetComponents<USkeletalMeshComponent>(BodyMeshes);
+	for (USkeletalMeshComponent* BodyMesh : BodyMeshes)
+	{
+		if (!BodyMesh)
+		{
+			continue;
+		}
+		UE_LOG(LogTemp, Log, TEXT("PAWNMESH %s visible=%d"), *BodyMesh->GetName(), BodyMesh->IsVisible() ? 1 : 0);
+		if (BodyMesh != GetMesh())
+		{
+			BodyMesh->SetLeaderPoseComponent(GetMesh());
+			BodyMesh->SetHiddenInGame(true);
+			BodyMesh->SetVisibility(false);
+		}
+	}
 	ApplyCameraMode();
 	InitAbilityActor();
 	CameraShake = NewObject<USkyburnProtocolCameraShake>(this, TEXT("CameraShake"));

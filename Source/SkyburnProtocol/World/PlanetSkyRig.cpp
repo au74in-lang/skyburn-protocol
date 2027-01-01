@@ -92,7 +92,9 @@ void APlanetSkyRig::SpawnIfMissing(ESkyburnProtocolPlanet InPlanet)
 			Dir->SetIntensity(FMath::Max(Spec.SunIntensity, 10.f));
 			Dir->SetLightColor(Spec.SunColor);
 			Dir->SetCastShadows(true);
-			Dir->ContactShadowLength = 0.06f;
+			Dir->ContactShadowLength = 0.f;
+			Dir->DynamicShadowDistanceMovableLight = 7000.f;
+			Dir->ShadowAmount = 0.55f;
 			Dir->SetAtmosphereSunLight(true);
 			Dir->SetAtmosphereSunLightIndex(0);
 			Dir->ForwardShadingPriority = 1;

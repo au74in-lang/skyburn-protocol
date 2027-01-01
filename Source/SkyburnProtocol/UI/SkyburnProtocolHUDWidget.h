@@ -10,7 +10,7 @@ class UCanvasPanel;
 class UProgressBar;
 class UTextBlock;
 class UBorder;
-class UVerticalBox;
+class UHorizontalBox;
 class USkyburnProtocolCompassWidget;
 class APawn;
 
@@ -54,7 +54,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	bool bCircularMinimap = true;
 	UPROPERTY() TObjectPtr<USkyburnProtocolCompassWidget> Compass;
-	UPROPERTY() TObjectPtr<UVerticalBox> HotbarBox;
+	UPROPERTY() TObjectPtr<UHorizontalBox> HotbarBox;
 	UPROPERTY() TArray<TObjectPtr<UTextBlock>> HotbarSlots;
 	UPROPERTY() TObjectPtr<UTextBlock> BannerLabel;
 	UPROPERTY() TObjectPtr<UTextBlock> HitmarkerLabel;
