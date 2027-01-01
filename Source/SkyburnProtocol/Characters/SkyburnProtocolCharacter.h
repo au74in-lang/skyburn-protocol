@@ -18,6 +18,7 @@ class UInputAction;
 class UMotionWarpingComponent;
 class USkyburnProtocolCameraShake;
 class USkyburnProtocolWeaponComponent;
+class UAnimSequence;
 class USkyburnProtocolHitboxComponent;
 struct FInputActionValue;
 
@@ -144,6 +145,7 @@ protected:
 	void TryCommitJump();
 	void ApplyCameraShake(float DeltaSeconds);
 	void TryLoadMannequin();
+	void UpdateLocomotionClip();
 	void PlayLocalRumble(float Intensity, float Duration);
 	void UpdateFootsteps(float DeltaSeconds);
 	void UpdateMoveSpeed();
@@ -151,6 +153,9 @@ protected:
 	void TrySprintVault();
 	void ApplyFallDamage(float ImpactSpeed);
 	void TickVitals(float DeltaSeconds);
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> CurrentLocomotionClip;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;

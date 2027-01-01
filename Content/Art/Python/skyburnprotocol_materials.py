@@ -591,33 +591,84 @@ def create_instance(name, parent, scalars=None, vectors=None):
     return inst
 
 
+def build_station_world():
+    """Station surfaces with world-aligned UVs so deck plates stay readable on scaled cubes."""
+    mat = create_material("M_StationWorld")
+    if not mat:
+        return None
+    try:
+        mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    except Exception:
+        pass
+    world = expr(mat, unreal.MaterialExpressionWorldPosition, -1600, 0)
+    scale = scalar(mat, "WorldScale", 0.004, -1600, 120, "Maps")
+    scaled = mul(mat, world, "", scale, "", -1400, 40)
+    uv = expr(mat, unreal.MaterialExpressionComponentMask, -1220, 40)
+    try:
+        uv.set_editor_property("r", True)
+        uv.set_editor_property("g", True)
+        uv.set_editor_property("b", False)
+        uv.set_editor_property("a", False)
+    except Exception:
+        pass
+    connect(scaled, "", uv, "")
+    bc = tex_param(mat, "BaseColor", -1000, -220, SAMPLER_COLOR, DEFAULT_COLOR, "Maps")
+    nrm = tex_param(mat, "Normal", -1000, 40, SAMPLER_NORMAL, DEFAULT_NORMAL, "Maps")
+    orm = tex_param(mat, "ORM", -1000, 280, SAMPLER_MASKS, WHITE, "Maps")
+    for sample in (bc, nrm, orm):
+        connect(uv, "", sample, "UVs")
+    tint = vector(mat, "BaseColorTint", unreal.LinearColor(1, 1, 1, 1), -720, -360, "Color")
+    tinted = mul(mat, bc, "RGB", tint, "", -480, -220)
+    connect_prop(tinted, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    connect_prop(nrm, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    rough_tex = mask(mat, orm, "RGB", False, True, False, False, -480, 280)
+    roughness = scalar(mat, "Roughness", 0.7, -720, 280, "Surface")
+    rough = mul(mat, rough_tex, "", roughness, "", -260, 280)
+    connect_prop(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    metallic = scalar(mat, "Metallic", 0.2, -720, 360, "Surface")
+    connect_prop(metallic, "", unreal.MaterialProperty.MP_METALLIC)
+    set_usage(mat, "MATUSAGE_STATIC_MESH")
+    finish(mat)
+    log("Built M_StationWorld with world-aligned UVs")
+    return mat
+
+
 def build_station_surfaces():
     """Import the station deck and wall maps onto the shared PBR master."""
-    pbr_path = "/Game/Materials/M_SkyburnProtocolPBR"
-    if not unreal.EditorAssetLibrary.does_asset_exist(pbr_path):
-        build_pbr()
-    pbr = unreal.EditorAssetLibrary.load_asset(pbr_path)
+    pbr = build_station_world()
+    if not pbr:
+        pbr_path = "/Game/Materials/M_SkyburnProtocolPBR"
+        if not unreal.EditorAssetLibrary.does_asset_exist(pbr_path):
+            build_pbr()
+        pbr = unreal.EditorAssetLibrary.load_asset(pbr_path)
     surfaces = (
-        ("MI_StationDeck", "T_StationFloor_BC", 0.62, 0.35),
-        ("MI_StationWall", "T_StationWall_BC", 0.7, 0.2),
-        ("MI_StationCeiling", "T_StationCeiling_BC", 0.74, 0.15),
+        ("MI_StationDeck", "T_StationFloor_BC", 0.48, 0.72, unreal.LinearColor(0.16, 0.17, 0.18, 1)),
+        ("MI_StationWall", "T_StationWall_BC", 0.78, 0.08, unreal.LinearColor(0.42, 0.43, 0.44, 1)),
+        ("MI_StationCeiling", "T_StationCeiling_BC", 0.7, 0.12, unreal.LinearColor(0.28, 0.29, 0.30, 1)),
     )
-    for name, texture_name, roughness, metallic in surfaces:
+    for name, texture_name, roughness, metallic, tint in surfaces:
         inst = create_instance(
             name,
             pbr,
-            scalars={"Roughness": roughness, "Metallic": metallic, "WearAmount": 0.25, "DirtAmount": 0.18},
-            vectors={"BaseColorTint": unreal.LinearColor(1, 1, 1, 1), "Color": unreal.LinearColor(1, 1, 1, 1)},
+            scalars={"Roughness": roughness, "Metallic": metallic, "WearAmount": 0.2, "DirtAmount": 0.12},
+            vectors={"BaseColorTint": tint, "Color": unreal.LinearColor(1, 1, 1, 1)},
         )
-        tex_path = "/Game/Models/Textures/" + texture_name
-        if inst and unreal.EditorAssetLibrary.does_asset_exist(tex_path):
-            try:
-                unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(
-                    inst, "BaseColor", unreal.EditorAssetLibrary.load_asset(tex_path)
-                )
-                unreal.EditorAssetLibrary.save_asset("/Game/Materials/" + name)
-            except Exception as exc:
-                warn("Could not bind " + texture_name + ": " + str(exc))
+        stem = texture_name[:-3]
+        binds = (("BaseColor", texture_name), ("Normal", stem + "_N"), ("ORM", stem + "_ORM"))
+        for param, tex_name in binds:
+            tex_path = "/Game/Models/Textures/" + tex_name
+            if inst and unreal.EditorAssetLibrary.does_asset_exist(tex_path):
+                try:
+                    unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(
+                        inst, param, unreal.EditorAssetLibrary.load_asset(tex_path)
+                    )
+                    log("MAT bound %s %s" % (name, param))
+                except Exception as exc:
+                    warn("Could not bind %s %s: %s" % (name, param, exc))
+            else:
+                warn("MAT missing texture %s for %s" % (tex_path, name))
+        if inst:
+            unreal.EditorAssetLibrary.save_asset("/Game/Materials/" + name)
     log("Station PBR instances ready")
 
 

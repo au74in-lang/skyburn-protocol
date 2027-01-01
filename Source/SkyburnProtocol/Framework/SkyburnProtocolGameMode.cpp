@@ -7,6 +7,7 @@
 #include "Framework/SkyburnProtocolHUD.h"
 #include "Characters/SkyburnProtocolCharacter.h"
 #include "Ships/SkyburnProtocolShipPawn.h"
+#include "Ships/SkyburnProtocolParkedShip.h"
 #include "World/GreyboxBootstrap.h"
 #include "Characters/NPC/SkyburnProtocolQuestNPC.h"
 #include "Characters/NPC/SkyburnProtocolCosmeticsVendor.h"
@@ -30,6 +31,15 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialTypes.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/Texture.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/TextRenderActor.h"
+#include "Components/TextRenderComponent.h"
+#include "TimerManager.h"
 #include "UObject/UObjectGlobals.h"
 #include "Engine/StaticMeshActor.h"
 #include "Camera/CameraComponent.h"
@@ -90,7 +100,10 @@ void ASkyburnProtocolGameMode::StartPlay()
 	LogHavenActors();
 	Super::StartPlay();
 	SpawnHavenServices();
-	RunSpawnCheck();
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(SpawnCheckTimer, this, &ASkyburnProtocolGameMode::RunSpawnCheck, 2.0f, false);
+	}
 
 	if (ASkyburnProtocolGameState* GS = GetGameState<ASkyburnProtocolGameState>())
 	{
@@ -124,8 +137,8 @@ void ASkyburnProtocolGameMode::SpawnHavenServices()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	const FVector MiraLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_MiraQuill"), FVector(1600.f, -1400.f, 90.f), 6.f);
-	const FVector OrrinLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_Quest_OrrinBell"), FVector(1600.f, -3000.f, 90.f), 6.f);
+	const FVector MiraLoc(1100.f, -1550.f, 89.f);
+	const FVector OrrinLoc(1100.f, -2850.f, 89.f);
 	const FVector ShopLoc = AWorldSiteMarker::LocationOr(this, TEXT("Haven_CosmeticsShop"), FVector(2200.f, -3600.f, 90.f), -84.f);
 
 	if (ASkyburnProtocolQuestNPC* Mira = GetWorld()->SpawnActor<ASkyburnProtocolQuestNPC>(ASkyburnProtocolQuestNPC::StaticClass(), MiraLoc, FRotator(0.f, 180.f, 0.f), Params))
@@ -133,12 +146,14 @@ void ASkyburnProtocolGameMode::SpawnHavenServices()
 		Mira->NPCId = TEXT("mira");
 		Mira->DisplayName = FText::FromString(TEXT("Mira Quill"));
 		Mira->ApplyAppearance();
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("HUB npc=MiraQuill at %s"), *MiraLoc.ToCompactString());
 	}
 	if (ASkyburnProtocolQuestNPC* Orrin = GetWorld()->SpawnActor<ASkyburnProtocolQuestNPC>(ASkyburnProtocolQuestNPC::StaticClass(), OrrinLoc, FRotator(0.f, 180.f, 0.f), Params))
 	{
 		Orrin->NPCId = TEXT("orrin");
 		Orrin->DisplayName = FText::FromString(TEXT("Orrin Bell"));
 		Orrin->ApplyAppearance();
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("HUB npc=OrrinBell at %s"), *OrrinLoc.ToCompactString());
 	}
 	GetWorld()->SpawnActor<ASkyburnProtocolCosmeticsVendor>(ASkyburnProtocolCosmeticsVendor::StaticClass(), ShopLoc, FRotator(0.f, 180.f, 0.f), Params);
 }
@@ -219,9 +234,33 @@ APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(ACon
 		const FVector Probe = ClearTransform.GetLocation();
 		FHitResult FloorHit;
 		FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(SkyburnProtocolSpawnFloor), false);
-		if (TraceWalkableFloor(Probe + FVector(0.f, 0.f, 400.f), Probe.Z + 400.f, FloorHit))
+		float PlazaTop = 0.f;
+		bool bFoundPlaza = false;
+		for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+		{
+			if (*It && (*It)->GetActorNameOrLabel().Contains(TEXT("PlayGround")))
+			{
+				PlazaTop = (*It)->GetComponentsBoundingBox(true).Max.Z;
+				bFoundPlaza = true;
+				break;
+			}
+		}
+		if (bFoundPlaza)
+		{
+			ClearTransform.SetLocation(FVector(Probe.X, Probe.Y, PlazaTop + SkyburnProtocolConstants::CharacterCapsuleHalfHeight));
+			UE_LOG(LogSkyburnProtocol, Log, TEXT("SPAWNSURFACE plazaTop=%.1f pawnZ=%.1f"), PlazaTop, ClearTransform.GetLocation().Z);
+			FHitResult SurfaceHit;
+			if (TraceWalkableFloor(FVector(Probe.X, Probe.Y, PlazaTop + 400.f), PlazaTop + 400.f, SurfaceHit))
+			{
+				UE_LOG(LogSkyburnProtocol, Log, TEXT("SPAWNSURFACE highest=%s z=%.1f"),
+					SurfaceHit.GetActor() ? *SurfaceHit.GetActor()->GetName() : TEXT("none"),
+					SurfaceHit.ImpactPoint.Z);
+			}
+		}
+		else if (TraceWalkableFloor(Probe + FVector(0.f, 0.f, 200.f), Probe.Z + 40.f, FloorHit))
 		{
 			ClearTransform.SetLocation(FVector(Probe.X, Probe.Y, FloorHit.ImpactPoint.Z + 89.f + 5.f));
+			UE_LOG(LogSkyburnProtocol, Log, TEXT("SPAWNSURFACE hit=%s z=%.1f"), FloorHit.GetActor() ? *FloorHit.GetActor()->GetName() : TEXT("none"), FloorHit.ImpactPoint.Z);
 		}
 	}
 	const float Radius = 42.f;
@@ -312,6 +351,28 @@ void ASkyburnProtocolGameMode::RunSpawnCheck()
 	const bool bHit = TraceWalkableFloor(FVector(Loc.X, Loc.Y, CapsuleBottom + 5.f), CapsuleBottom + 1.f, FloorHit);
 	const FString HitActor = (bHit && FloorHit.GetActor()) ? FloorHit.GetActor()->GetName() : TEXT("none");
 	const float Gap = bHit ? (CapsuleBottom - FloorHit.ImpactPoint.Z) : -1.f;
+	if (bHit && FMath::Abs(Gap) > 10.f)
+	{
+		UE_LOG(LogSkyburnProtocol, Warning, TEXT("SPAWNSURFACE standingGap=%.1f hitActor=%s hitZ=%.1f pawnZ=%.1f"),
+			Gap, FloorHit.GetActor() ? *FloorHit.GetActor()->GetName() : TEXT("none"), FloorHit.ImpactPoint.Z, Loc.Z);
+	}
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor || Actor == Pawn)
+		{
+			continue;
+		}
+		const FBox Bounds = Actor->GetComponentsBoundingBox(true);
+		if (Loc.X < Bounds.Min.X || Loc.X > Bounds.Max.X || Loc.Y < Bounds.Min.Y || Loc.Y > Bounds.Max.Y)
+		{
+			continue;
+		}
+		if (Bounds.Max.Z > 40.f && Bounds.Max.Z < 180.f)
+		{
+			UE_LOG(LogSkyburnProtocol, Warning, TEXT("SPAWNSURFACE underPawn %s top=%.1f"), *Actor->GetName(), Bounds.Max.Z);
+		}
+	}
 
 	bool bCameraBlocked = false;
 	FString CameraDetail = TEXT("no boom");
@@ -417,26 +478,168 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 				*Actor->GetName(), Center.X, Center.Y, Center.Z, Extent.X, Extent.Y, Extent.Z);
 		}
 
-		const bool bOnViewAxis = FMath::Abs(Center.Y - Spawn.Y) < 700.f && Center.X > Spawn.X + 400.f && Center.X < Spawn.X + 4000.f;
+		const bool bOnViewAxis = FMath::Abs(Center.Y - Spawn.Y) < 900.f && Center.X > Spawn.X + 200.f && Center.X < Spawn.X + 7000.f;
 		const bool bWide = Extent.Y > 300.f && Extent.Z > 150.f;
 		const bool bPlaza = Actor->GetActorNameOrLabel().Contains(TEXT("PlayGround")) || Actor->GetActorNameOrLabel().Contains(TEXT("TerrainOuter")) || Actor->GetActorNameOrLabel().Contains(TEXT("HangarFloor"));
-		if (bOnViewAxis && bWide && !bPlaza)
+		if (bOnViewAxis && bWide && !bPlaza && Center.X < 4500.f)
 		{
 			UE_LOG(LogSkyburnProtocol, Warning, TEXT("HAVENVIEW hiding view blocker %s width=%.0f"), *Actor->GetName(), Extent.Y * 2.f);
 			Actor->SetActorHiddenInGame(true);
 			Actor->SetActorEnableCollision(false);
 		}
 
-		if (Actor->GetActorNameOrLabel().Contains(TEXT("PlayGround")))
+		const FString Label = Actor->GetActorNameOrLabel();
+		const bool bWall = Label.Contains(TEXT("Wall")) || Label.Contains(TEXT("Pillar"));
+		const bool bRoof = Label.Contains(TEXT("Roof")) || Label.Contains(TEXT("Ceiling"));
+		const bool bDeck = Label.Contains(TEXT("PlayGround")) || Label.Contains(TEXT("Floor"));
+		if (bDeck || bWall || bRoof)
 		{
-			if (UMaterialInterface* Deck = Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, TEXT("/Game/Materials/MI_StationDeck.MI_StationDeck"), nullptr, LOAD_NoWarn | LOAD_Quiet)))
+			const TCHAR* InstancePath = bDeck
+				? TEXT("/Game/Materials/MI_StationDeck.MI_StationDeck")
+				: (bRoof ? TEXT("/Game/Materials/MI_StationCeiling.MI_StationCeiling") : TEXT("/Game/Materials/MI_StationWall.MI_StationWall"));
+			const TCHAR* TexturePath = bDeck
+				? TEXT("/Game/Models/Textures/T_StationFloor_BC.T_StationFloor_BC")
+				: (bRoof ? TEXT("/Game/Models/Textures/T_StationCeiling_BC.T_StationCeiling_BC") : TEXT("/Game/Models/Textures/T_StationWall_BC.T_StationWall_BC"));
+			UMaterialInterface* Instance = Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, InstancePath, nullptr, LOAD_NoWarn | LOAD_Quiet));
+			UTexture* Bound = nullptr;
+			if (Instance)
 			{
-				Mesh->SetMaterial(0, Deck);
-				UE_LOG(LogSkyburnProtocol, Log, TEXT("MAT plaza=%s"), *Deck->GetName());
+				Instance->GetTextureParameterValue(FHashedMaterialParameterInfo(TEXT("BaseColor")), Bound);
+			}
+			UTexture* SourceTex = Cast<UTexture>(StaticLoadObject(UTexture::StaticClass(), nullptr, TexturePath, nullptr, LOAD_NoWarn | LOAD_Quiet));
+			if (Instance && Bound)
+			{
+				Mesh->SetMaterial(0, Instance);
 			}
 			else
 			{
-				UE_LOG(LogSkyburnProtocol, Warning, TEXT("MAT plaza=missing MI_StationDeck"));
+				UMaterialInterface* Fallback = Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+				if (UMaterialInstanceDynamic* MID = Mesh->CreateDynamicMaterialInstance(0, Fallback ? Fallback : Instance))
+				{
+					const FLinearColor Tint = bDeck ? FLinearColor(0.08f, 0.09f, 0.10f) : (bRoof ? FLinearColor(0.22f, 0.23f, 0.24f) : FLinearColor(0.45f, 0.46f, 0.48f));
+					MID->SetVectorParameterValue(TEXT("Color"), Tint);
+					MID->SetVectorParameterValue(TEXT("BaseColorTint"), Tint);
+					if (SourceTex)
+					{
+						MID->SetTextureParameterValue(TEXT("BaseColor"), SourceTex);
+					}
+				}
+			}
+			if (bDeck && Label.Contains(TEXT("PlayGround")))
+			{
+				UE_LOG(LogSkyburnProtocol, Log, TEXT("MAT plaza=%s bound=%d tex=%s"),
+					Instance ? *Instance->GetName() : TEXT("fallback"),
+					Bound ? 1 : 0,
+					SourceTex ? *SourceTex->GetName() : TEXT("missing"));
+			}
+		}
+
+		if (Label.Contains(TEXT("HangarWall_Back")) && Actor->GetActorLocation().X < 4500.f)
+		{
+			Actor->SetActorLocation(FVector(4800.f, -2200.f, Actor->GetActorLocation().Z));
+			UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENVIEW moved back wall to X=4800"));
+		}
+	}
+
+	for (TActorIterator<AWorldSiteMarker> It(World); It; ++It)
+	{
+		AWorldSiteMarker* Marker = *It;
+		if (!Marker)
+		{
+			continue;
+		}
+		const FBox Bounds = Marker->GetComponentsBoundingBox(true);
+		const FVector Extent = Bounds.GetExtent();
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENVIEW marker %s extent=(%.0f,%.0f,%.0f)"), *Marker->GetName(), Extent.X, Extent.Y, Extent.Z);
+		if (Extent.Z > 80.f || Marker->Kind == ESkyburnProtocolWorldSiteKind::Hangar || Marker->Kind == ESkyburnProtocolWorldSiteKind::QuestNpc || Marker->Kind == ESkyburnProtocolWorldSiteKind::Casino)
+		{
+			Marker->SetActorHiddenInGame(true);
+			Marker->SetActorEnableCollision(false);
+			UE_LOG(LogSkyburnProtocol, Warning, TEXT("HAVENVIEW hiding marker volume %s"), *Marker->GetName());
+		}
+	}
+
+	bool bHasParkedShip = false;
+	for (TActorIterator<ASkyburnProtocolParkedShip> It(World); It; ++It)
+	{
+		bHasParkedShip = true;
+		(*It)->SetActorLocation(FVector(1800.f, -2200.f, 40.f));
+	}
+	for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+	{
+		if (*It && (*It)->GetActorNameOrLabel().Contains(TEXT("ParkedLoanSkiff")))
+		{
+			(*It)->SetActorHiddenInGame(true);
+			(*It)->SetActorEnableCollision(false);
+		}
+	}
+	if (!bHasParkedShip)
+	{
+		FActorSpawnParameters ShipParams;
+		ShipParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (ASkyburnProtocolParkedShip* Ship = World->SpawnActor<ASkyburnProtocolParkedShip>(ASkyburnProtocolParkedShip::StaticClass(), FVector(1800.f, -2200.f, 40.f), FRotator(0.f, 180.f, 0.f), ShipParams))
+		{
+			UE_LOG(LogSkyburnProtocol, Log, TEXT("SHIP parked assembled at %s"), *Ship->GetActorLocation().ToCompactString());
+		}
+	}
+
+	if (APointLight* Light = World->SpawnActor<APointLight>(APointLight::StaticClass(), FVector(2400.f, -2200.f, 280.f), FRotator::ZeroRotator))
+	{
+		if (UPointLightComponent* Comp = Cast<UPointLightComponent>(Light->GetLightComponent()))
+		{
+			Comp->SetIntensity(8000.f);
+			Comp->SetLightColor(FLinearColor(1.f, 0.86f, 0.7f));
+			Comp->SetAttenuationRadius(1800.f);
+			Comp->SetCastShadows(false);
+		}
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("HUB hangar light on"));
+	}
+
+	if (AStaticMeshActor* Neon = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FVector(2200.f, -600.f, 340.f), FRotator::ZeroRotator))
+	{
+		if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
+		{
+			Neon->GetStaticMeshComponent()->SetStaticMesh(Cube);
+		}
+		Neon->SetActorScale3D(FVector(0.15f, 4.2f, 0.7f));
+		Neon->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+		{
+			if (UMaterialInstanceDynamic* MID = Neon->GetStaticMeshComponent()->CreateDynamicMaterialInstance(0, Base))
+			{
+				MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.15f, 0.85f, 1.f));
+			}
+		}
+	}
+	if (ATextRenderActor* Sign = World->SpawnActor<ATextRenderActor>(ATextRenderActor::StaticClass(), FVector(2180.f, -600.f, 360.f), FRotator(0.f, 180.f, 0.f)))
+	{
+		if (UTextRenderComponent* Text = Sign->GetTextRender())
+		{
+			Text->SetText(FText::FromString(TEXT("NEON WAKE")));
+			Text->SetTextRenderColor(FColor(80, 230, 255));
+			Text->SetWorldSize(72.f);
+			Text->SetHorizontalAlignment(EHTA_Center);
+		}
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("HUB neon sign NEON WAKE"));
+	}
+
+	if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
+	{
+		for (int32 Line = 0; Line < 4; ++Line)
+		{
+			const FVector Loc(400.f + Line * 500.f, -2200.f, 2.f);
+			if (AStaticMeshActor* Stripe = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Loc, FRotator::ZeroRotator))
+			{
+				Stripe->GetStaticMeshComponent()->SetStaticMesh(Cube);
+				Stripe->SetActorScale3D(FVector(0.18f, 8.f, 0.02f));
+				Stripe->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+				{
+					if (UMaterialInstanceDynamic* MID = Stripe->GetStaticMeshComponent()->CreateDynamicMaterialInstance(0, Base))
+					{
+						MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.92f, 0.78f, 0.12f));
+					}
+				}
 			}
 		}
 	}
@@ -494,5 +697,27 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 		}
 		Ship->ApplyShipId(ShipId);
 		Ship->SetOwnerController(Player);
+		bool bPawnAssembled = false;
+		TArray<UStaticMeshComponent*> ShipMeshes;
+		Ship->GetComponents<UStaticMeshComponent>(ShipMeshes);
+		for (UStaticMeshComponent* ShipMesh : ShipMeshes)
+		{
+			if (ShipMesh && ShipMesh->GetStaticMesh() && ShipMesh->GetStaticMesh()->GetName().Contains(TEXT("LoanSkiff")))
+			{
+				bPawnAssembled = true;
+				break;
+			}
+		}
+		if (bPawnAssembled)
+		{
+			for (TActorIterator<ASkyburnProtocolParkedShip> It(GetWorld()); It; ++It)
+			{
+				if (*It)
+				{
+					(*It)->SetActorHiddenInGame(true);
+					(*It)->SetActorEnableCollision(false);
+				}
+			}
+		}
 	}
 }

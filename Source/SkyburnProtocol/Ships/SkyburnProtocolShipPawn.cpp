@@ -28,6 +28,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "Engine/StaticMesh.h"
+#include "UObject/UObjectGlobals.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
@@ -54,6 +55,18 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 	HullMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HullMesh"));
 	HullMesh->SetupAttachment(Collision);
 	HullMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	CanopyMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CanopyMesh"));
+	CanopyMesh->SetupAttachment(HullMesh);
+	CanopyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	EngineLMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EngineLMesh"));
+	EngineLMesh->SetupAttachment(HullMesh);
+	EngineLMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	EngineRMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EngineRMesh"));
+	EngineRMesh->SetupAttachment(HullMesh);
+	EngineRMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GearMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GearMesh"));
+	GearMesh->SetupAttachment(HullMesh);
+	GearMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	if (CubeMesh.Succeeded())
 	{
@@ -223,6 +236,55 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 	if (!HullMesh || !Collision)
 	{
 		return;
+	}
+
+	auto TryPart = [](const TCHAR* Token) -> UStaticMesh*
+	{
+		const FString Lod = FString::Printf(TEXT("/Game/Models/Ships/SM_LoanSkiff_%s_LOD0.SM_LoanSkiff_%s_LOD0"), Token, Token);
+		if (UStaticMesh* Mesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, *Lod, nullptr, LOAD_NoWarn | LOAD_Quiet)))
+		{
+			return Mesh;
+		}
+		const FString Path = FString::Printf(TEXT("/Game/Models/Ships/SM_LoanSkiff_%s.SM_LoanSkiff_%s"), Token, Token);
+		return Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
+	};
+	if (ShipId == ESkyburnProtocolShipId::LoanSkiff)
+	{
+		if (UStaticMesh* Hull = TryPart(TEXT("Hull")))
+		{
+			HullMesh->SetStaticMesh(Hull);
+			HullMesh->SetRelativeScale3D(FVector::OneVector);
+			auto Attach = [&](UStaticMeshComponent* Comp, const TCHAR* Token)
+			{
+				if (Comp)
+				{
+					if (UStaticMesh* Part = TryPart(Token))
+					{
+						Comp->SetStaticMesh(Part);
+						Comp->SetVisibility(true);
+						UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn %s=%s"), Token, *Part->GetName());
+					}
+				}
+			};
+			Attach(CanopyMesh, TEXT("Canopy"));
+			Attach(EngineLMesh, TEXT("EngineL"));
+			Attach(EngineRMesh, TEXT("EngineR"));
+			Attach(GearMesh, TEXT("Gear"));
+			bImportedHull = true;
+			if (GearNose) { GearNose->SetVisibility(false); }
+			if (GearLeft) { GearLeft->SetVisibility(false); }
+			if (GearRight) { GearRight->SetVisibility(false); }
+			FVector Extent = Hull->GetBounds().BoxExtent;
+			if (Extent.X > 1.f && Extent.X < 40.f)
+			{
+				HullMesh->SetRelativeScale3D(FVector(100.f));
+				Extent *= 100.f;
+				UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn scaled x100"));
+			}
+			Collision->SetBoxExtent(FVector(FMath::Max(Extent.X, 180.f), FMath::Max(Extent.Y, 90.f), FMath::Max(Extent.Z, 50.f)));
+			UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn Hull=%s extent=(%.0f,%.0f,%.0f)"), *Hull->GetName(), Extent.X, Extent.Y, Extent.Z);
+			return;
+		}
 	}
 
 	switch (ShipId)
@@ -1046,6 +1108,10 @@ void ASkyburnProtocolShipPawn::UpdateGearAnimation(float DeltaSeconds)
 	GearAlpha = FMath::FInterpTo(GearAlpha, Target, DeltaSeconds, 6.f);
 	const float Z = FMath::Lerp(-20.f, -70.f, GearAlpha);
 	const float ScaleZ = FMath::Lerp(0.12f, 0.55f, GearAlpha);
+	if (bImportedHull)
+	{
+		return;
+	}
 	auto Place = [Z, ScaleZ](UStaticMeshComponent* Gear)
 	{
 		if (Gear)

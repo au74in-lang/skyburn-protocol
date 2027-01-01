@@ -65,6 +65,7 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 	};
 
 	const int32 Count = FMath::Max(MeshComp->GetNumMaterials(), 1);
+	UTexture* SuitTexture = Cast<UTexture>(SkyburnProtocolQuietLoad(UTexture::StaticClass(), Suit));
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		UMaterialInstanceDynamic* MID = MeshComp->CreateDynamicMaterialInstance(Index, Master);
@@ -72,19 +73,17 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 		{
 			continue;
 		}
-		const bool bSkinSlot = Count > 1 && Index == 0;
-		const TCHAR* Path = bSkinSlot ? Maps[0] : Maps[1];
-		if (UTexture* Texture = Cast<UTexture>(SkyburnProtocolQuietLoad(UTexture::StaticClass(), Path)))
+		if (SuitTexture)
 		{
-			MID->SetTextureParameterValue(TEXT("BaseColor"), Texture);
+			MID->SetTextureParameterValue(TEXT("BaseColor"), SuitTexture);
 		}
-		if (!bSkinSlot)
-		{
-			MID->SetVectorParameterValue(TEXT("BaseColorTint"), FLinearColor(0.22f, 0.26f, 0.30f));
-		}
-		MID->SetScalarParameterValue(TEXT("Roughness"), Index == 0 ? 0.55f : 0.72f);
-		MID->SetScalarParameterValue(TEXT("Metallic"), 0.02f);
+		MID->SetVectorParameterValue(TEXT("BaseColorTint"), FLinearColor(0.18f, 0.22f, 0.26f));
+		MID->SetScalarParameterValue(TEXT("Roughness"), 0.62f);
+		MID->SetScalarParameterValue(TEXT("Metallic"), 0.08f);
+		const FName SlotName = MeshComp->GetMaterialSlotNames().IsValidIndex(Index) ? MeshComp->GetMaterialSlotNames()[Index] : FName(*FString::Printf(TEXT("Slot%d"), Index));
+		UE_LOG(LogTemp, Log, TEXT("PILOTMAT slot=%s material=%s suit=%d"), *SlotName.ToString(), *MID->GetName(), SuitTexture ? 1 : 0);
 	}
+	(void)Maps;
 }
 
 inline UAnimSequence* SkyburnProtocolFindPilotAnim(const TCHAR* Token)
@@ -96,9 +95,11 @@ inline UAnimSequence* SkyburnProtocolFindPilotAnim(const TCHAR* Token)
 	(void)Paths;
 	const FString Needle(Token);
 	const TCHAR* Candidates[] = {
+		TEXT("/Game/Models/Characters/A_Idle.A_Idle"),
+		TEXT("/Game/Models/Characters/A_Walk.A_Walk"),
+		TEXT("/Game/Models/Characters/A_Run.A_Run"),
 		TEXT("/Game/Models/Characters/SKM_PilotMale_A_Idle.SKM_PilotMale_A_Idle"),
 		TEXT("/Game/Models/Characters/SKM_PilotMaleA_Idle.SKM_PilotMaleA_Idle"),
-		TEXT("/Game/Models/Characters/A_Idle.A_Idle"),
 		TEXT("/Game/Models/Characters/SKM_PilotMale_A_Walk.SKM_PilotMale_A_Walk"),
 		TEXT("/Game/Models/Characters/SKM_PilotMaleA_Walk.SKM_PilotMaleA_Walk"),
 		TEXT("/Game/Models/Characters/A_Walk.A_Walk"),

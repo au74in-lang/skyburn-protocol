@@ -105,10 +105,32 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 }
 
+void ASkyburnProtocolCharacter::UpdateLocomotionClip()
+{
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	if (!MeshComp)
+	{
+		return;
+	}
+
+	const float Speed2D = GetVelocity().Size2D();
+	const TCHAR* Token = Speed2D > 700.f ? TEXT("Run") : (Speed2D > 40.f ? TEXT("Walk") : TEXT("Idle"));
+	UAnimSequence* Clip = SkyburnProtocolFindPilotAnim(Token);
+	if (!Clip || Clip == CurrentLocomotionClip)
+	{
+		return;
+	}
+
+	CurrentLocomotionClip = Clip;
+	MeshComp->PlayAnimation(Clip, true);
+	UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), *Clip->GetName());
+}
+
 void ASkyburnProtocolCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	TryLoadMannequin();
+	CurrentLocomotionClip = SkyburnProtocolFindPilotAnim(TEXT("Idle"));
 	TArray<USkeletalMeshComponent*> BodyMeshes;
 	GetComponents<USkeletalMeshComponent>(BodyMeshes);
 	for (USkeletalMeshComponent* BodyMesh : BodyMeshes)
@@ -138,19 +160,7 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 	ApplyCameraShake(DeltaSeconds);
 	UpdateFootsteps(DeltaSeconds);
 	UpdateMoveSpeed();
-	if (USkeletalMeshComponent* MeshComp = GetMesh())
-	{
-		const float Speed2D = GetVelocity().Size2D();
-		const TCHAR* Token = Speed2D > 700.f ? TEXT("Run") : (Speed2D > 40.f ? TEXT("Walk") : TEXT("Idle"));
-		if (UAnimSequence* Clip = SkyburnProtocolFindPilotAnim(Token))
-		{
-			if (MeshComp->AnimationData.AnimToPlay != Clip)
-			{
-				MeshComp->PlayAnimation(Clip, true);
-				UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), *Clip->GetName());
-			}
-		}
-	}
+	UpdateLocomotionClip();
 	UpdateInteractPrompt();
 	TrySprintVault();
 	TickVitals(DeltaSeconds);

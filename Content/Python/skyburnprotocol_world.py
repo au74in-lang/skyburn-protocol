@@ -385,6 +385,7 @@ def spawn_marker(label, location, scale):
         existing = find_by_label(label)
         if existing:
             existing.set_actor_location(location, False, False)
+            existing.set_actor_scale3d(scale)
             return existing
         actor = spawn_class(cls, location, label=label)
         if actor:
@@ -397,7 +398,7 @@ def spawn_marker(label, location, scale):
 def build_haven_districts():
     spawn_marker("Haven_LandingPad_A", unreal.Vector(1600.0, -2800.0, 20.0), unreal.Vector(8.0, 8.0, 0.25))
     spawn_marker("Haven_LandingPad_B", unreal.Vector(1600.0, -1600.0, 20.0), unreal.Vector(8.0, 8.0, 0.25))
-    spawn_marker("Haven_Hangar", unreal.Vector(2400.0, -2200.0, 180.0), unreal.Vector(12.0, 10.0, 4.0))
+    spawn_marker("Haven_Hangar", unreal.Vector(2400.0, -2200.0, 20.0), unreal.Vector(12.0, 10.0, 0.2))
     spawn_mesh(unreal.Vector(2400.0, -2900.0, 220.0), unreal.Vector(16.0, 0.4, 4.4), "Haven_HangarWall_L")
     spawn_mesh(unreal.Vector(2400.0, -1500.0, 220.0), unreal.Vector(16.0, 0.4, 4.4), "Haven_HangarWall_R")
     spawn_marker("Haven_Casino", unreal.Vector(2800.0, -600.0, 40.0), unreal.Vector(12.0, 10.0, 0.2))
@@ -408,8 +409,8 @@ def build_haven_districts():
     spawn_mesh(unreal.Vector(2200.0, -200.0, 220.0), unreal.Vector(0.4, 3.0, 4.4), "Haven_CasinoWall_FrontL")
     spawn_mesh(unreal.Vector(2200.0, -1000.0, 220.0), unreal.Vector(0.4, 3.0, 4.4), "Haven_CasinoWall_FrontR")
     spawn_marker("Haven_CosmeticsShop", unreal.Vector(2200.0, -3600.0, 90.0), unreal.Vector(6.0, 5.0, 3.0))
-    spawn_marker("Haven_Quest_MiraQuill", unreal.Vector(1600.0, -1400.0, 90.0), unreal.Vector(1.2, 1.2, 1.8))
-    spawn_marker("Haven_Quest_OrrinBell", unreal.Vector(1600.0, -3000.0, 90.0), unreal.Vector(1.2, 1.2, 1.8))
+    spawn_marker("Haven_Quest_MiraQuill", unreal.Vector(1100.0, -1550.0, 20.0), unreal.Vector(0.4, 0.4, 0.1))
+    spawn_marker("Haven_Quest_OrrinBell", unreal.Vector(1100.0, -2850.0, 20.0), unreal.Vector(0.4, 0.4, 0.1))
 
     casino_cls = load_class("/Script/SkyburnProtocol.HavenCasinoActor")
     if casino_cls:

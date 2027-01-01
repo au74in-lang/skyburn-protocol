@@ -66,6 +66,10 @@ def import_fbx(fbx_path, dest, skeletal):
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     if skeletal:
         _promote_locomotion_anims(dest)
+    if unreal.EditorAssetLibrary.does_directory_exist(dest):
+        for asset_path in unreal.EditorAssetLibrary.list_assets(dest, recursive=False):
+            if name in asset_path:
+                log("SHIPMESH asset " + asset_path)
     log("Imported " + name)
 
 

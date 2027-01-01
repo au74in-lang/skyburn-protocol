@@ -39,6 +39,7 @@ protected:
 	void SpawnStarterShipFor(APlayerController* Player);
 	void SpawnHavenServices();
 	void AttachRaiderBrains();
+	FTimerHandle SpawnCheckTimer;
 
 	UPROPERTY(EditAnywhere, Category = "Skyburn Protocol")
 	ESkyburnProtocolPlanet Planet = ESkyburnProtocolPlanet::Haven;

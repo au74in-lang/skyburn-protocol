@@ -316,7 +316,18 @@ def ensure_ground(planet):
         spawn_mesh(unreal.Vector(2400.0, -2200.0, 460.0), unreal.Vector(16.0, 12.0, 0.25), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
         spawn_mesh(unreal.Vector(1700.0, -2900.0, 220.0), unreal.Vector(0.5, 0.5, 4.4), "Haven_HangarPillar_L", texture_name="T_StationWall_BC")
         spawn_mesh(unreal.Vector(1700.0, -1500.0, 220.0), unreal.Vector(0.5, 0.5, 4.4), "Haven_HangarPillar_R", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(1800.0, -2200.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", 180.0)
+        existing_ship = find_label("Haven_ParkedLoanSkiff")
+        if existing_ship and existing_ship.get_class().get_name() != "SkyburnProtocolParkedShip":
+            destroy_actor(existing_ship)
+            existing_ship = None
+        ship_cls = unreal.load_class(None, "/Script/SkyburnProtocol.SkyburnProtocolParkedShip")
+        if ship_cls and not existing_ship:
+            ship = spawn(ship_cls, unreal.Vector(1800.0, -2200.0, 40.0), unreal.Rotator(0.0, 180.0, 0.0), "Haven_ParkedLoanSkiff")
+            log("SHIP parked actor spawned" if ship else "SHIP parked actor failed")
+        elif existing_ship:
+            existing_ship.set_actor_location(unreal.Vector(1800.0, -2200.0, 40.0), False, False)
+        else:
+            warn("SHIP parked class missing; runtime will assemble the Loan Skiff")
         spawn_mesh(unreal.Vector(2800.0, -600.0, 8.0), unreal.Vector(12.0, 10.0, 0.2), "Haven_CasinoFloor", texture_name="T_StationFloor_BC")
         spawn_mesh(unreal.Vector(2800.0, -100.0, 220.0), unreal.Vector(12.0, 0.4, 4.4), "Haven_CasinoWall_L", texture_name="T_StationWall_BC")
         spawn_mesh(unreal.Vector(2800.0, -1100.0, 220.0), unreal.Vector(12.0, 0.4, 4.4), "Haven_CasinoWall_R", texture_name="T_StationWall_BC")
@@ -324,6 +335,16 @@ def ensure_ground(planet):
         spawn_mesh(unreal.Vector(2200.0, -200.0, 220.0), unreal.Vector(0.4, 3.0, 4.4), "Haven_CasinoWall_FrontL", texture_name="T_StationWall_BC")
         spawn_mesh(unreal.Vector(2200.0, -1000.0, 220.0), unreal.Vector(0.4, 3.0, 4.4), "Haven_CasinoWall_FrontR", texture_name="T_StationWall_BC")
         spawn_mesh(unreal.Vector(2800.0, -600.0, 460.0), unreal.Vector(12.0, 10.0, 0.25), "Haven_CasinoRoof", texture_name="T_StationCeiling_BC")
+        neon = spawn_mesh(unreal.Vector(2200.0, -600.0, 340.0), unreal.Vector(0.2, 4.0, 0.8), "Haven_CasinoNeon", texture_name="T_StationWall_BC")
+        if neon and neon.static_mesh_component:
+            try:
+                mid = neon.static_mesh_component.create_dynamic_material_instance(0)
+                if mid:
+                    mid.set_vector_parameter_value("BaseColorTint", unreal.LinearColor(0.2, 0.9, 1.0, 1.0))
+                    mid.set_scalar_parameter_value("EmissiveIntensity", 8.0)
+            except Exception:
+                pass
+            log("HUB neon sign placed")
         spawn_mesh(unreal.Vector(2700.0, -400.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Roulette", "/Game/Models/Props/SM_CasinoRoulette.SM_CasinoRoulette", "T_CasinoRoulette_BC")
         spawn_mesh(unreal.Vector(2700.0, -600.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Slots", "/Game/Models/Props/SM_CasinoSlots.SM_CasinoSlots", "T_CasinoSlots_BC")
         spawn_mesh(unreal.Vector(2900.0, -500.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_CasinoProp_Blackjack", "/Game/Models/Props/SM_CasinoBlackjack.SM_CasinoBlackjack", "T_CasinoBlackjack_BC")

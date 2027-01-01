@@ -189,6 +189,20 @@ protected:
 	TObjectPtr<UStaticMeshComponent> HullMesh;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UStaticMeshComponent> CanopyMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UStaticMeshComponent> EngineLMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UStaticMeshComponent> EngineRMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UStaticMeshComponent> GearMesh;
+
+	bool bImportedHull = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<UStaticMeshComponent> GearNose;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
