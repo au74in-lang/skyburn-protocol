@@ -8,9 +8,10 @@
 #   python Content/Python/build_haven_island.py --heightmap-only
 #
 # Layout (Austin, Jan 1): small island hub, ocean around it, Plaza Market in the
-# center, ring road, Neon Wake north-west, Cosmetics west, Quest Board south,
-# INDOOR HANGARS east (enclosed, Loan Skiff inside), OUTDOOR HANGARS on the
-# south-east waterfront. No Dock Row, no piers, no boats. Ships only.
+# center, ring road, Neon Wake north-west, Cosmetics west, Relay quest terminals
+# south, INDOOR HANGARS east (enclosed, Loan Skiff inside), OUTDOOR HANGARS on
+# the south-east waterfront, rooftop pads on the hangar roofs. No Dock Row, no
+# piers, no boats. Ships only. Multiplayer capacity: 50 players, ~60 ship pads.
 # Haven services: real-money cosmetics, scrip casino, quests. No selling, no cargo banking.
 
 from __future__ import annotations
@@ -35,35 +36,48 @@ LANDSCAPE_SCALE_Z = 100.0
 LANDSCAPE_Z = 0.0
 HEIGHT_MID = 32768
 
-ISLAND_RADIUS_CM = 34000.0  # ~680 m across, inside the 600-800 m brief
+ISLAND_RADIUS_CM = 40000.0  # 800 m across. Grown from 680 m only as needed for 60 Holdfast pads.
 OCEAN_FLOOR_CM = -900.0
 BEACH_HEIGHT_CM = 80.0
 INLAND_HEIGHT_CM = 420.0
 CLIFF_HEIGHT_CM = 980.0
 SEA_LEVEL_CM = 0.0
 
+# Holdfast is the largest ship: about 14 m long, 8 m wide. Pads are 20 m across
+# with 34 m center spacing so two Holdfast hulls cannot overlap.
+HOLDFAST_LENGTH_CM = 1400.0
+HOLDFAST_WIDTH_CM = 800.0
+PAD_RADIUS_CM = 1000.0
+PAD_SPACING_CM = 3400.0
+APPROACH_LANE_CM = 1800.0
+
 # Plaza sits west of the indoor hangar so the Loan Skiff pad can stay at the
 # current GameMode ship spawn (2400, -2200) without changing gameplay code.
-PLAZA = (-9000.0, -2200.0)
-PLAZA_RADIUS = 4200.0
-RING_RADIUS = 6200.0
-RING_WIDTH = 900.0
+PLAZA = (-16000.0, -2000.0)
+PLAZA_RADIUS = 7200.0
+RING_RADIUS = 9800.0
+RING_WIDTH = 1400.0
+PATH_WIDTH = 800.0
 
-NEON_WAKE = (-16800.0, 5600.0)
-COSMETICS = (-18800.0, -1800.0)
-QUEST_BOARD = (-8800.0, -12400.0)
-INDOOR_HANGAR = (2400.0, -2200.0)  # Loan Skiff pad. Matches current GameMode ship spawn.
-PLAYER_START = (900.0, -2200.0)  # Inside the indoor hangar, west of the Skiff pad
-OUTDOOR_HANGARS = (16800.0, -15600.0)
+NEON_WAKE = (-25000.0, 10000.0)
+COSMETICS = (-28000.0, -2000.0)
+QUEST_BOARD = (-16000.0, -16000.0)
+INDOOR_HANGAR = (2400.0, -2200.0)  # Loan Skiff pad I-01. Matches current GameMode ship spawn.
+PLAYER_START = (1200.0, -2200.0)  # Inside hangar A, west of the Skiff pad
+OUTDOOR_HANGARS = (18000.0, -20000.0)
 
-INDOOR_HALF_X = 2800.0
-INDOOR_HALF_Y = 2400.0
-INDOOR_HEIGHT = 1600.0
-DOOR_WIDTH = 1800.0
-DOOR_HEIGHT = 1200.0
+INDOOR_HALF_X = 4500.0
+INDOOR_HALF_Y = 9000.0
+INDOOR_HEIGHT = 1800.0
+DOOR_WIDTH = 2200.0
+DOOR_HEIGHT = 1400.0
+
+INDOOR_BAY_COUNT = 20
+OUTDOOR_PAD_COUNT = 28
+ROOFTOP_PAD_COUNT = 12
 
 CAPTURE_SIZE = 2048
-CAPTURE_ORTHO_WIDTH = 92000.0
+CAPTURE_ORTHO_WIDTH = 98000.0
 MAP_EXPORT_REL = os.path.join("Planets", "HavenIsland", "T_HavenIsland_Map.png")
 
 SEED = 17
@@ -224,11 +238,14 @@ def haven_island_height_cm(x, y):
     pads = (
         (PLAZA[0], PLAZA[1], PLAZA_RADIUS + 400.0, 1800.0, INLAND_HEIGHT_CM),
         (PLAZA[0], PLAZA[1], RING_RADIUS + RING_WIDTH, 1400.0, INLAND_HEIGHT_CM),
-        (NEON_WAKE[0], NEON_WAKE[1], 3800.0, 1600.0, INLAND_HEIGHT_CM + 20.0),
-        (COSMETICS[0], COSMETICS[1], 3400.0, 1500.0, INLAND_HEIGHT_CM + 10.0),
-        (QUEST_BOARD[0], QUEST_BOARD[1], 3000.0, 1400.0, INLAND_HEIGHT_CM),
-        (INDOOR_HANGAR[0], INDOOR_HANGAR[1], 4200.0, 1600.0, INLAND_HEIGHT_CM),
-        (OUTDOOR_HANGARS[0], OUTDOOR_HANGARS[1], 5200.0, 1800.0, BEACH_HEIGHT_CM + 60.0),
+        (NEON_WAKE[0], NEON_WAKE[1], 6200.0, 1800.0, INLAND_HEIGHT_CM + 20.0),
+        (COSMETICS[0], COSMETICS[1], 5600.0, 1600.0, INLAND_HEIGHT_CM + 10.0),
+        (QUEST_BOARD[0], QUEST_BOARD[1], 4800.0, 1600.0, INLAND_HEIGHT_CM),
+        (INDOOR_HANGAR[0], INDOOR_HANGAR[1], 12000.0, 2000.0, INLAND_HEIGHT_CM),
+        (14000.0, -2200.0, 12000.0, 2000.0, INLAND_HEIGHT_CM),
+        (2400.0, 16000.0, 12000.0, 2000.0, INLAND_HEIGHT_CM),
+        (14000.0, 16000.0, 12000.0, 2000.0, INLAND_HEIGHT_CM),
+        (OUTDOOR_HANGARS[0], OUTDOOR_HANGARS[1], 14000.0, 2200.0, BEACH_HEIGHT_CM + 80.0),
     )
     for cx, cy, radius, fade, target in pads:
         w = flatten_weight(x, y, cx, cy, radius, fade)
@@ -341,6 +358,92 @@ def generate_heightmaps(content_root=None):
     log("Wrote heightmap %s" % paths["r16"])
     log("Wrote height preview %s" % paths["preview"])
     return paths, samples, heights_cm
+
+
+def indoor_halls():
+    """Four fly-in halls. Hall A keeps the Loan Skiff pad at (2400, -2200)."""
+    return (
+        ("A", 2400.0, -2200.0),
+        ("B", 14000.0, -2200.0),
+        ("C", 2400.0, 16000.0),
+        ("D", 14000.0, 16000.0),
+    )
+
+
+def indoor_pads():
+    pads = []
+    # I-01 is the Loan Skiff pad and stays on the GameMode spawn.
+    pads.append({
+        "id": "I-01",
+        "kind": "indoor",
+        "hall": "A",
+        "x": INDOOR_HANGAR[0],
+        "y": INDOOR_HANGAR[1],
+        "loan_skiff": True,
+    })
+    index = 2
+    for hall, cx, cy in indoor_halls():
+        for bay in range(5):
+            y = cy + (bay - 2) * PAD_SPACING_CM
+            if hall == "A" and abs(cx - INDOOR_HANGAR[0]) < 1.0 and abs(y - INDOOR_HANGAR[1]) < 1.0:
+                continue
+            pads.append({
+                "id": "I-%02d" % index,
+                "kind": "indoor",
+                "hall": hall,
+                "x": cx,
+                "y": y,
+                "loan_skiff": False,
+            })
+            index += 1
+    return pads
+
+
+def outdoor_pads():
+    pads = []
+    cols, rows = 7, 4
+    origin_x = OUTDOOR_HANGARS[0] - 0.5 * (cols - 1) * PAD_SPACING_CM
+    origin_y = OUTDOOR_HANGARS[1] - 0.5 * (rows - 1) * PAD_SPACING_CM
+    index = 1
+    for row in range(rows):
+        for col in range(cols):
+            pads.append({
+                "id": "O-%02d" % index,
+                "kind": "outdoor",
+                "x": origin_x + col * PAD_SPACING_CM,
+                "y": origin_y + row * PAD_SPACING_CM,
+            })
+            index += 1
+    return pads
+
+
+def rooftop_pads():
+    pads = []
+    index = 1
+    for hall, cx, cy in indoor_halls():
+        for slot, oy in enumerate((-3400.0, 0.0, 3400.0)):
+            pads.append({
+                "id": "R-%02d" % index,
+                "kind": "rooftop",
+                "hall": hall,
+                "x": cx,
+                "y": cy + oy,
+            })
+            index += 1
+    return pads
+
+
+def all_landing_pads():
+    return indoor_pads() + outdoor_pads() + rooftop_pads()
+
+
+def pad_counts():
+    return {
+        "indoor": len(indoor_pads()),
+        "outdoor": len(outdoor_pads()),
+        "rooftop": len(rooftop_pads()),
+        "total": len(all_landing_pads()),
+    }
 
 
 def sample_height_cm(heights_cm, x, y):
@@ -1048,21 +1151,34 @@ class EditorContext(object):
 
     def build_roads(self):
         ring = []
-        steps = 28
+        steps = 36
         for i in range(steps):
             ang = (2.0 * math.pi * i) / steps
-            ring.append((math.cos(ang) * RING_RADIUS, math.sin(ang) * RING_RADIUS))
+            ring.append((PLAZA[0] + math.cos(ang) * RING_RADIUS, PLAZA[1] + math.sin(ang) * RING_RADIUS))
         self.place_road("RingRoad", ring, closed=True, width=RING_WIDTH)
         connectors = {
-            "ToNeonWake": self.line_points(self.ring_exit(NEON_WAKE), NEON_WAKE, 8),
-            "ToCosmetics": self.line_points(self.ring_exit(COSMETICS), COSMETICS, 8),
-            "ToQuestBoard": self.line_points(self.ring_exit(QUEST_BOARD), QUEST_BOARD, 8),
-            "ToIndoorHangars": self.line_points(self.ring_exit(INDOOR_HANGAR), (INDOOR_HANGAR[0] - INDOOR_HALF_X, INDOOR_HANGAR[1]), 8),
-            "ToOutdoorHangars": self.line_points(self.ring_exit(OUTDOOR_HANGARS), OUTDOOR_HANGARS, 12),
+            "ToNeonWake": self.line_points(self.ring_exit(NEON_WAKE), NEON_WAKE, 10),
+            "ToCosmetics": self.line_points(self.ring_exit(COSMETICS), COSMETICS, 10),
+            "ToQuestBoard": self.line_points(self.ring_exit(QUEST_BOARD), QUEST_BOARD, 10),
+            "ToIndoorHangars": self.line_points(self.ring_exit(INDOOR_HANGAR), (INDOOR_HANGAR[0] - INDOOR_HALF_X, INDOOR_HANGAR[1]), 10),
+            "ToOutdoorHangars": self.line_points(self.ring_exit(OUTDOOR_HANGARS), OUTDOOR_HANGARS, 14),
         }
         for name, pts in connectors.items():
-            self.place_road(name, pts, closed=False, width=700.0)
-        log("Ring road and district connectors placed")
+            self.place_road(name, pts, closed=False, width=PATH_WIDTH)
+        self.build_approach_lanes()
+        log("Ring road, district connectors, and ship approach lanes placed")
+
+    def build_approach_lanes(self):
+        # East-west taxi lanes between hangar rows, plus a water approach for outdoor pads.
+        lanes = (
+            ("IndoorTaxi_South", ((-2000.0, -2200.0), (20000.0, -2200.0))),
+            ("IndoorTaxi_North", ((-2000.0, 16000.0), (20000.0, 16000.0))),
+            ("IndoorTaxi_Cross", ((8200.0, -12000.0), (8200.0, 24000.0))),
+            ("OutdoorApproach_SE", ((18000.0, -20000.0), (29000.0, -30000.0))),
+            ("OutdoorTaxi_Mid", ((7800.0, -20000.0), (28200.0, -20000.0))),
+        )
+        for name, (a, b) in lanes:
+            self.place_road(name, self.line_points(a, b, 10), closed=False, width=APPROACH_LANE_CM)
 
     def ring_exit(self, target):
         ang = math.atan2(target[1] - PLAZA[1], target[0] - PLAZA[0])
@@ -1194,17 +1310,20 @@ class EditorContext(object):
             LABEL_PREFIX + "PlazaHoloBase",
             self.unreal.LinearColor(0.25, 0.28, 0.32, 1.0),
         )
-        # Cosmetic-only stalls. No loot, no selling.
-        for i, ang in enumerate((20.0, 80.0, 140.0, 200.0, 260.0, 320.0)):
-            rad = math.radians(ang)
-            x = PLAZA[0] + math.cos(rad) * 2600.0
-            y = PLAZA[1] + math.sin(rad) * 2600.0
-            self.spawn_mesh(
-                self.unreal.Vector(x, y, self.ground_z(x, y) + 90.0),
-                self.unreal.Vector(2.4, 1.6, 1.8),
-                LABEL_PREFIX + "PlazaStall_%02d" % i,
-                color=self.unreal.LinearColor(0.62, 0.48, 0.32, 1.0),
-            )
+        # Cosmetic-only stalls. No loot, no selling. Two rings so 50 players can browse.
+        stall_i = 0
+        for radius, count, phase in ((3800.0, 8, 12.0), (5600.0, 10, 0.0)):
+            for i in range(count):
+                ang = math.radians(phase + (360.0 * i) / count)
+                x = PLAZA[0] + math.cos(ang) * radius
+                y = PLAZA[1] + math.sin(ang) * radius
+                self.spawn_mesh(
+                    self.unreal.Vector(x, y, self.ground_z(x, y) + 90.0),
+                    self.unreal.Vector(2.6, 1.8, 1.8),
+                    LABEL_PREFIX + "PlazaStall_%02d" % stall_i,
+                    color=self.unreal.LinearColor(0.62, 0.48, 0.32, 1.0),
+                )
+                stall_i += 1
         self.spawn_label("PLAZA MARKET", self.unreal.Vector(PLAZA[0], PLAZA[1], z + 520.0), yaw=0.0, size=220.0)
         log("Plaza Market placed")
 
@@ -1217,10 +1336,11 @@ class EditorContext(object):
             self.unreal.LinearColor(0.10, 0.16, 0.20, 1.0),
         )
         towers = (
-            (0.0, 0.0, 1400.0, 2800.0),
-            (2200.0, 900.0, 1100.0, 2200.0),
-            (-1800.0, 1400.0, 1000.0, 2000.0),
-            (900.0, -1800.0, 900.0, 1800.0),
+            (0.0, 0.0, 1600.0, 3200.0),
+            (2800.0, 1200.0, 1300.0, 2600.0),
+            (-2400.0, 1600.0, 1200.0, 2400.0),
+            (1400.0, -2400.0, 1100.0, 2200.0),
+            (-1600.0, -2200.0, 1000.0, 2000.0),
         )
         for i, (ox, oy, radius, height) in enumerate(towers):
             self.cylinder(cx + ox, cy + oy, z, radius, height, LABEL_PREFIX + "NeonTower_%02d" % i, colors[i % 3])
@@ -1230,22 +1350,23 @@ class EditorContext(object):
                 LABEL_PREFIX + "NeonRing_%02d" % i,
                 self.unreal.LinearColor(0.15, 0.85, 0.95, 1.0) if i % 2 == 0 else self.unreal.LinearColor(0.92, 0.18, 0.72, 1.0),
             )
-        # Walk-in hall facing the plaza, four scrip tables.
+        # Walk-in hall facing the plaza. Floor is 42 m x 30 m for a 50-player crowd.
         hall_z = z
+        hx, hy = cx, cy - 4200.0
         self.spawn_mesh(
-            self.unreal.Vector(cx, cy - 2600.0, hall_z + 20.0),
-            self.unreal.Vector(18.0, 12.0, 0.2),
+            self.unreal.Vector(hx, hy, hall_z + 20.0),
+            self.unreal.Vector(42.0, 30.0, 0.2),
             LABEL_PREFIX + "NeonHallFloor",
             color=self.unreal.LinearColor(0.20, 0.18, 0.22, 1.0),
         )
-        self.spawn_mesh(self.unreal.Vector(cx, cy - 2000.0, hall_z + 280.0), self.unreal.Vector(18.0, 0.35, 5.2), LABEL_PREFIX + "NeonHallWall_N", color=colors[0])
-        self.spawn_mesh(self.unreal.Vector(cx, cy - 3200.0, hall_z + 280.0), self.unreal.Vector(18.0, 0.35, 5.2), LABEL_PREFIX + "NeonHallWall_S", color=colors[0])
-        self.spawn_mesh(self.unreal.Vector(cx - 900.0, cy - 2600.0, hall_z + 280.0), self.unreal.Vector(0.35, 12.0, 5.2), LABEL_PREFIX + "NeonHallWall_W", color=colors[0])
-        self.spawn_mesh(self.unreal.Vector(cx + 900.0, cy - 2900.0, hall_z + 280.0), self.unreal.Vector(0.35, 5.0, 5.2), LABEL_PREFIX + "NeonHallWall_EL", color=colors[0])
-        self.spawn_mesh(self.unreal.Vector(cx + 900.0, cy - 2300.0, hall_z + 280.0), self.unreal.Vector(0.35, 5.0, 5.2), LABEL_PREFIX + "NeonHallWall_ER", color=colors[0])
-        self.spawn_mesh(self.unreal.Vector(cx, cy - 2600.0, hall_z + 560.0), self.unreal.Vector(18.0, 12.0, 0.25), LABEL_PREFIX + "NeonHallRoof", color=colors[1])
-        self.place_casino_tables(cx, cy - 2600.0, hall_z + 50.0)
-        self.spawn_point_light(cx + 900.0, cy - 2600.0, hall_z + 420.0, LABEL_PREFIX + "NeonDoorLight", self.unreal.LinearColor(0.2, 0.9, 1.0, 1.0), 18000.0)
+        self.spawn_mesh(self.unreal.Vector(hx, hy + 1500.0, hall_z + 320.0), self.unreal.Vector(42.0, 0.4, 6.0), LABEL_PREFIX + "NeonHallWall_N", color=colors[0])
+        self.spawn_mesh(self.unreal.Vector(hx, hy - 1500.0, hall_z + 320.0), self.unreal.Vector(42.0, 0.4, 6.0), LABEL_PREFIX + "NeonHallWall_S", color=colors[0])
+        self.spawn_mesh(self.unreal.Vector(hx - 2100.0, hy, hall_z + 320.0), self.unreal.Vector(0.4, 30.0, 6.0), LABEL_PREFIX + "NeonHallWall_W", color=colors[0])
+        self.spawn_mesh(self.unreal.Vector(hx + 2100.0, hy - 900.0, hall_z + 320.0), self.unreal.Vector(0.4, 12.0, 6.0), LABEL_PREFIX + "NeonHallWall_EL", color=colors[0])
+        self.spawn_mesh(self.unreal.Vector(hx + 2100.0, hy + 900.0, hall_z + 320.0), self.unreal.Vector(0.4, 12.0, 6.0), LABEL_PREFIX + "NeonHallWall_ER", color=colors[0])
+        self.spawn_mesh(self.unreal.Vector(hx, hy, hall_z + 640.0), self.unreal.Vector(42.0, 30.0, 0.28), LABEL_PREFIX + "NeonHallRoof", color=colors[1])
+        self.place_casino_tables(hx, hy, hall_z + 50.0)
+        self.spawn_point_light(hx + 2100.0, hy, hall_z + 460.0, LABEL_PREFIX + "NeonDoorLight", self.unreal.LinearColor(0.2, 0.9, 1.0, 1.0), 18000.0)
         neon_color = None
         try:
             neon_color = self.unreal.Color(80, 230, 255, 255)
@@ -1260,22 +1381,30 @@ class EditorContext(object):
             casino_cls = self.unreal.load_class(None, "/Script/SkyburnProtocol.HavenCasinoActor")
         except Exception:
             casino_cls = None
-        games = (("Roulette", -450.0, 0), ("Slots", -150.0, 1), ("Blackjack", 150.0, 2), ("Dice", 450.0, 3))
         meshes = {
             "Roulette": "/Game/Models/Props/SM_CasinoRoulette.SM_CasinoRoulette",
             "Slots": "/Game/Models/Props/SM_CasinoSlots.SM_CasinoSlots",
             "Blackjack": "/Game/Models/Props/SM_CasinoBlackjack.SM_CasinoBlackjack",
             "Dice": "/Game/Models/Props/SM_CasinoDice.SM_CasinoDice",
         }
-        for name, ox, game in games:
-            loc = self.unreal.Vector(cx + ox, cy, z)
+        # 3 roulette, 3 blackjack, 8 slots, 2 dice. Scrip only.
+        tables = []
+        for i, ox in enumerate((-1200.0, 0.0, 1200.0)):
+            tables.append(("Roulette_%d" % (i + 1), ox, 900.0, 0, "Roulette"))
+            tables.append(("Blackjack_%d" % (i + 1), ox, -200.0, 2, "Blackjack"))
+        for i in range(8):
+            tables.append(("Slots_%d" % (i + 1), -1400.0 + i * 400.0, -1000.0, 1, "Slots"))
+        tables.append(("Dice_1", -400.0, 200.0, 3, "Dice"))
+        tables.append(("Dice_2", 400.0, 200.0, 3, "Dice"))
+        for name, ox, oy, game, mesh_key in tables:
+            loc = self.unreal.Vector(cx + ox, cy + oy, z)
             label = LABEL_PREFIX + "Casino_" + name
             if casino_cls and not self.find_label(label):
                 table = self.spawn(casino_cls, loc, label=label)
                 if table:
                     self.set_prop(table, ("game",), game)
                     continue
-            self.spawn_mesh(loc, self.unreal.Vector(1.0, 1.0, 1.0), label, meshes[name], color=self.unreal.LinearColor(0.3, 0.3, 0.32, 1.0))
+            self.spawn_mesh(loc, self.unreal.Vector(1.0, 1.0, 1.0), label, meshes[mesh_key], color=self.unreal.LinearColor(0.3, 0.3, 0.32, 1.0))
 
     def spawn_point_light(self, x, y, z, label, color, intensity):
         cls = getattr(self.unreal, "PointLight", None)
@@ -1306,10 +1435,12 @@ class EditorContext(object):
         cx, cy = COSMETICS
         z = self.ground_z(cx, cy)
         boutiques = (
-            (0.0, 0.0, 1100.0, (420.0, 420.0, 380.0)),
-            (1800.0, 900.0, 800.0, (360.0, 340.0)),
-            (-1600.0, 700.0, 760.0, (340.0, 320.0)),
-            (400.0, -1600.0, 700.0, (300.0, 280.0, 260.0)),
+            (0.0, 0.0, 1400.0, (480.0, 460.0, 420.0)),
+            (2400.0, 1400.0, 1100.0, (420.0, 400.0, 360.0)),
+            (-2200.0, 1200.0, 1000.0, (400.0, 380.0, 340.0)),
+            (800.0, -2200.0, 960.0, (380.0, 340.0, 300.0)),
+            (-1800.0, -1800.0, 900.0, (360.0, 320.0)),
+            (2600.0, -800.0, 860.0, (340.0, 300.0)),
         )
         color = self.unreal.LinearColor(0.72, 0.62, 0.52, 1.0)
         trim = self.unreal.LinearColor(0.86, 0.78, 0.70, 1.0)
@@ -1322,70 +1453,120 @@ class EditorContext(object):
                     color if li % 2 == 0 else trim,
                 )
                 height_cursor += level_h
-        # Fitting floor facing the ring road.
+        # Fitting floor facing the ring road. Wide enough for a 50-player browse.
         self.spawn_mesh(
-            self.unreal.Vector(cx + 1400.0, cy, z + 16.0),
-            self.unreal.Vector(8.0, 6.0, 0.16),
+            self.unreal.Vector(cx + 2200.0, cy, z + 16.0),
+            self.unreal.Vector(18.0, 14.0, 0.16),
             LABEL_PREFIX + "CosmeticFloor",
             color=trim,
         )
-        self.spawn_mesh(
-            self.unreal.Vector(cx + 1400.0, cy, z + 90.0),
-            self.unreal.Vector(1.0, 1.0, 1.0),
-            LABEL_PREFIX + "CosmeticCase",
-            "/Game/Models/Props/SM_DisplayCase.SM_DisplayCase",
-            color=trim,
-        )
+        for i, oy in enumerate((-600.0, -200.0, 200.0, 600.0)):
+            self.spawn_mesh(
+                self.unreal.Vector(cx + 2200.0, cy + oy, z + 90.0),
+                self.unreal.Vector(1.0, 1.0, 1.0),
+                LABEL_PREFIX + "CosmeticCase_%02d" % i,
+                "/Game/Models/Props/SM_DisplayCase.SM_DisplayCase",
+                color=trim,
+            )
         self.spawn_label("COSMETICS", self.unreal.Vector(cx, cy, z + 1500.0), yaw=90.0, size=200.0)
         log("Cosmetics district placed")
 
     def build_quest_board(self):
         cx, cy = QUEST_BOARD
         z = self.ground_z(cx, cy)
-        self.cylinder(cx, cy, z, 2200.0, 22.0, LABEL_PREFIX + "QuestPlaza", self.unreal.LinearColor(0.50, 0.48, 0.42, 1.0))
-        # Large holographic board.
+        self.cylinder(cx, cy, z, 4200.0, 22.0, LABEL_PREFIX + "QuestPlaza", self.unreal.LinearColor(0.50, 0.48, 0.42, 1.0))
+        # Large holographic board plus several Relay terminals so 50 players do not queue on one kiosk.
         self.spawn_mesh(
             self.unreal.Vector(cx, cy, z + 280.0),
-            self.unreal.Vector(0.18, 8.5, 5.2),
+            self.unreal.Vector(0.22, 12.0, 6.4),
             LABEL_PREFIX + "QuestHoloBoard",
             color=self.unreal.LinearColor(0.25, 0.75, 0.95, 1.0),
             shadows=False,
         )
         self.spawn_mesh(
             self.unreal.Vector(cx, cy, z + 40.0),
-            self.unreal.Vector(2.2, 9.0, 0.4),
+            self.unreal.Vector(2.6, 12.5, 0.4),
             LABEL_PREFIX + "QuestHoloBase",
             color=self.unreal.LinearColor(0.22, 0.24, 0.28, 1.0),
         )
         self.spawn_point_light(cx + 180.0, cy, z + 320.0, LABEL_PREFIX + "QuestHoloLight", self.unreal.LinearColor(0.35, 0.85, 1.0, 1.0), 12000.0)
-        self.spawn_mesh(self.unreal.Vector(cx - 280.0, cy - 220.0, z + 90.0), self.unreal.Vector(0.5, 0.5, 1.8), LABEL_PREFIX + "NPC_MiraQuill", color=self.unreal.LinearColor(0.72, 0.55, 0.38, 1.0))
-        self.spawn_mesh(self.unreal.Vector(cx - 280.0, cy + 220.0, z + 90.0), self.unreal.Vector(0.5, 0.5, 1.8), LABEL_PREFIX + "NPC_OrrinBell", color=self.unreal.LinearColor(0.42, 0.50, 0.62, 1.0))
-        self.spawn_label("QUEST BOARD", self.unreal.Vector(cx, cy, z + 720.0), yaw=180.0, size=200.0)
-        log("Quest Board plaza placed")
+        for i in range(6):
+            ang = math.radians(-60.0 + i * 24.0)
+            tx = cx + math.cos(ang) * 2200.0
+            ty = cy + math.sin(ang) * 2200.0
+            self.spawn_mesh(
+                self.unreal.Vector(tx, ty, self.ground_z(tx, ty) + 110.0),
+                self.unreal.Vector(0.7, 0.7, 2.2),
+                LABEL_PREFIX + "RelayTerminal_%02d" % (i + 1),
+                color=self.unreal.LinearColor(0.28, 0.62, 0.78, 1.0),
+            )
+            self.spawn_label("RELAY %d" % (i + 1), self.unreal.Vector(tx, ty, self.ground_z(tx, ty) + 260.0), yaw=180.0, size=70.0)
+        self.spawn_mesh(self.unreal.Vector(cx - 480.0, cy - 360.0, z + 90.0), self.unreal.Vector(0.5, 0.5, 1.8), LABEL_PREFIX + "NPC_MiraQuill", color=self.unreal.LinearColor(0.72, 0.55, 0.38, 1.0))
+        self.spawn_mesh(self.unreal.Vector(cx - 480.0, cy + 360.0, z + 90.0), self.unreal.Vector(0.5, 0.5, 1.8), LABEL_PREFIX + "NPC_OrrinBell", color=self.unreal.LinearColor(0.42, 0.50, 0.62, 1.0))
+        self.spawn_label("RELAY QUEST", self.unreal.Vector(cx, cy, z + 820.0), yaw=180.0, size=200.0)
+        log("Relay quest terminal plaza placed")
 
     def build_indoor_hangars(self):
-        cx, cy = INDOOR_HANGAR
-        z = self.ground_z(cx, cy)
         wall = self.unreal.LinearColor(0.38, 0.40, 0.43, 1.0)
         floor_c = self.unreal.LinearColor(0.28, 0.29, 0.30, 1.0)
         roof_c = self.unreal.LinearColor(0.32, 0.33, 0.35, 1.0)
         hx, hy, hz = INDOOR_HALF_X, INDOOR_HALF_Y, INDOOR_HEIGHT
-        self.spawn_mesh(self.unreal.Vector(cx, cy, z + 12.0), self.unreal.Vector((hx * 2.0) / 100.0, (hy * 2.0) / 100.0, 0.24), LABEL_PREFIX + "IndoorFloor", color=floor_c)
-        # Enclosed walls. West and east faces have big fly-in doors.
-        self.spawn_mesh(self.unreal.Vector(cx, cy + hy, z + hz * 0.5), self.unreal.Vector((hx * 2.0) / 100.0, 0.4, hz / 100.0), LABEL_PREFIX + "IndoorWall_N", color=wall)
-        self.spawn_mesh(self.unreal.Vector(cx, cy - hy, z + hz * 0.5), self.unreal.Vector((hx * 2.0) / 100.0, 0.4, hz / 100.0), LABEL_PREFIX + "IndoorWall_S", color=wall)
-        self.place_hangar_door_wall(cx - hx, cy, z, hy, LABEL_PREFIX + "IndoorDoor_W", facing="west")
-        self.place_hangar_door_wall(cx + hx, cy, z, hy, LABEL_PREFIX + "IndoorDoor_E", facing="east")
-        self.spawn_mesh(self.unreal.Vector(cx, cy, z + hz), self.unreal.Vector((hx * 2.0) / 100.0, (hy * 2.0) / 100.0, 0.28), LABEL_PREFIX + "IndoorRoof", color=roof_c)
-        # Interior landing pads. Loan Skiff stays on the center pad.
-        self.place_pad(cx, cy, z + 18.0, 900.0, LABEL_PREFIX + "LoanSkiffPad", self.unreal.LinearColor(0.75, 0.55, 0.18, 1.0))
-        self.place_pad(cx - 200.0, cy + 1400.0, z + 18.0, 800.0, LABEL_PREFIX + "IndoorPad_N", self.unreal.LinearColor(0.55, 0.58, 0.62, 1.0))
-        self.place_pad(cx - 200.0, cy - 1400.0, z + 18.0, 800.0, LABEL_PREFIX + "IndoorPad_S", self.unreal.LinearColor(0.55, 0.58, 0.62, 1.0))
-        self.spawn_point_light(cx, cy, z + 900.0, LABEL_PREFIX + "IndoorLight_C", self.unreal.LinearColor(1.0, 0.86, 0.62, 1.0), 22000.0)
-        self.spawn_point_light(cx - 1600.0, cy, z + 700.0, LABEL_PREFIX + "IndoorLight_Door", self.unreal.LinearColor(0.7, 0.85, 1.0, 1.0), 14000.0)
-        self.spawn_label("INDOOR HANGARS", self.unreal.Vector(cx, cy, z + hz + 220.0), yaw=180.0, size=200.0)
-        self.spawn_label("LOAN SKIFF", self.unreal.Vector(cx, cy, z + 260.0), yaw=180.0, size=90.0)
-        log("Indoor hangars placed; Loan Skiff pad at (%.0f, %.0f)" % (cx, cy))
+        indoor = indoor_pads()
+        roofs = rooftop_pads()
+        for hall, cx, cy in indoor_halls():
+            z = self.ground_z(cx, cy)
+            prefix = LABEL_PREFIX + "Hall" + hall
+            self.spawn_mesh(self.unreal.Vector(cx, cy, z + 12.0), self.unreal.Vector((hx * 2.0) / 100.0, (hy * 2.0) / 100.0, 0.24), prefix + "_Floor", color=floor_c)
+            self.spawn_mesh(self.unreal.Vector(cx, cy + hy, z + hz * 0.5), self.unreal.Vector((hx * 2.0) / 100.0, 0.4, hz / 100.0), prefix + "_Wall_N", color=wall)
+            self.spawn_mesh(self.unreal.Vector(cx, cy - hy, z + hz * 0.5), self.unreal.Vector((hx * 2.0) / 100.0, 0.4, hz / 100.0), prefix + "_Wall_S", color=wall)
+            self.place_hangar_door_wall(cx - hx, cy, z, hy, prefix + "_Door_W", facing="west")
+            self.place_hangar_door_wall(cx + hx, cy, z, hy, prefix + "_Door_E", facing="east")
+            self.spawn_mesh(self.unreal.Vector(cx, cy, z + hz), self.unreal.Vector((hx * 2.0) / 100.0, (hy * 2.0) / 100.0, 0.28), prefix + "_Roof", color=roof_c)
+            self.place_stairs(cx - hx + 400.0, cy - hy + 600.0, z, hz, prefix + "_Stairs")
+            self.place_lift(cx + hx - 500.0, cy + hy - 700.0, z, hz, prefix + "_Lift")
+            self.spawn_point_light(cx, cy, z + 1100.0, prefix + "_Light", self.unreal.LinearColor(1.0, 0.86, 0.62, 1.0), 22000.0)
+            self.spawn_label("HANGAR " + hall, self.unreal.Vector(cx, cy, z + hz + 280.0), yaw=180.0, size=160.0)
+        for pad in indoor:
+            z = self.ground_z(pad["x"], pad["y"])
+            color = self.unreal.LinearColor(0.75, 0.55, 0.18, 1.0) if pad["loan_skiff"] else self.unreal.LinearColor(0.55, 0.58, 0.62, 1.0)
+            self.place_numbered_pad(pad["x"], pad["y"], z + 18.0, pad["id"], color)
+        for pad in roofs:
+            hall_z = self.ground_z(pad["x"], pad["y"])
+            roof_z = hall_z + INDOOR_HEIGHT + 20.0
+            self.place_numbered_pad(pad["x"], pad["y"], roof_z, pad["id"], self.unreal.LinearColor(0.42, 0.55, 0.48, 1.0))
+        self.spawn_label("INDOOR HANGARS", self.unreal.Vector(INDOOR_HANGAR[0], INDOOR_HANGAR[1], self.ground_z(*INDOOR_HANGAR) + INDOOR_HEIGHT + 520.0), yaw=180.0, size=200.0)
+        self.spawn_label("LOAN SKIFF I-01", self.unreal.Vector(INDOOR_HANGAR[0], INDOOR_HANGAR[1], self.ground_z(*INDOOR_HANGAR) + 260.0), yaw=180.0, size=90.0)
+        counts = pad_counts()
+        log("Indoor hangars: %d fly-in bays, %d rooftop pads. Loan Skiff I-01 at (%.0f, %.0f)" % (
+            counts["indoor"], counts["rooftop"], INDOOR_HANGAR[0], INDOOR_HANGAR[1]
+        ))
+
+    def place_numbered_pad(self, x, y, z, pad_id, color):
+        self.place_pad(x, y, z, PAD_RADIUS_CM, LABEL_PREFIX + "Pad_" + pad_id, color)
+        self.spawn_label(pad_id, self.unreal.Vector(x, y, z + 80.0), yaw=0.0, size=80.0)
+
+    def place_stairs(self, x, y, z, height, prefix):
+        steps = 10
+        rise = height / float(steps)
+        tread = 80.0
+        color = self.unreal.LinearColor(0.45, 0.46, 0.48, 1.0)
+        for i in range(steps):
+            self.spawn_mesh(
+                self.unreal.Vector(x + i * tread, y, z + rise * (i + 0.5)),
+                self.unreal.Vector(0.9, 2.2, rise / 100.0),
+                prefix + "_%02d" % i,
+                color=color,
+            )
+
+    def place_lift(self, x, y, z, height, prefix):
+        self.cylinder(x, y, z, 180.0, height, prefix + "_Shaft", self.unreal.LinearColor(0.25, 0.28, 0.32, 1.0))
+        self.spawn_mesh(
+            self.unreal.Vector(x, y, z + 40.0),
+            self.unreal.Vector(2.4, 2.4, 0.2),
+            prefix + "_Cab",
+            color=self.unreal.LinearColor(0.55, 0.58, 0.62, 1.0),
+        )
+        self.spawn_label("LIFT", self.unreal.Vector(x, y, z + height + 80.0), yaw=0.0, size=70.0)
 
     def place_hangar_door_wall(self, x, cy, z, half_y, prefix, facing):
         wall = self.unreal.LinearColor(0.38, 0.40, 0.43, 1.0)
@@ -1437,30 +1618,24 @@ class EditorContext(object):
         apron = self.unreal.LinearColor(0.34, 0.35, 0.36, 1.0)
         self.spawn_mesh(
             self.unreal.Vector(cx, cy, z + 10.0),
-            self.unreal.Vector(78.0, 62.0, 0.18),
+            self.unreal.Vector(240.0, 160.0, 0.18),
             LABEL_PREFIX + "OutdoorApron",
-            yaw=-38.0,
             color=apron,
         )
-        pads = (
-            (cx - 1800.0, cy + 1400.0, "A"),
-            (cx + 1600.0, cy + 900.0, "B"),
-            (cx - 400.0, cy - 1600.0, "C"),
-            (cx + 2200.0, cy - 1400.0, "D"),
-        )
-        for x, y, name in pads:
-            pz = self.ground_z(x, y)
-            self.place_pad(x, y, pz + 16.0, 1100.0, LABEL_PREFIX + "OutdoorPad_" + name, self.unreal.LinearColor(0.48, 0.50, 0.54, 1.0))
-            self.place_open_bay(x, y, pz, name)
-            self.spawn_point_light(x, y, pz + 80.0, LABEL_PREFIX + "OutdoorPadLight_" + name, self.unreal.LinearColor(0.55, 0.85, 1.0, 1.0), 8000.0)
+        for pad in outdoor_pads():
+            pz = self.ground_z(pad["x"], pad["y"])
+            self.place_numbered_pad(pad["x"], pad["y"], pz + 16.0, pad["id"], self.unreal.LinearColor(0.48, 0.50, 0.54, 1.0))
+            self.place_open_bay(pad["x"], pad["y"], pz, pad["id"])
+            self.spawn_point_light(pad["x"], pad["y"], pz + 80.0, LABEL_PREFIX + "OutdoorPadLight_" + pad["id"], self.unreal.LinearColor(0.55, 0.85, 1.0, 1.0), 6000.0)
         self.spawn_label("OUTDOOR HANGARS", self.unreal.Vector(cx, cy, z + 640.0), yaw=140.0, size=200.0)
-        log("Outdoor hangars placed on the south-east waterfront")
+        log("Outdoor hangars: %d open pads on the south-east waterfront" % len(outdoor_pads()))
 
     def place_open_bay(self, x, y, z, name):
         # Open-air bay: four posts and a light canopy. No walls, no doors.
+        # Posts sit outside the 20 m Holdfast pad so the hull stays clear.
         post = self.unreal.LinearColor(0.40, 0.41, 0.43, 1.0)
         canopy = self.unreal.LinearColor(0.30, 0.32, 0.34, 1.0)
-        offsets = ((-900.0, -900.0), (900.0, -900.0), (-900.0, 900.0), (900.0, 900.0))
+        offsets = ((-1200.0, -1200.0), (1200.0, -1200.0), (-1200.0, 1200.0), (1200.0, 1200.0))
         for i, (ox, oy) in enumerate(offsets):
             self.spawn_mesh(
                 self.unreal.Vector(x + ox, y + oy, z + 280.0),
@@ -1470,7 +1645,7 @@ class EditorContext(object):
             )
         self.spawn_mesh(
             self.unreal.Vector(x, y, z + 580.0),
-            self.unreal.Vector(20.0, 20.0, 0.16),
+            self.unreal.Vector(26.0, 26.0, 0.16),
             LABEL_PREFIX + "OutdoorBay_%s_Canopy" % name,
             color=canopy,
             shadows=True,
@@ -1484,15 +1659,15 @@ class EditorContext(object):
             ang = lerp(-0.15, -1.15, t)
             r = island_radius_at(ang) - 2800.0
             shore.append((math.cos(ang) * r, math.sin(ang) * r))
-        self.segment_road("ShorePath", shore, False, 420.0)
+        self.segment_road("ShorePath", shore, False, PATH_WIDTH)
         grass = self.unreal.LinearColor(0.28, 0.42, 0.22, 1.0)
         patches = (
-            (-13200.0, 1800.0, 900.0),
-            (-4200.0, 2800.0, 800.0),
-            (-12600.0, -7200.0, 860.0),
-            (-2800.0, 1800.0, 740.0),
-            (-9800.0, 5600.0, 700.0),
-            (8600.0, -8200.0, 780.0),
+            (-20000.0, 2000.0, 1100.0),
+            (-8000.0, 4000.0, 1000.0),
+            (-20000.0, -8000.0, 1000.0),
+            (-6000.0, 2000.0, 900.0),
+            (-14000.0, 8000.0, 900.0),
+            (8000.0, -10000.0, 900.0),
         )
         for i, (x, y, radius) in enumerate(patches):
             self.cylinder(x, y, self.ground_z(x, y), radius, 10.0, LABEL_PREFIX + "Grass_%02d" % i, grass)
@@ -1586,12 +1761,15 @@ class EditorContext(object):
 
     def near_built(self, x, y):
         sites = (
-            (PLAZA, PLAZA_RADIUS + RING_WIDTH + 800.0),
-            (NEON_WAKE, 4200.0),
-            (COSMETICS, 3800.0),
-            (QUEST_BOARD, 3200.0),
-            (INDOOR_HANGAR, 4600.0),
-            (OUTDOOR_HANGARS, 5600.0),
+            (PLAZA, PLAZA_RADIUS + RING_RADIUS + RING_WIDTH),
+            (NEON_WAKE, 7000.0),
+            (COSMETICS, 6400.0),
+            (QUEST_BOARD, 5000.0),
+            (INDOOR_HANGAR, 14000.0),
+            ((14000.0, -2200.0), 14000.0),
+            ((2400.0, 16000.0), 14000.0),
+            ((14000.0, 16000.0), 14000.0),
+            (OUTDOOR_HANGARS, 15000.0),
         )
         for (sx, sy), radius in sites:
             if math.hypot(x - sx, y - sy) < radius:
@@ -1614,12 +1792,12 @@ class EditorContext(object):
             ("Haven_Hangar", INDOOR_HANGAR, "Hangar"),
             ("Haven_IndoorHangars", INDOOR_HANGAR, "Hangar"),
             ("Haven_LoanSkiffPad", INDOOR_HANGAR, "LandingPad"),
-            ("Haven_LandingPad_A", (INDOOR_HANGAR[0] - 200.0, INDOOR_HANGAR[1] + 1400.0), "LandingPad"),
-            ("Haven_LandingPad_B", (INDOOR_HANGAR[0] - 200.0, INDOOR_HANGAR[1] - 1400.0), "LandingPad"),
             ("Haven_OutdoorHangars", OUTDOOR_HANGARS, "Hangar"),
-            ("Haven_OutdoorPad_A", (OUTDOOR_HANGARS[0] - 1800.0, OUTDOOR_HANGARS[1] + 1400.0), "LandingPad"),
-            ("Haven_OutdoorPad_B", (OUTDOOR_HANGARS[0] + 1600.0, OUTDOOR_HANGARS[1] + 900.0), "LandingPad"),
         )
+        extra = []
+        for pad in all_landing_pads():
+            extra.append(("Haven_Pad_" + pad["id"], (pad["x"], pad["y"]), "LandingPad"))
+        sites = sites + tuple(extra)
         for marker_id, (x, y), _kind in sites:
             z = self.ground_z(x, y) + 40.0
             loc = self.unreal.Vector(x, y, z)
@@ -1824,8 +2002,15 @@ class EditorContext(object):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if "--heightmap-only" in argv:
-        generate_heightmaps()
+    if "--layout-only" in argv or "--heightmap-only" in argv:
+        counts = pad_counts()
+        log("Pads indoor=%d outdoor=%d rooftop=%d total=%d" % (
+            counts["indoor"], counts["outdoor"], counts["rooftop"], counts["total"]
+        ))
+        log("Loan Skiff I-01 at (%.0f, %.0f)" % INDOOR_HANGAR)
+        log("Island diameter %.0f m" % (ISLAND_RADIUS_CM * 2.0 / 100.0))
+        if "--heightmap-only" in argv:
+            generate_heightmaps()
         return 0
     try:
         import unreal  # noqa: F401

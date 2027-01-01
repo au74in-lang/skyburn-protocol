@@ -4,7 +4,9 @@ Skyburns World. Greybox generator for the approved Haven island hub.
 
 This pass creates a **new** map, `/Game/Maps/L_Haven_Island`. Existing `/Game/Maps/L_Haven` stays untouched. Gameplay, movement, and camera code are not changed.
 
-Approved design notes live on `cursor/haven-safe-zone-design-796a` in `docs/design/haven/HAVEN_PLAN.md`. Austin's later layout call replaces Dock Row: Haven has ships, not boats. The south-east shore is **outdoor hangars**. The east district is **indoor hangars**.
+Approved design notes live on `cursor/haven-safe-zone-design-796a` in `docs/design/haven/HAVEN_PLAN.md`. Austin's later layout call replaces Dock Row: Haven has ships, not boats. The south-east shore is **outdoor hangars**. The east district is **indoor hangars**. Hangar roofs carry extra landing pads.
+
+Haven is multiplayer and must hold **50 players**, each possibly with a ship. The greybox provides **60 numbered landing spots**.
 
 Haven rules for this hub: real-money cosmetics, scrip casino, and quests. No selling. No cargo banking. No combat.
 
@@ -29,10 +31,11 @@ Same generator, alternate path:
 
 In the editor: **Tools → Execute Python Script** → `Content/Python/build_haven_island.py`.
 
-Heightmap only, no Unreal:
+Heightmap and pad counts only, no Unreal:
 
 ```bat
 python D:/Projects/Driftwake/Content/Python/build_haven_island.py --heightmap-only
+python D:/Projects/Driftwake/Content/Python/build_haven_island.py --layout-only
 ```
 
 Watch the Output Log for `[Haven Island]` lines. Enable **Python Editor Script Plugin**, **Editor Scripting Utilities**, **Water**, **Landmass**, and **PCG** if the editor asks.
@@ -46,40 +49,67 @@ The script is safe to rerun. Actors labeled `HI_*` are cleared and rebuilt. `L_H
 1. Heightmap `HM_HavenIsland.png` and `.r16` (505×505, 16-bit) from an island falloff plus noise. Sea level is 0. Mid grey 32768 is landscape Z 0.
 2. `/Game/Maps/L_Haven_Island` with a Landscape. UE 5.9 `LandscapeEditorSubsystem.create_landscape` and `import_heightmap_from_file` are tried first, then `set_heightmap_data`, then `LandscapeProxy.landscape_import_heightmap_from_render_target`. If none of those stick, height-sampled greybox tiles keep the island walkable.
 3. Water Body Ocean when the Water plugin is on. Otherwise a large sea plane.
-4. Ring road and district connectors as spline meshes when the editor allows it, otherwise segmented road slabs.
+4. Ring road, district connectors, and ship approach lanes as spline meshes when the editor allows it, otherwise segmented road slabs.
 5. District blockout from engine shapes, plus project meshes when they exist (`SM_Casino*`, `SM_DisplayCase`).
-6. TextRender labels for each district.
-7. Player Start inside the indoor hangar, west of the Loan Skiff pad.
+6. TextRender labels for each district and every numbered pad.
+7. Player Start inside hangar A, west of the Loan Skiff pad.
 8. Dusk lighting: Sky Atmosphere, Directional Light, Sky Light, Exponential Height Fog. Shadows stay on but cheaper: shorter dynamic shadow distance, no contact shadows, no shadow-casting fill lights, no volumetric clouds.
-9. PCG volumes if the PCG plugin is enabled, plus instanced-style rock and tree scatter from basic shapes.
+9. PCG volumes if the PCG plugin is enabled, plus rock and tree scatter from basic shapes.
 10. Orthographic SceneCapture2D satellite map for the in-game planet map.
 
 `WorldLayoutActor` is placed with `bAuthoredMap` so runtime greybox does not rebuild the old inland Haven. `HavenGameMode` is set on the new map when the class is loaded.
 
+## Island dimensions
+
+Units are Unreal centimeters. North is **+Y**. East is **+X**. Sea level is **Z = 0**.
+
+| Measure | Value |
+| --- | --- |
+| Island diameter | **800 m** (radius 40000 cm, warped coast) |
+| Previous greybox diameter | 680 m. Grown only as needed for 60 Holdfast pads and 50-player walk space |
+| Landscape coverage | **1008 m** at scale `200, 200, 100` |
+| Plaza Market | radius 7200 cm (**144 m** across) |
+| Ring road | radius 9800 cm, width 1400 cm |
+| District paths | width 800 cm |
+| Ship approach lanes | width 1800 cm |
+
+## Landing capacity
+
+Holdfast is the largest ship class: about **14 m long, 8 m wide**. Every pad is **20 m** across (`PAD_RADIUS_CM` 1000). Center spacing is **34 m**, so two Holdfast hulls cannot overlap. Pads are numbered.
+
+| Group | Count | IDs | Where |
+| --- | --- | --- | --- |
+| Indoor fly-in bays | **20** | `I-01` … `I-20` | Four enclosed halls on the east, 5 bays each. Big doors. Ships fly in. |
+| Outdoor open pads | **28** | `O-01` … `O-28` | South-east waterfront apron, 7×4 grid, open-air bays |
+| Rooftop pads | **12** | `R-01` … `R-12` | Three pads on each hangar roof. Stairs and a lift per hall |
+| **Total** | **60** | | Headroom above 50 ships |
+
+Players choose indoor, outdoor, or rooftop. Approach lanes keep taxiing ships off the pad rows.
+
+**Loan Skiff default spawn stays `(2400, -2200)`.** That pad is indoor bay **I-01** in hangar A, matching the current GameMode ship spawn.
+
 ## Coordinates and layout
 
-Units are Unreal centimeters. North is **+Y**. East is **+X**. Sea level is **Z = 0**. Island diameter is about **680 m** (radius 34000 cm, with a warped coast). Landscape coverage is **1008 m** at scale `200, 200, 100`.
-
-The Loan Skiff pad stays at `(2400, -2200)` so the current GameMode ship spawn still lands in the indoor hangar. Plaza Market sits west of that hangar so the ring road does not swallow the pad.
+The Loan Skiff pad stays at `(2400, -2200)` so the current GameMode ship spawn still lands in the indoor hangar. Plaza Market sits west of that hangar so the widened ring road does not swallow the pad.
 
 | Site | Location (cm) | Notes |
 | --- | --- | --- |
 | Island center / landscape origin | `(0, 0)` | Ocean around the plot |
-| Plaza Market | `(-9000, -2200)` | Circular deck, radius 4200. Cosmetic-only stalls |
-| Ring road | radius 6200 around plaza | Width 900. Every district meets this loop |
-| Neon Wake | `(-16800, 5600)` | North-west. Tall round neon towers plus a walk-in hall and four scrip tables |
-| Cosmetics | `(-18800, -1800)` | West. Round multi-level boutiques. Real-money store only |
-| Quest Board | `(-8800, -12400)` | South. Large holographic board. Mira Quill and Orrin Bell stands |
-| Indoor hangars | `(2400, -2200)` | East. Enclosed buildings, big doors, interior pads |
-| Loan Skiff pad | `(2400, -2200)` | Inside the indoor hangar |
-| Player Start | `(900, -2200)` | Indoor hangar, facing the Skiff pad |
-| Indoor pad N | `(2200, -800)` | Interior landing pad |
-| Indoor pad S | `(2200, -3600)` | Interior landing pad |
-| Outdoor hangars | `(16800, -15600)` | South-east waterfront. Open-air pads and bays |
-| Outdoor pad A | `(15000, -14200)` | Open-air |
-| Outdoor pad B | `(18400, -14700)` | Open-air |
-| Outdoor pad C | `(16400, -17200)` | Open-air |
-| Outdoor pad D | `(19000, -17000)` | Open-air |
+| Plaza Market | `(-16000, -2000)` | Circular deck, radius 7200. 18 cosmetic-only stalls |
+| Ring road | radius 9800 around plaza | Width 1400. Every district meets this loop |
+| Neon Wake | `(-25000, 10000)` | North-west. Tall round neon towers. Casino floor 42 m × 30 m |
+| Casino tables | hall at Neon Wake | 3 roulette, 3 blackjack, 8 slots, 2 dice. Scrip only |
+| Cosmetics | `(-28000, -2000)` | West. Six round multi-level boutiques and a wide fitting floor |
+| Relay quest | `(-16000, -16000)` | South. Holo board plus 6 Relay terminals. Mira Quill and Orrin Bell stands |
+| Indoor hangars | halls A–D | East. Enclosed, fly-in doors |
+| Hangar A | `(2400, -2200)` | Contains Loan Skiff pad I-01 |
+| Hangar B | `(14000, -2200)` | Indoor bays |
+| Hangar C | `(2400, 16000)` | Indoor bays |
+| Hangar D | `(14000, 16000)` | Indoor bays |
+| Loan Skiff pad I-01 | `(2400, -2200)` | Inside hangar A |
+| Player Start | `(1200, -2200)` | Hangar A, facing the Skiff pad |
+| Outdoor hangars | `(18000, -20000)` | South-east waterfront. 28 open pads |
+| Rooftop pads | on halls A–D | 12 pads. Stairs and lifts down to the hangar floor |
 
 ```
                          WATER
@@ -88,18 +118,18 @@ The Loan Skiff pad stays at `(2400, -2200)` so the current GameMode ship spawn s
          ~~     tall neon towers         ~~
         ~~                               ~~
        ~~  COSMETICS     RING ROAD        ~~
-       ~~  (west)      PLAZA MARKET       ~~  INDOOR HANGARS (east)
-       ~~                 |               ~~  enclosed, Loan Skiff
-        ~~          QUEST BOARD           ~~
+       ~~  (west)      PLAZA MARKET       ~~  INDOOR HANGARS A-D (east)
+       ~~                 |               ~~  20 fly-in bays, Loan Skiff I-01
+        ~~          RELAY QUEST           ~~  12 rooftop pads
          ~~           (south)             ~~
-           ~~              OUTDOOR HANGARS ~~
-              ~~~     SE waterfront     ~~~
+           ~~           OUTDOOR PADS      ~~
+              ~~~     28 pads, SE shore ~~~
                          WATER
 ```
 
-Paths and greenery link the plaza ring, indoor hangars, outdoor hangars, and the shore. Players choose whether to land on an outdoor pad or fly into an indoor hangar. There is no Dock Row, no pier, and no boat.
+Paths and greenery link the plaza ring, indoor hangars, outdoor pads, and the shore. There is no Dock Row, no pier, and no boat.
 
-Walk from plaza to the indoor hangar is about 114 m, under two minutes.
+Walk from plaza to hangar A is about 184 m.
 
 ## Landscape import fallback
 
@@ -121,7 +151,7 @@ The generator places `HI_MapCapture` (SceneCapture2D, orthographic, looking down
 - `Content/Planets/HavenIsland/T_HavenIsland_Map.png`
 - `/Game/Planets/HavenIsland/T_HavenIsland_Map` when import succeeds
 
-Ortho width is 92000 cm so the island and a ring of ocean fit the square capture. Recapture by rerunning the script after lighting or blockout tweaks.
+Ortho width is 98000 cm so the 800 m island and a ring of ocean fit the square capture. Recapture by rerunning the script after lighting or blockout tweaks.
 
 ## What to tune
 
@@ -129,17 +159,18 @@ All of these live at the top of `Content/Python/build_haven_island.py`.
 
 | Tunable | Default | Effect |
 | --- | --- | --- |
-| `ISLAND_RADIUS_CM` | 34000 | Island size. Keep the diameter between 600 m and 800 m |
+| `ISLAND_RADIUS_CM` | 40000 | Island size. Current diameter 800 m |
+| `PAD_RADIUS_CM` / `PAD_SPACING_CM` | 1000 / 3400 | Holdfast pad size and spacing |
+| `INDOOR_BAY_COUNT` / `OUTDOOR_PAD_COUNT` / `ROOFTOP_PAD_COUNT` | 20 / 28 / 12 | Documented capacity. Layout functions own the actual lists |
 | `LANDSCAPE_SCALE_XY` | 200 | Terrain coverage. 505 verts × 200 cm ≈ 1008 m |
 | `LANDSCAPE_SCALE_Z` | 100 | Height range. Raise for taller cliffs |
-| `CLIFF_HEIGHT_CM` | 980 | Low cliff strength on the north-west and south-west rims |
-| `PLAZA` / `RING_RADIUS` | `(-9000, -2200)` / 6200 | Hub size and walk loop |
-| `INDOOR_HANGAR` | `(2400, -2200)` | Keep this on the GameMode Loan Skiff spawn until gameplay moves that spawn |
-| `OUTDOOR_HANGARS` | `(16800, -15600)` | South-east waterfront apron |
-| `INDOOR_HEIGHT` / `DOOR_WIDTH` / `DOOR_HEIGHT` | 1600 / 1800 / 1200 | Enclosed hangar volume and fly-in doors |
+| `PLAZA` / `PLAZA_RADIUS` / `RING_RADIUS` | `(-16000, -2000)` / 7200 / 9800 | Hub size and walk loop |
+| `INDOOR_HANGAR` | `(2400, -2200)` | Loan Skiff I-01. Keep on the GameMode spawn until gameplay moves it |
+| `OUTDOOR_HANGARS` | `(18000, -20000)` | South-east waterfront apron |
+| `INDOOR_HEIGHT` / `DOOR_WIDTH` / `DOOR_HEIGHT` | 1800 / 2200 / 1400 | Enclosed hangar volume and fly-in doors |
 | Sun pitch / yaw | -12 / 215 | Dusk angle |
 | `dynamic_shadow_distance_*` | 12000 | Cheaper shadows. Lower to lighten cost |
-| `CAPTURE_ORTHO_WIDTH` | 92000 | Satellite framing |
+| `CAPTURE_ORTHO_WIDTH` | 98000 | Satellite framing |
 
 After a tune, rerun the generator. Do not hand-edit `L_Haven` for this island.
 
@@ -148,15 +179,17 @@ After a tune, rerun the generator. Do not hand-edit `L_Haven` for this island.
 These stay in gameplay / loot / UI code, which this World pass does not edit:
 
 - `ASkyburnProtocolGameMode::SpawnHavenServices` still places Mira, Orrin, and the cosmetics vendor at the old inland Haven coordinates.
-- `SpawnStarterShipFor` still spawns the Loan Skiff at `(2400, -2200, 80)`. That pad is inside the new indoor hangar on purpose.
+- `SpawnStarterShipFor` still spawns the Loan Skiff at `(2400, -2200, 80)`. That pad is indoor bay I-01.
 - `UPlanetMapWidget` still uses the old Haven marker fallbacks until it reads the new `Haven_*` world markers or `T_HavenIsland_Map`.
 - Game Default Map stays `/Game/Maps/L_Haven` until Austin switches Play to `L_Haven_Island`.
+- Casino gameplay still talks to one actor per game type until loot code accepts the extra tables.
 
 ## Play check on L_Haven_Island
 
 1. Open `/Game/Maps/L_Haven_Island`.
-2. Confirm ocean around a small island, plaza and ring road, Neon Wake north-west, Cosmetics west, Quest Board south.
-3. Walk east into the indoor hangar. Player Start is beside the Loan Skiff pad. Big doors face the plaza and the east shore.
-4. Walk the shore path to the south-east outdoor hangars. Pads and open bays sit on the waterfront. No piers, no boats.
-5. Confirm dusk sun, readable labels, and no combat volumes.
-6. Confirm `Content/Planets/HavenIsland/T_HavenIsland_Map.png` shows the island from above.
+2. Confirm ocean around an 800 m island, wide plaza and ring road, Neon Wake north-west, Cosmetics west, Relay quest south.
+3. Walk east into hangar A. Player Start is beside Loan Skiff pad I-01. Count indoor bays I-01 through I-20.
+4. Take the stairs or lift to a rooftop pad R-01 through R-12.
+5. Walk the shore path to the south-east outdoor pads O-01 through O-28. No piers, no boats.
+6. Confirm dusk sun, readable labels, and no combat volumes.
+7. Confirm `Content/Planets/HavenIsland/T_HavenIsland_Map.png` shows the island from above.
