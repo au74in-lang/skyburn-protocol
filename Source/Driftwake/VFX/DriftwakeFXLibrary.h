@@ -25,5 +25,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Driftwake|FX", meta = (WorldContext = "WorldContext"))
 	static void SpawnFX(UObject* WorldContext, EDriftwakeFX FX, const FVector& Location, const FRotator& Rotation);
 
+	/** Extra look FX. Missing Niagara systems stay silent. Does not change the EDriftwakeFX contract. */
+	UFUNCTION(BlueprintCallable, Category = "Driftwake|FX", meta = (WorldContext = "WorldContext"))
+	static void SpawnNamedFX(UObject* WorldContext, FName FXName, const FVector& Location, const FRotator& Rotation);
+
 	static FString SystemPathFor(EDriftwakeFX FX);
+	static FString NamedSystemPathFor(FName FXName);
 };
