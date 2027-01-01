@@ -500,6 +500,8 @@ void ASkyburnProtocolShipPawn::SetupPlayerInputComponent(UInputComponent* Player
 		PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &ASkyburnProtocolShipPawn::StopPrecision);
 		PlayerInputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASkyburnProtocolShipPawn::ToggleTablet);
 		PlayerInputComponent->BindKey(EKeys::H, IE_Pressed, this, &ASkyburnProtocolShipPawn::ToggleLandedHold);
+	PlayerInputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASkyburnProtocolShipPawn::StartSeatSwitchHold);
+	PlayerInputComponent->BindKey(EKeys::R, IE_Released, this, &ASkyburnProtocolShipPawn::StopSeatSwitchHold);
 		PlayerInputComponent->BindKey(EKeys::LeftControl, IE_Pressed, this, &ASkyburnProtocolShipPawn::DivePressed);
 		PlayerInputComponent->BindKey(EKeys::LeftControl, IE_Released, this, &ASkyburnProtocolShipPawn::DiveReleased);
 		PlayerInputComponent->BindKey(EKeys::C, IE_Pressed, this, &ASkyburnProtocolShipPawn::DivePressed);
@@ -559,7 +561,14 @@ void ASkyburnProtocolShipPawn::Lift(const FInputActionValue& Value)
 	LiftAxis = Value.Get<float>();
 }
 
-void ASkyburnProtocolShipPawn::StartBoost() { bBoost = true; }
+void ASkyburnProtocolShipPawn::StartBoost()
+{
+	if (BoostCooldownRemaining <= 0.f && ActiveSeatIndex == 0)
+	{
+		bBoost = true;
+		if (BoostBurstRemaining <= 0.f) { BoostBurstRemaining = 2.5f; }
+	}
+}
 void ASkyburnProtocolShipPawn::StopBoost() { bBoost = false; }
 void ASkyburnProtocolShipPawn::StartPrecision() { bPrecision = true; }
 void ASkyburnProtocolShipPawn::StopPrecision() { bPrecision = false; }
@@ -1298,6 +1307,11 @@ bool ASkyburnProtocolShipPawn::IsCombatAllowed() const
 
 void ASkyburnProtocolShipPawn::ApplyShipDamage(float Damage, AActor* InstigatorActor)
 {
+	if (ShipId == ESkyburnProtocolShipId::LoanSkiff)
+	{
+		// LoanSkiff is indestructible
+		return;
+	}
 	(void)InstigatorActor;
 	if (!HasAuthority() || Damage <= 0.f || !IsCombatAllowed())
 	{
@@ -1513,6 +1527,27 @@ void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 
 	PollFallbackKeys();
 	UpdateFlipRecovery(DeltaSeconds);
+	if (BoostCooldownRemaining > 0.f) { BoostCooldownRemaining = FMath::Max(0.f, BoostCooldownRemaining - DeltaSeconds); }
+	if (bBoost)
+	{
+		BoostBurstRemaining -= DeltaSeconds;
+		if (BoostBurstRemaining <= 0.f)
+		{
+			bBoost = false;
+			BoostBurstRemaining = 0.f;
+			BoostCooldownRemaining = 4.0f;
+		}
+	}
+	if (IsLocallyControlled() && bSeatSwitchHolding)
+	{
+		SeatSwitchHoldTime += DeltaSeconds;
+		if (SeatSwitchHoldTime >= 2.0f)
+		{
+			bSeatSwitchHolding = false;
+			SeatSwitchHoldTime = 0.f;
+			SwitchSeat();
+		}
+	}
 	UpdateChaseCamera(DeltaSeconds);
 	SendLocalInput();
 	UpdateEngineStartup(DeltaSeconds);
@@ -1556,4 +1591,23 @@ void ASkyburnProtocolShipPawn::TogglePerspective()
 	bFirstPerson = !bFirstPerson;
 	FollowCamera->SetActive(!bFirstPerson);
 	CockpitCamera->SetActive(bFirstPerson);
+}
+
+void ASkyburnProtocolShipPawn::StartSeatSwitchHold()
+{
+	bSeatSwitchHolding = true;
+	SeatSwitchHoldTime = 0.f;
+}
+
+void ASkyburnProtocolShipPawn::StopSeatSwitchHold()
+{
+	bSeatSwitchHolding = false;
+	SeatSwitchHoldTime = 0.f;
+}
+
+void ASkyburnProtocolShipPawn::SwitchSeat()
+{
+	ActiveSeatIndex = (ActiveSeatIndex == 0) ? 1 : 0;
+	if (ActiveSeatIndex != 0) { bBoost = false; }
+	UE_LOG(LogTemp, Log, TEXT("SHIPSEAT switched to %s"), ActiveSeatIndex == 0 ? TEXT("Pilot (Front)") : TEXT("Passenger (Rear)"));
 }

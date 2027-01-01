@@ -873,13 +873,27 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 
 	APawn* Pawn = Player->GetPawn();
 	const FVector Base = Pawn ? Pawn->GetActorLocation() : FVector(0.f, 0.f, 120.f);
-	const FVector ShipLoc = (Planet == ESkyburnProtocolPlanet::Haven)
-		? FVector(2400.f, -2200.f, 80.f)
-		: Base + FVector(400.f, 0.f, 80.f);
+	FVector ShipLoc = (Planet == ESkyburnProtocolPlanet::Haven)
+		? FVector(2400.f, -2200.f, 560.f)
+		: Base + FVector(650.f, 0.f, 200.f);
+	// Trace down to land flush on pad I-01 or planet landing pad
+	if (UWorld* World = GetWorld())
+	{
+		FHitResult PadHit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(SpawnStarterShipPad), false);
+		if (Pawn) { Q.AddIgnoredActor(Pawn); }
+		const FVector Start(ShipLoc.X, ShipLoc.Y, ShipLoc.Z + 1200.f);
+		const FVector End(ShipLoc.X, ShipLoc.Y, ShipLoc.Z - 2000.f);
+		if (World->LineTraceSingleByChannel(PadHit, Start, End, ECC_WorldStatic, Q))
+		{
+			ShipLoc.Z = PadHit.ImpactPoint.Z + 110.f;
+		}
+	}
+	const FRotator ShipRot = (Planet == ESkyburnProtocolPlanet::Haven) ? FRotator(0.f, -90.f, 0.f) : FRotator(0.f, 0.f, 0.f);
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	if (ASkyburnProtocolShipPawn* Ship = GetWorld()->SpawnActor<ASkyburnProtocolShipPawn>(ASkyburnProtocolShipPawn::StaticClass(), ShipLoc, FRotator(0.f, 180.f, 0.f), Params))
+	if (ASkyburnProtocolShipPawn* Ship = GetWorld()->SpawnActor<ASkyburnProtocolShipPawn>(ASkyburnProtocolShipPawn::StaticClass(), ShipLoc, ShipRot, Params))
 	{
 		ESkyburnProtocolShipId ShipId = ESkyburnProtocolShipId::LoanSkiff;
 		if (ASkyburnProtocolPlayerState* PS = Player->GetPlayerState<ASkyburnProtocolPlayerState>())

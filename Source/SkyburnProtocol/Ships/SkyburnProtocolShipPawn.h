@@ -77,6 +77,15 @@ public:
 	bool IsEngineStarting() const { return bEngineStarting; }
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
+	int32 GetActiveSeatIndex() const { return ActiveSeatIndex; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	void SwitchSeat();
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	float GetBoostCooldownRemaining() const { return BoostCooldownRemaining; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
 	bool IsLanded() const { return bLanded; }
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
@@ -119,6 +128,8 @@ protected:
 	void StopBoost();
 	void Fire();
 	void StartExitHold();
+	void StartSeatSwitchHold();
+	void StopSeatSwitchHold();
 	void StopExitHold();
 	void Bail();
 	void TogglePerspective();
@@ -311,6 +322,11 @@ protected:
 	bool bPrecision = false;
 	bool bEngineHold = false;
 	bool bExitHolding = false;
+	bool bSeatSwitchHolding = false;
+	float SeatSwitchHoldTime = 0.f;
+	int32 ActiveSeatIndex = 0;
+	float BoostBurstRemaining = 0.f;
+	float BoostCooldownRemaining = 0.f;
 	bool bTabletOpen = false;
 	bool bHoldOpen = false;
 	bool bFirstPerson = false;
