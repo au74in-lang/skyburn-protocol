@@ -114,6 +114,12 @@ protected:
 	void ToggleCrouch();
 	void StartADS();
 	void StopADS();
+	void StartAltFreeLook();
+	void StopAltFreeLook();
+	void BeginFreeLook(bool bFromAlt);
+	void EndFreeLook(bool bFromAlt);
+	bool IsGunDrawn() const;
+	void TickFreeLook(float DeltaSeconds);
 	void TogglePerspective();
 	void SwapShoulder();
 	void Interact();
@@ -214,6 +220,14 @@ protected:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Skyburn Protocol")
 	bool bADS = false;
 
+	bool bFreeLook = false;
+	bool bFreeLookAlt = false;
+	bool bFreeLookRMB = false;
+	bool bFreeLookReturning = false;
+	float FreeLookLockedYaw = 0.f;
+	float FreeLookReturnElapsed = 0.f;
+	float FreeLookReturnStartYaw = 0.f;
+
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Skyburn Protocol")
 	bool bSprinting = false;
 
@@ -229,7 +243,7 @@ protected:
 	float CameraFOV = 103.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
-	ESkyburnProtocolHeadBob HeadBob = ESkyburnProtocolHeadBob::Low;
+	ESkyburnProtocolHeadBob HeadBob = ESkyburnProtocolHeadBob::None;
 
 	float HeadBobTime = 0.f;
 	FVector HeadBobOffset = FVector::ZeroVector;

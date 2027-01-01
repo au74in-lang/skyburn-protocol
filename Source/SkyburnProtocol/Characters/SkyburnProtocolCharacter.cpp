@@ -1,6 +1,8 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Characters/SkyburnProtocolCharacter.h"
+#include "InputCoreTypes.h"
+#include "Components/InputComponent.h"
 #include "Characters/VaultComponent.h"
 #include "Core/Interactable.h"
 #include "Combat/SkyburnProtocolCombatLibrary.h"
@@ -60,10 +62,11 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 
 	bUseControllerRotationPitch = false;
-	bUseControllerRotationYaw = false;
+	// Camera locked behind the character: mouse X turns the character and camera together.
+	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
 
-	GetCharacterMovement()->bOrientRotationToMovement = true;
+	GetCharacterMovement()->bOrientRotationToMovement = false;
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 500.f, 0.f);
 	GetCharacterMovement()->JumpZVelocity = SkyburnProtocolConstants::JumpVelocity;
 	GetCharacterMovement()->AirControl = 0.23f;
@@ -80,7 +83,10 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 	CameraBoom->TargetArmLength = 200.f;
 	CameraBoom->bUsePawnControlRotation = true;
 	CameraBoom->SocketOffset = FVector(0.f, 70.f, 55.f);
-	CameraBoom->bEnableCameraLag = true;
+	CameraBoom->bEnableCameraLag = false;
+	CameraBoom->bEnableCameraRotationLag = false;
+	CameraBoom->CameraLagSpeed = 0.f;
+	CameraBoom->CameraRotationLagSpeed = 0.f;
 	CameraBoom->bDoCollisionTest = true;
 	CameraBoom->ProbeSize = 12.f;
 	CameraBoom->ProbeChannel = ECC_Camera;
@@ -98,7 +104,7 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 	FirstPersonCamera->SetFieldOfView(SkyburnProtocolConstants::DefaultCameraFOV);
 
 	CameraFOV = SkyburnProtocolConstants::DefaultCameraFOV;
-	HeadBob = ESkyburnProtocolHeadBob::Low;
+	HeadBob = ESkyburnProtocolHeadBob::None;
 
 	VaultComponent = CreateDefaultSubobject<UVaultComponent>(TEXT("VaultComponent"));
 	MotionWarping = CreateDefaultSubobject<UMotionWarpingComponent>(TEXT("MotionWarping"));
@@ -142,6 +148,13 @@ void ASkyburnProtocolCharacter::BeginPlay()
 	CrouchWalkClip = FoundCrouchWalk;
 	BindCrouchPose();
 	ApplyCameraMode();
+	if (USkyburnProtocolGameInstance* GI = Cast<USkyburnProtocolGameInstance>(GetGameInstance()))
+	{
+		HeadBob = static_cast<ESkyburnProtocolHeadBob>(FMath::Clamp(GI->SavedHeadBob, 0, 2));
+		CameraFOV = FMath::Clamp(GI->SavedCameraFOV, SkyburnProtocolConstants::MinCameraFOV, SkyburnProtocolConstants::MaxCameraFOV);
+		ApplyCameraMode();
+		UE_LOG(LogTemp, Log, TEXT("CAMSETTINGS loaded headbob=%d fov=%.0f lag=%d rotlag=%d"), GI->SavedHeadBob, CameraFOV, CameraBoom && CameraBoom->bEnableCameraLag ? 1 : 0, CameraBoom && CameraBoom->bEnableCameraRotationLag ? 1 : 0);
+	}
 	InitAbilityActor();
 	CameraShake = NewObject<USkyburnProtocolCameraShake>(this, TEXT("CameraShake"));
 }
@@ -157,6 +170,7 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 	UpdateLocomotionClip();
 	TickCrouchPose(DeltaSeconds);
 	TickPlateUse(DeltaSeconds);
+	TickFreeLook(DeltaSeconds);
 	UpdateInteractPrompt();
 	TrySprintVault();
 	TickVitals(DeltaSeconds);
@@ -338,6 +352,10 @@ void ASkyburnProtocolCharacter::BindInput(UInputComponent* PlayerInputComponent)
 		EIC->BindAction(Config->Crouch, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::ToggleCrouch);
 		EIC->BindAction(Config->ADS, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::StartADS);
 		EIC->BindAction(Config->ADS, ETriggerEvent::Completed, this, &ASkyburnProtocolCharacter::StopADS);
+		PlayerInputComponent->BindKey(EKeys::LeftAlt, IE_Pressed, this, &ASkyburnProtocolCharacter::StartAltFreeLook);
+		PlayerInputComponent->BindKey(EKeys::LeftAlt, IE_Released, this, &ASkyburnProtocolCharacter::StopAltFreeLook);
+		PlayerInputComponent->BindKey(EKeys::RightAlt, IE_Pressed, this, &ASkyburnProtocolCharacter::StartAltFreeLook);
+		PlayerInputComponent->BindKey(EKeys::RightAlt, IE_Released, this, &ASkyburnProtocolCharacter::StopAltFreeLook);
 		EIC->BindAction(Config->TogglePerspective, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::TogglePerspective);
 		EIC->BindAction(Config->SwapShoulder, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::SwapShoulder);
 		EIC->BindAction(Config->Interact, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::Interact);
@@ -398,7 +416,9 @@ void ASkyburnProtocolCharacter::Move(const FInputActionValue& Value)
 	const FVector2D Axis = Value.Get<FVector2D>();
 	if (Controller)
 	{
-		const FRotator Yaw(0.f, Controller->GetControlRotation().Yaw, 0.f);
+		// Free look: movement stays relative to the facing locked when free look began.
+		const float MoveYaw = (bFreeLook || bFreeLookReturning) ? FreeLookLockedYaw : Controller->GetControlRotation().Yaw;
+		const FRotator Yaw(0.f, MoveYaw, 0.f);
 		const FVector Forward = FRotationMatrix(Yaw).GetUnitAxis(EAxis::X);
 		const FVector Right = FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y);
 		AddMovementInput(Forward, Axis.Y);
@@ -684,8 +704,109 @@ void ASkyburnProtocolCharacter::SyncMeshToCapsule()
 	}
 }
 
+bool ASkyburnProtocolCharacter::IsGunDrawn() const
+{
+	const UInventoryComponent* Inv = GetInventory();
+	if (!Inv)
+	{
+		return false;
+	}
+	const int32 Active = Inv->GetActiveHotbarIndex();
+	if (Active != 0 && Active != 1)
+	{
+		return false;
+	}
+	const FSkyburnProtocolItemStack Held = Inv->GetHotbarSlot(Active);
+	return Held.IsValid() && Held.ItemId.ToString().StartsWith(TEXT("gun-"));
+}
+
+void ASkyburnProtocolCharacter::BeginFreeLook(bool bFromAlt)
+{
+	if (bFromAlt) { bFreeLookAlt = true; } else { bFreeLookRMB = true; }
+	if (bFreeLook)
+	{
+		return;
+	}
+	bFreeLook = true;
+	bFreeLookReturning = false;
+	FreeLookLockedYaw = GetActorRotation().Yaw;
+	bUseControllerRotationYaw = false;
+	if (GetCharacterMovement())
+	{
+		GetCharacterMovement()->bOrientRotationToMovement = false;
+	}
+	UE_LOG(LogTemp, Log, TEXT("FREELOOK begin source=%s lockedYaw=%.1f"), bFromAlt ? TEXT("Alt") : TEXT("RMB"), FreeLookLockedYaw);
+}
+
+void ASkyburnProtocolCharacter::EndFreeLook(bool bFromAlt)
+{
+	if (bFromAlt) { bFreeLookAlt = false; } else { bFreeLookRMB = false; }
+	if (!bFreeLook || bFreeLookAlt || bFreeLookRMB)
+	{
+		return;
+	}
+	bFreeLook = false;
+	if (Controller)
+	{
+		bFreeLookReturning = true;
+		FreeLookReturnElapsed = 0.f;
+		FreeLookReturnStartYaw = Controller->GetControlRotation().Yaw;
+	}
+	else
+	{
+		ApplyCameraMode();
+	}
+	UE_LOG(LogTemp, Log, TEXT("FREELOOK end"));
+}
+
+void ASkyburnProtocolCharacter::StartAltFreeLook()
+{
+	BeginFreeLook(true);
+}
+
+void ASkyburnProtocolCharacter::StopAltFreeLook()
+{
+	EndFreeLook(true);
+}
+
+void ASkyburnProtocolCharacter::TickFreeLook(float DeltaSeconds)
+{
+	if (bFreeLook)
+	{
+		bUseControllerRotationYaw = false;
+		if (GetCharacterMovement())
+		{
+			GetCharacterMovement()->bOrientRotationToMovement = false;
+		}
+		return;
+	}
+	if (!bFreeLookReturning || !Controller)
+	{
+		return;
+	}
+	FreeLookReturnElapsed += DeltaSeconds;
+	const float Alpha = FMath::Clamp(FreeLookReturnElapsed / 0.2f, 0.f, 1.f);
+	const float TargetYaw = GetActorRotation().Yaw;
+	const float DeltaYaw = FMath::FindDeltaAngleDegrees(FreeLookReturnStartYaw, TargetYaw);
+	const float Eased = FMath::InterpEaseInOut(0.f, 1.f, Alpha, 2.f);
+	FRotator Rot = Controller->GetControlRotation();
+	Rot.Yaw = FreeLookReturnStartYaw + DeltaYaw * Eased;
+	Controller->SetControlRotation(Rot);
+	if (Alpha >= 1.f)
+	{
+		bFreeLookReturning = false;
+		ApplyCameraMode();
+		UE_LOG(LogTemp, Log, TEXT("FREELOOK returned yaw=%.1f actor=%.1f"), Rot.Yaw, TargetYaw);
+	}
+}
+
 void ASkyburnProtocolCharacter::StartADS()
 {
+	if (!IsGunDrawn())
+	{
+		BeginFreeLook(false);
+		return;
+	}
 	bADS = true;
 	bUseControllerRotationYaw = true;
 	GetCharacterMovement()->bOrientRotationToMovement = false;
@@ -696,9 +817,14 @@ void ASkyburnProtocolCharacter::StartADS()
 
 void ASkyburnProtocolCharacter::StopADS()
 {
+	if (bFreeLookRMB)
+	{
+		EndFreeLook(false);
+		return;
+	}
 	bADS = false;
-	bUseControllerRotationYaw = bFirstPerson;
-	GetCharacterMovement()->bOrientRotationToMovement = !bFirstPerson;
+	bUseControllerRotationYaw = true;
+	GetCharacterMovement()->bOrientRotationToMovement = false;
 	UpdateMoveSpeed();
 	FollowCamera->SetFieldOfView(CameraFOV);
 	FirstPersonCamera->SetFieldOfView(CameraFOV);
@@ -721,8 +847,16 @@ void ASkyburnProtocolCharacter::ApplyCameraMode()
 	FollowCamera->SetActive(!bFirstPerson);
 	FirstPersonCamera->SetActive(bFirstPerson);
 	CameraBoom->SocketOffset.Y = bRightShoulder ? 70.f : -70.f;
-	bUseControllerRotationYaw = bFirstPerson || bADS;
-	GetCharacterMovement()->bOrientRotationToMovement = !(bFirstPerson || bADS);
+	if (bFreeLook || bFreeLookReturning)
+	{
+		bUseControllerRotationYaw = false;
+		GetCharacterMovement()->bOrientRotationToMovement = false;
+	}
+	else
+	{
+		bUseControllerRotationYaw = true;
+		GetCharacterMovement()->bOrientRotationToMovement = false;
+	}
 	if (USkeletalMeshComponent* MeshComp = GetMesh())
 	{
 		MeshComp->SetOwnerNoSee(bFirstPerson);
@@ -736,12 +870,22 @@ void ASkyburnProtocolCharacter::ApplyCameraMode()
 void ASkyburnProtocolCharacter::SetCameraFOV(float NewFOV)
 {
 	CameraFOV = FMath::Clamp(NewFOV, SkyburnProtocolConstants::MinCameraFOV, SkyburnProtocolConstants::MaxCameraFOV);
+	if (USkyburnProtocolGameInstance* GI = Cast<USkyburnProtocolGameInstance>(GetGameInstance()))
+	{
+		GI->SavedCameraFOV = CameraFOV;
+		GI->SaveConfig();
+	}
 	ApplyCameraMode();
 }
 
 void ASkyburnProtocolCharacter::SetHeadBob(ESkyburnProtocolHeadBob NewHeadBob)
 {
 	HeadBob = NewHeadBob;
+	if (USkyburnProtocolGameInstance* GI = Cast<USkyburnProtocolGameInstance>(GetGameInstance()))
+	{
+		GI->SavedHeadBob = static_cast<int32>(HeadBob);
+		GI->SaveConfig();
+	}
 	if (HeadBob == ESkyburnProtocolHeadBob::None)
 	{
 		HeadBobOffset = FVector::ZeroVector;

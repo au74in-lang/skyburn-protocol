@@ -38,7 +38,14 @@ public:
 
 	/** Mouse look scale. 1.0 is the old raw look; 0.35 is the default after the sensitivity pass. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
-	float MouseSensitivity = 0.35f;
+	float MouseSensitivity = 0.15f;
+
+	/** Saved camera options. Head bob defaults Off; FOV defaults to 103. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
+	int32 SavedHeadBob = 0;
+
+	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
+	float SavedCameraFOV = 103.f;
 
 protected:
 	UPROPERTY()

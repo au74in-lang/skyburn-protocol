@@ -56,8 +56,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	void ToggleInventory();
 
-	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
-	void TogglePlanetMap();
+	void TogglePlanetMap(const TCHAR* Source);
 
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	void ShowStarMap();

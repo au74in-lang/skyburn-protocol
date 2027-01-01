@@ -10,6 +10,7 @@
 #include "Core/SkyburnProtocolTypes.h"
 #include "GameFramework/Character.h"
 #include "Modules/ModuleManager.h"
+#include "HAL/PlatformTime.h"
 
 namespace
 {
@@ -141,17 +142,23 @@ namespace
 		CS[Foot].SetLocation(PlantedFoot);
 	}
 
-	void BlendTowardClip(USkeletalMeshComponent* MeshComp, TArray<FTransform>& CS, UAnimSequence* Clip, float ClipTime, float Alpha)
+	bool BlendTowardClip(USkeletalMeshComponent* MeshComp, TArray<FTransform>& CS, UAnimSequence* Clip, float ClipTime, float Alpha)
 	{
 		if (!MeshComp || !Clip || Alpha <= KINDA_SMALL_NUMBER)
 		{
-			return;
+			return false;
 		}
 		const USkeletalMesh* Mesh = MeshComp->GetSkeletalMeshAsset();
 		const USkeleton* Skeleton = Mesh ? Mesh->GetSkeleton() : nullptr;
-		if (!Mesh || !Skeleton || Clip->GetSkeleton() != Skeleton)
+		const USkeleton* ClipSkeleton = Clip->GetSkeleton();
+		if (!Mesh || !Skeleton || !ClipSkeleton)
 		{
-			return;
+			return false;
+		}
+		if (ClipSkeleton != Skeleton && ClipSkeleton->GetReferenceSkeleton().GetNum() != Skeleton->GetReferenceSkeleton().GetNum())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("CROUCHANIM skeleton mismatch clip=%s"), *Clip->GetName());
+			return false;
 		}
 
 		const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
@@ -161,7 +168,7 @@ namespace
 		Local.SetNum(Ref.GetNum());
 		for (int32 Index = 0; Index < Ref.GetNum(); ++Index)
 		{
-			const int32 SkelIndex = Skeleton->GetReferenceSkeleton().FindBoneIndex(Ref.GetBoneName(Index));
+			const int32 SkelIndex = ClipSkeleton->GetReferenceSkeleton().FindBoneIndex(Ref.GetBoneName(Index));
 			if (SkelIndex == INDEX_NONE)
 			{
 				Local[Index] = Ref.GetRefBonePose()[Index];
@@ -183,6 +190,7 @@ namespace
 		{
 			CS[Index].Blend(CS[Index], ClipCS[Index], Alpha);
 		}
+		return Count > 0;
 	}
 }
 
@@ -199,6 +207,7 @@ void SkyburnProtocolCrouchPose::SearchCrouchSequences(UAnimSequence*& OutIdle, U
 	FAssetRegistryModule& AssetRegistryModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
 	TArray<FAssetData> Assets;
 	AssetRegistryModule.Get().GetAssetsByPath(FName(TEXT("/Game/Characters/Mannequins")), Assets, true);
+	AssetRegistryModule.Get().GetAssetsByPath(FName(TEXT("/Game/Models")), Assets, true);
 
 	UAnimSequence* Idle = nullptr;
 	UAnimSequence* Walk = nullptr;
@@ -229,10 +238,16 @@ void SkyburnProtocolCrouchPose::SearchCrouchSequences(UAnimSequence*& OutIdle, U
 		}
 	}
 
-	if (!Idle && !Walk)
+	// Real mannequin crouch clips (Epic Mover Examples content), used when present.
+	if (!Idle)
 	{
-		UE_LOG(LogTemp, Log, TEXT("CROUCHANIM found=none"));
+		Idle = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Idle.MM_Unarmed_Crouch_Idle"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
+	if (!Walk)
+	{
+		Walk = LoadObject<UAnimSequence>(nullptr, TEXT("/MoverExamples/Characters/Mannequins/Animations/Manny/MM_Unarmed_Crouch_Walk_Fwd.MM_Unarmed_Crouch_Walk_Fwd"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+	UE_LOG(LogTemp, Log, TEXT("CROUCHANIM idle=%s walk=%s"), Idle ? *Idle->GetPathName() : TEXT("none"), Walk ? *Walk->GetPathName() : TEXT("none"));
 
 	CachedIdle = Idle;
 	CachedWalk = Walk;
@@ -253,7 +268,9 @@ void SkyburnProtocolCrouchPose::Apply(USkeletalMeshComponent* MeshComp, ACharact
 		return;
 	}
 
-	TArray<FTransform>& CS = MeshComp->GetEditableComponentSpaceTransforms();
+	// This runs from OnBoneTransformsFinalized, after the double buffers flip, so the editable
+	// buffer is the previous frame and is overwritten before it is drawn. Edit the rendered buffer instead.
+	TArray<FTransform>& CS = const_cast<TArray<FTransform>&>(MeshComp->GetComponentSpaceTransforms());
 	if (CS.Num() == 0)
 	{
 		return;
@@ -261,9 +278,21 @@ void SkyburnProtocolCrouchPose::Apply(USkeletalMeshComponent* MeshComp, ACharact
 
 	const float Speed = Character->GetVelocity().Size2D();
 	UAnimSequence* Clip = (Speed > 40.f && WalkClip) ? WalkClip : IdleClip;
+	// Moderate crouch: blend only partway toward the deep squat clip.
+	const float Depth = 0.75f;
+	const float PoseAlpha = Alpha * Depth;
+	// Crossfade idle <-> walk crouch over ~0.2 s so the transition does not snap.
+	static float WalkWeight = 0.f;
+	static double LastApplyTime = -1.0;
+	const double Now = FPlatformTime::Seconds();
+	const float Dt = (LastApplyTime < 0.0) ? 0.f : static_cast<float>(FMath::Clamp(Now - LastApplyTime, 0.0, 0.1));
+	LastApplyTime = Now;
+	const float WalkTarget = (Speed > 40.f && WalkClip && IdleClip) ? 1.f : 0.f;
+	WalkWeight = FMath::FInterpConstantTo(WalkWeight, WalkTarget, Dt, 1.f / 0.2f);
+	bool bIdleClipApplied = false;
 	if (Clip && Speed <= 40.f)
 	{
-		BlendTowardClip(MeshComp, CS, Clip, ClipTime, Alpha);
+		bIdleClipApplied = BlendTowardClip(MeshComp, CS, Clip, ClipTime, PoseAlpha);
 	}
 
 	const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
@@ -291,50 +320,115 @@ void SkyburnProtocolCrouchPose::Apply(USkeletalMeshComponent* MeshComp, ACharact
 	const FQuat FootLRot = CS[FootL].GetRotation();
 	const FQuat FootRRot = CS[FootR].GetRotation();
 
-	const bool bClipOwnsPose = Clip != nullptr;
-	if (bClipOwnsPose && Speed > 40.f)
+	bool bClipApplied = false;
+	if (Clip)
 	{
-		BlendTowardClip(MeshComp, CS, Clip, ClipTime, Alpha);
+		// Idle clip already blended above when standing still; blend the walk clip while moving.
+		if (!(Speed <= 40.f))
+		{
+			bClipApplied = BlendTowardClip(MeshComp, CS, Clip, ClipTime, PoseAlpha);
+		}
+		else
+		{
+			bClipApplied = bIdleClipApplied;
+		}
 	}
-	if (!bClipOwnsPose)
+	if (!bClipApplied)
 	{
+		// Safe fallback: never use the old procedural pose (it leaned the torso back and twisted the ankles).
+		// Drop the pelvis and upper body, bend the knees toward the character's forward, keep the feet planted and flat.
+		const FVector Fwd = MeshComp->GetComponentTransform().InverseTransformVectorNoScale(Character->GetActorForwardVector()).GetSafeNormal2D();
 		TArray<int32> PelvisChain;
 		CollectDescendants(Ref, Pelvis, PelvisChain);
-		const FVector Drop(0.f, 0.f, -SkyburnProtocolConstants::CrouchPelvisDropCm * Alpha);
-		OffsetBones(CS, PelvisChain, Drop);
-
-		PlantLeg(CS, Ref, ThighL, CalfL, FootL, FootLPlant);
-		PlantLeg(CS, Ref, ThighR, CalfR, FootR, FootRPlant);
-		CS[FootL].SetRotation(FootLRot);
-		CS[FootR].SetRotation(FootRRot);
-
-		if (Spine != INDEX_NONE)
+		TArray<int32> LegBones;
+		for (const int32 Leg : { ThighL, ThighR })
 		{
-			const FVector Forward = MeshComp->GetComponentTransform().InverseTransformVectorNoScale(Character->GetActorForwardVector()).GetSafeNormal();
-			const FVector Right = FVector::CrossProduct(FVector::UpVector, Forward).GetSafeNormal();
-			if (!Right.IsNearlyZero())
+			TArray<int32> Chain;
+			CollectDescendants(Ref, Leg, Chain);
+			LegBones.Append(Chain);
+		}
+		const FVector Drop(0.f, 0.f, -32.f * Alpha);
+		for (const int32 Index : PelvisChain)
+		{
+			if (!LegBones.Contains(Index))
 			{
-				const FQuat Lean(Right, FMath::DegreesToRadians(12.f * Alpha));
-				TArray<int32> SpineChain;
-				CollectDescendants(Ref, Spine, SpineChain);
-				const FVector Pivot = CS[Spine].GetLocation();
-				for (const int32 Index : SpineChain)
+				OffsetBones(CS, TArray<int32>{ Index }, Drop);
+			}
+		}
+		auto BendLeg = [&](int32 Thigh, int32 Calf, int32 Foot)
+		{
+			const FVector Hip = CS[Thigh].GetLocation();
+			const FVector Planted = CS[Foot].GetLocation();
+			const FQuat FootRot = CS[Foot].GetRotation();
+			const float Upper = FVector::Dist(Hip, CS[Calf].GetLocation());
+			const float Lower = FVector::Dist(CS[Calf].GetLocation(), Planted);
+			FVector ToFoot = Planted - Hip;
+			const float Dist = ToFoot.Size();
+			if (Upper < 1.f || Lower < 1.f || Dist < 1.f)
+			{
+				return;
+			}
+			const FVector Dir = ToFoot / Dist;
+			FVector Pole = Fwd - Dir * FVector::DotProduct(Fwd, Dir);
+			if (!Pole.Normalize())
+			{
+				return;
+			}
+			const float CosA = FMath::Clamp((Upper * Upper + Dist * Dist - Lower * Lower) / (2.f * Upper * Dist), -1.f, 1.f);
+			const float SinA = FMath::Sqrt(FMath::Max(0.f, 1.f - CosA * CosA));
+			const FVector Knee = Hip + Dir * (CosA * Upper) + Pole * (SinA * Upper);
+			AimBone(CS, Ref, Thigh, Calf, Knee);
+			AimBone(CS, Ref, Calf, Foot, Planted);
+			CS[Foot].SetLocation(Planted);
+			CS[Foot].SetRotation(FootRot);
+		};
+		BendLeg(ThighL, CalfL, FootL);
+		BendLeg(ThighR, CalfR, FootR);
+		if (Spine != INDEX_NONE && !Fwd.IsNearlyZero())
+		{
+			// Small forward lean only: rotate the spine chain around the axis that tips +Z toward forward.
+			const FVector Axis = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal();
+			const FQuat Lean(Axis, FMath::DegreesToRadians(-8.f * Alpha));
+			const FVector Test = Lean.RotateVector(FVector::UpVector);
+			const FQuat UseLean = (FVector::DotProduct(Test, Fwd) >= 0.f) ? Lean : FQuat(Axis, FMath::DegreesToRadians(8.f * Alpha));
+			TArray<int32> SpineChain;
+			CollectDescendants(Ref, Spine, SpineChain);
+			const FVector Pivot = CS[Spine].GetLocation();
+			for (const int32 Index : SpineChain)
+			{
+				if (!CS.IsValidIndex(Index))
 				{
-					if (!CS.IsValidIndex(Index))
-					{
-						continue;
-					}
-					const FVector Rel = CS[Index].GetLocation() - Pivot;
-					CS[Index].SetLocation(Pivot + Lean.RotateVector(Rel));
-					CS[Index].SetRotation(Lean * CS[Index].GetRotation());
+					continue;
 				}
+				const FVector Rel = CS[Index].GetLocation() - Pivot;
+				CS[Index].SetLocation(Pivot + UseLean.RotateVector(Rel));
+				CS[Index].SetRotation(UseLean * CS[Index].GetRotation());
 			}
 		}
 	}
 
-	if (!bLoggedPose)
+	if (bClipApplied && IdleClip && WalkClip && WalkWeight > KINDA_SMALL_NUMBER && Speed <= 40.f)
+	{
+		BlendTowardClip(MeshComp, CS, WalkClip, ClipTime, PoseAlpha * WalkWeight);
+	}
+	else if (bClipApplied && IdleClip && WalkClip && WalkWeight < 1.f - KINDA_SMALL_NUMBER && Speed > 40.f)
+	{
+		// Moving: walk clip was applied; ease from idle by blending idle back in while WalkWeight rises.
+		BlendTowardClip(MeshComp, CS, IdleClip, ClipTime, PoseAlpha * (1.f - WalkWeight));
+	}
+
+	static bool bLoggedSource = false;
+	if (!bLoggedSource)
+	{
+		bLoggedSource = true;
+		UE_LOG(LogTemp, Log, TEXT("CROUCHANIM source=%s clip=%s"), bClipApplied ? TEXT("clip") : TEXT("fallback"), Clip ? *Clip->GetName() : TEXT("none"));
+	}
+
+	static float LastLoggedAlpha = -1.f;
+	if (!bLoggedPose || FMath::Abs(Alpha - LastLoggedAlpha) > 0.25f)
 	{
 		bLoggedPose = true;
+		LastLoggedAlpha = Alpha;
 		const FVector ThighAxis = (CS[CalfL].GetLocation() - CS[ThighL].GetLocation()).GetSafeNormal();
 		const FVector CalfAxis = (CS[FootL].GetLocation() - CS[CalfL].GetLocation()).GetSafeNormal();
 		UE_LOG(LogTemp, Log, TEXT("CROUCHPOSE alpha=%.2f pelvisZ=%.1f thighAxis=%s calfAxis=%s clip=%s"),

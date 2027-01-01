@@ -41,6 +41,11 @@ ASkyburnProtocolPlayerController::ASkyburnProtocolPlayerController()
 void ASkyburnProtocolPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	if (PlayerCameraManager)
+	{
+		PlayerCameraManager->ViewPitchMin = -60.f;
+		PlayerCameraManager->ViewPitchMax = 60.f;
+	}
 
 	InputConfig = NewObject<USkyburnProtocolInputConfig>(this, TEXT("InputConfig"));
 	InputConfig->EnsureReady(this);
@@ -236,7 +241,7 @@ float ASkyburnProtocolPlayerController::GetMouseSensitivity() const
 	{
 		return FMath::Clamp(GI->MouseSensitivity, 0.05f, 2.f);
 	}
-	return 0.35f;
+	return 0.15f;
 }
 
 void ASkyburnProtocolPlayerController::AdjustMouseSensitivity(float Step)
@@ -246,22 +251,22 @@ void ASkyburnProtocolPlayerController::AdjustMouseSensitivity(float Step)
 	{
 		return;
 	}
-	GI->MouseSensitivity = FMath::Clamp(GI->MouseSensitivity * Step, 0.05f, 2.f);
+	GI->MouseSensitivity = FMath::Clamp(GI->MouseSensitivity + Step, 0.05f, 2.f);
 	GI->SaveConfig();
 	if (GEngine)
 	{
-		GEngine->AddOnScreenDebugMessage(0x51A7, 1.4f, FColor(230, 230, 220), FString::Printf(TEXT("Mouse sensitivity %.2f"), GI->MouseSensitivity));
+		GEngine->AddOnScreenDebugMessage(0x51A7, 1.4f, FColor(230, 230, 220), FString::Printf(TEXT("Sensitivity %.2f"), GI->MouseSensitivity));
 	}
 }
 
 void ASkyburnProtocolPlayerController::DecreaseMouseSensitivity()
 {
-	AdjustMouseSensitivity(0.9f);
+	AdjustMouseSensitivity(-0.02f);
 }
 
 void ASkyburnProtocolPlayerController::IncreaseMouseSensitivity()
 {
-	AdjustMouseSensitivity(1.1f);
+	AdjustMouseSensitivity(0.02f);
 }
 
 void ASkyburnProtocolPlayerController::ApplyOnFootMapping()
@@ -385,6 +390,8 @@ void ASkyburnProtocolPlayerController::OnInventoryPressed() { ToggleInventory();
 
 void ASkyburnProtocolPlayerController::OnMapPressed()
 {
+	// Log every map toggle so an unexpected open at spawn can be traced.
+	UE_LOG(LogTemp, Log, TEXT("PLANETMAP key pressed, open=%d"), bPlanetMapOpen ? 1 : 0);
 	if (bStarMapOpen)
 	{
 		return;
@@ -393,7 +400,7 @@ void ASkyburnProtocolPlayerController::OnMapPressed()
 	{
 		return;
 	}
-	TogglePlanetMap();
+	TogglePlanetMap(TEXT("M"));
 }
 
 void ASkyburnProtocolPlayerController::ToggleInventory()
@@ -415,10 +422,24 @@ void ASkyburnProtocolPlayerController::ToggleInventory()
 	RefreshCursorMode();
 }
 
-void ASkyburnProtocolPlayerController::TogglePlanetMap()
+void ASkyburnProtocolPlayerController::TogglePlanetMap(const TCHAR* Source)
 {
 	EnsureWidgets();
+	const bool bOpening = !bPlanetMapOpen;
+	if (bOpening && FCString::Strcmp(Source, TEXT("M")) != 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PLANETMAP open blocked source=%s"), Source);
+		return;
+	}
 	bPlanetMapOpen = !bPlanetMapOpen;
+	if (bPlanetMapOpen)
+	{
+		UE_LOG(LogTemp, Log, TEXT("PLANETMAP open source=%s"), Source);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Log, TEXT("PLANETMAP close source=%s"), Source);
+	}
 	if (PlanetMapWidget)
 	{
 		if (bPlanetMapOpen)
@@ -550,7 +571,7 @@ void ASkyburnProtocolPlayerController::OnPausePressed()
 {
 	if (bPlanetMapOpen)
 	{
-		TogglePlanetMap();
+		TogglePlanetMap(TEXT("Escape"));
 		return;
 	}
 	TogglePauseMenu();
@@ -1112,3 +1133,4 @@ void ASkyburnProtocolPlayerController::ServerBuyResearch_Implementation(FName Tr
 		PS->TryBuyResearch(Tree);
 	}
 }
+#include "Camera/PlayerCameraManager.h"

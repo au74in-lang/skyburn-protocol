@@ -59,6 +59,7 @@ protected:
 	UPROPERTY() TArray<TObjectPtr<UBorder>> HotbarFrames;
 	UPROPERTY() TArray<TObjectPtr<UTextBlock>> HotbarIcons;
 	UPROPERTY() TArray<TObjectPtr<UTextBlock>> HotbarCounts;
+	UPROPERTY() TArray<TObjectPtr<UTextBlock>> HotbarKeyLabels;
 	UPROPERTY() TObjectPtr<UProgressBar> PlateUseBar;
 	UPROPERTY() TObjectPtr<UTextBlock> WaypointWorldLabel;
 	UPROPERTY() TObjectPtr<UTextBlock> WaypointToastLabel;

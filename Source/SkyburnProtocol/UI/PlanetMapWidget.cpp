@@ -16,6 +16,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
+#include "InputCoreTypes.h"
 
 void UPlanetMapWidget::NativeOnInitialized()
 {
@@ -430,12 +431,40 @@ int32 UPlanetMapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		const float Yaw = OwnerPC->GetControlRotation().Yaw;
 		const FVector2D Forward(FMath::Cos(FMath::DegreesToRadians(Yaw)), -FMath::Sin(FMath::DegreesToRadians(Yaw)));
 		const FVector2D Side(-Forward.Y, Forward.X);
-		TArray<FVector2D> Arrow;
-		Arrow.Add(Screen + Forward * 12.f);
-		Arrow.Add(Screen - Forward * 8.f + Side * 7.f);
-		Arrow.Add(Screen - Forward * 8.f - Side * 7.f);
-		Arrow.Add(Screen + Forward * 12.f);
-		FSlateDrawElement::MakeLines(OutDrawElements, LayerId + 6, AllottedGeometry.ToPaintGeometry(), Arrow, ESlateDrawEffect::None, FLinearColor(0.55f, 0.95f, 0.25f, 1.f), true, 3.f);
+		// Solid high-contrast player arrow: soft dark halo, dark outline, white fill, pointing along facing.
+		const float ArrowScale = 1.6f;
+		const FVector2D Tip = Screen + Forward * 13.f * ArrowScale;
+		const FVector2D Left = Screen - Forward * 9.f * ArrowScale + Side * 8.f * ArrowScale;
+		const FVector2D Right = Screen - Forward * 9.f * ArrowScale - Side * 8.f * ArrowScale;
+		const FVector2D Notch = Screen - Forward * 4.f * ArrowScale;
+		const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+		const FSlateResourceHandle Handle = WhiteBrush->GetRenderingResource();
+		const FColor HaloColor(0, 0, 0, 70);
+		const FColor OutlineColor(8, 8, 10, 255);
+		const FColor FillColor(255, 255, 255, 255);
+		auto MakeArrowVerts = [&](float Grow, const FColor& Color, TArray<FSlateVertex>& Verts, TArray<SlateIndex>& Indices)
+		{
+			const FVector2D Center = (Tip + Left + Right) / 3.f;
+			auto GrowPt = [&](const FVector2D& P) { const FVector2D D = P - Center; return Center + D * (1.f + Grow / FMath::Max(1.f, D.Size())) ; };
+			const FVector2D Pts[4] = { GrowPt(Tip), GrowPt(Left), GrowPt(Notch), GrowPt(Right) };
+			const int32 Base = Verts.Num();
+			const FSlateRenderTransform& RT = AllottedGeometry.GetAccumulatedRenderTransform();
+			for (int32 k = 0; k < 4; ++k)
+			{
+				Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(RT, FVector2f(Pts[k]), FVector2f(0.5f, 0.5f), Color));
+			}
+			const SlateIndex Tris[6] = { 0, 1, 2, 0, 2, 3 };
+			for (int32 k = 0; k < 6; ++k)
+			{
+				Indices.Add(static_cast<SlateIndex>(Base + Tris[k]));
+			}
+		};
+		TArray<FSlateVertex> Verts;
+		TArray<SlateIndex> Indices;
+		MakeArrowVerts(9.f, HaloColor, Verts, Indices);
+		MakeArrowVerts(3.5f, OutlineColor, Verts, Indices);
+		MakeArrowVerts(0.f, FillColor, Verts, Indices);
+		FSlateDrawElement::MakeCustomVerts(OutDrawElements, LayerId + 6, Handle, Verts, Indices, nullptr, 0, 0);
 	}
 
 	const TCHAR* PlanetName = TEXT("Haven");
@@ -511,7 +540,7 @@ int32 UPlanetMapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		FLinearColor(0.04f, 0.05f, 0.06f, 0.94f));
 	DrawLabel(OutDrawElements, LayerId + 8, AllottedGeometry, FVector2D(28.f, View.Y - 30.f), TEXT("[ESC] BACK    [MMB] ADD MARKER    [Wheel] SCALE    [LMB] SET WAYPOINT"), FLinearColor(0.92f, 0.92f, 0.9f));
 	DrawLabel(OutDrawElements, LayerId + 5, AllottedGeometry, FVector2D(28.f, View.Y - 92.f), TEXT("Legend"), FLinearColor::White);
-	DrawLabel(OutDrawElements, LayerId + 5, AllottedGeometry, FVector2D(28.f, View.Y - 70.f), TEXT("Gold arrow: you    Marks: places on this planet only"), FLinearColor(0.8f, 0.8f, 0.76f));
+	DrawLabel(OutDrawElements, LayerId + 5, AllottedGeometry, FVector2D(28.f, View.Y - 70.f), TEXT("White arrow: you    Marks: places on this planet only"), FLinearColor(0.8f, 0.8f, 0.76f));
 	DrawLabel(OutDrawElements, LayerId + 5, AllottedGeometry, FVector2D(28.f, View.Y - 48.f), TEXT("North is world +Y. Other planets stay on the star map."), FLinearColor(0.8f, 0.8f, 0.76f));
 	return LayerId + 6;
 }
@@ -539,13 +568,44 @@ int32 UPlanetMapWidget::FindPoiAt(const FVector2D& Screen, const FVector2D& View
 	return Best;
 }
 
+// The map uses UI-only input, so M and Escape never reach the player controller. Close it here.
+static FReply SkyburnProtocolMapCloseKey(UPlanetMapWidget* Widget, APlayerController* PC, const FKeyEvent& InKeyEvent)
+{
+	const FKey Key = InKeyEvent.GetKey();
+	if (Key == EKeys::M || Key == EKeys::Escape)
+	{
+		if (ASkyburnProtocolPlayerController* MapPC = Cast<ASkyburnProtocolPlayerController>(PC))
+		{
+			if (MapPC->IsPlanetMapOpen())
+			{
+				MapPC->TogglePlanetMap(*Key.ToString());
+			}
+		}
+		UE_LOG(LogTemp, Log, TEXT("PLANETMAP close key=%s"), *Key.ToString());
+		return FReply::Handled();
+	}
+	return FReply::Unhandled();
+}
+
+FReply UPlanetMapWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	const FReply Reply = SkyburnProtocolMapCloseKey(this, OwnerPC.Get(), InKeyEvent);
+	return Reply.IsEventHandled() ? Reply : Super::NativeOnKeyDown(InGeometry, InKeyEvent);
+}
+
+FReply UPlanetMapWidget::NativeOnPreviewKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	const FReply Reply = SkyburnProtocolMapCloseKey(this, OwnerPC.Get(), InKeyEvent);
+	return Reply.IsEventHandled() ? Reply : Super::NativeOnPreviewKeyDown(InGeometry, InKeyEvent);
+}
+
 FReply UPlanetMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
 	const FVector2D Local = InGeometry.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
 	const FVector2D View = InGeometry.GetLocalSize();
 	ASkyburnProtocolPlayerController* MapPC = Cast<ASkyburnProtocolPlayerController>(OwnerPC.Get());
 
-	if (InMouseEvent.GetEffectingButton() == EKeys::MiddleMouseButton || InMouseEvent.GetEffectingButton() == EKeys::RightMouseButton)
+	if (InMouseEvent.GetEffectingButton() == EKeys::MiddleMouseButton)
 	{
 		if (MapPC)
 		{
@@ -555,7 +615,8 @@ FReply UPlanetMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, co
 		return FReply::Handled();
 	}
 
-	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+	// Left and right both drag to pan and click to select a POI. Only middle mouse places a pin.
+	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton || InMouseEvent.GetEffectingButton() == EKeys::RightMouseButton)
 	{
 		if (Local.X > View.X - 140.f && Local.Y < 48.f)
 		{
@@ -578,7 +639,7 @@ FReply UPlanetMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, co
 
 FReply UPlanetMapWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-	if (bDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+	if (bDragging && (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton || InMouseEvent.GetEffectingButton() == EKeys::RightMouseButton))
 	{
 		bDragging = false;
 		if (!bDragMoved)

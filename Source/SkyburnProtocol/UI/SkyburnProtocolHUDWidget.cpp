@@ -10,6 +10,9 @@
 #include "Components/Border.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/SizeBox.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
 #include "Combat/SkyburnProtocolAttributeSet.h"
 #include "Combat/SkyburnProtocolCombatLibrary.h"
 #include "Combat/SkyburnProtocolWeaponComponent.h"
@@ -105,7 +108,9 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 		UCanvasPanel* SlotCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), *FString::Printf(TEXT("HotbarCanvas%d"), i + 1));
 		Frame->SetContent(SlotCanvas);
 
-		UTextBlock* Number = MakeLabel(*FString::Printf(TEXT("HotbarNum%d"), i + 1), FString::Printf(TEXT("%d"), i + 1), 10);
+		// No slot numbers on the hotbar.
+		UTextBlock* Number = MakeLabel(*FString::Printf(TEXT("HotbarNum%d"), i + 1), TEXT(""), 10);
+		Number->SetVisibility(ESlateVisibility::Collapsed);
 		Number->SetColorAndOpacity(FSlateColor(FLinearColor(0.85f, 0.86f, 0.88f, 0.9f)));
 		if (UCanvasPanelSlot* NumSlot = SlotCanvas->AddChildToCanvas(Number))
 		{
@@ -140,6 +145,7 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 		{
 			HotbarSlot->SetPadding(FMargin(4.f, 0.f));
 			HotbarSlot->SetHorizontalAlignment(HAlign_Center);
+			HotbarSlot->SetVerticalAlignment(VAlign_Bottom);
 		}
 	}
 
@@ -223,9 +229,63 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 78.f * Scale), FVector2D(520.f, 36.f));
 	Place(EventBanner, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 86.f * Scale), FVector2D(560.f * Scale, 52.f * Scale));
 	Place(WaypointToastLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 146.f * Scale), FVector2D(420.f, 24.f));
-	const float HotbarSlot = 60.f * Scale;
-	const float HotbarWidth = HotbarSlot * 6.f + 8.f * 5.f * Scale;
-	Place(HotbarBox, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-28.f * Scale, -28.f * Scale), FVector2D(HotbarWidth, HotbarSlot));
+	// Slot 1 (primary) is 3x the base square wide, slot 2 (secondary) is half of that, gear slots 3-6 are 1.2x squares.
+	const float HotbarBase = 60.f * Scale;
+	const float HotbarSlotH = HotbarBase;
+	const float HotbarGear = HotbarBase * 1.2f;
+	const float HotbarPad = 8.f * Scale;
+	const float HotbarWidth = HotbarBase * 3.f + HotbarBase * 1.5f + HotbarGear * 4.f + HotbarPad * 5.f;
+	const float HotbarKeyRow = 16.f * Scale;
+	Place(HotbarBox, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-28.f * Scale, -28.f * Scale + HotbarKeyRow), FVector2D(HotbarWidth, HotbarGear + HotbarKeyRow));
+	for (int32 i = 0; i < HotbarFrames.Num(); ++i)
+	{
+		if (!HotbarFrames[i])
+		{
+			continue;
+		}
+		const float W = (i == 0) ? HotbarBase * 3.f : (i == 1) ? HotbarBase * 1.5f : HotbarGear;
+		const float H = HotbarGear; // slots 1-2 same height as gear slots 3-6
+		UWidget* FrameWidget = HotbarFrames[i];
+		if (UHorizontalBoxSlot* FrameSlot = Cast<UHorizontalBoxSlot>(FrameWidget->Slot))
+		{
+			USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), *FString::Printf(TEXT("HotbarSize%d"), i + 1));
+			FrameSlot->SetHorizontalAlignment(HAlign_Fill);
+			FrameSlot->SetVerticalAlignment(VAlign_Bottom);
+			HotbarBox->RemoveChild(FrameWidget);
+			Box->SetWidthOverride(W);
+			Box->SetHeightOverride(H);
+			UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), *FString::Printf(TEXT("HotbarColumn%d"), i + 1));
+			if (UVerticalBoxSlot* FrameInColumn = Column->AddChildToVerticalBox(FrameWidget))
+			{
+				FrameInColumn->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+				FrameInColumn->SetHorizontalAlignment(HAlign_Fill);
+			}
+			UTextBlock* KeyLabel = MakeLabel(*FString::Printf(TEXT("HotbarKey%d"), i + 1), FString::Printf(TEXT("%d"), i + 1), 9);
+			KeyLabel->SetJustification(ETextJustify::Center);
+			KeyLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.85f, 0.86f, 0.88f, 0.8f)));
+			if (UVerticalBoxSlot* KeySlot = Column->AddChildToVerticalBox(KeyLabel))
+			{
+				KeySlot->SetHorizontalAlignment(HAlign_Center);
+				KeySlot->SetPadding(FMargin(0.f, 2.f * Scale, 0.f, 0.f));
+			}
+			Box->AddChild(Column);
+			HotbarKeyLabels.Add(KeyLabel);
+			HotbarBox->InsertChildAt(i, Box);
+			if (UHorizontalBoxSlot* BoxSlot = Cast<UHorizontalBoxSlot>(Box->Slot))
+			{
+				BoxSlot->SetPadding(FMargin(HotbarPad * 0.5f, 0.f));
+				BoxSlot->SetHorizontalAlignment(HAlign_Fill);
+				BoxSlot->SetVerticalAlignment(VAlign_Bottom);
+			}
+		}
+		if (HotbarIcons.IsValidIndex(i) && HotbarIcons[i])
+		{
+			if (UCanvasPanelSlot* IconSlot = Cast<UCanvasPanelSlot>(HotbarIcons[i]->Slot))
+			{
+				IconSlot->SetSize(FVector2D(W - 10.f * Scale, H - 12.f * Scale));
+			}
+		}
+	}
 	Place(MinimapWaypoint, FAnchors(1.f, 0.f), FVector2D(0.5f, 0.5f), FVector2D(-(MapMargin + MapSize * 0.5f), MapMargin + MapSize * 0.5f), FVector2D(16.f * Scale, 16.f * Scale));
 	Place(HitmarkerLabel, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(40.f, 40.f));
 	Place(PromptLabel, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -80.f), FVector2D(360.f, 28.f));
@@ -400,17 +460,25 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 			const int32 Unlocked = Inv->GetUnlockedHotbarSlots();
 			for (int32 i = 0; i < HotbarFrames.Num(); ++i)
 			{
-				const bool bShow = i < Unlocked;
+				const bool bShow = true; // gear slots 3-6 always visible, even when empty or locked
+				(void)Unlocked;
 				if (HotbarFrames[i])
 				{
 					HotbarFrames[i]->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+					if (UWidget* ColumnWidget = HotbarFrames[i]->GetParent())
+					{
+						if (UWidget* SizeWidget = ColumnWidget->GetParent())
+						{
+							SizeWidget->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+						}
+					}
 					FSlateBrush FrameBrush;
 					FrameBrush.DrawAs = ESlateBrushDrawType::RoundedBox;
 					FrameBrush.TintColor = FSlateColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.72f));
 					FrameBrush.OutlineSettings.CornerRadii = FVector4(3.f, 3.f, 3.f, 3.f);
 					FrameBrush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
 					FrameBrush.OutlineSettings.Width = (i == Active) ? 2.5f : 1.5f;
-					FrameBrush.OutlineSettings.Color = (i == Active) ? FLinearColor(1.f, 1.f, 1.f, 1.f) : FLinearColor(0.92f, 0.93f, 0.95f, 0.85f);
+					FrameBrush.OutlineSettings.Color = (i == Active) ? FLinearColor(1.f, 0.82f, 0.15f, 1.f) : FLinearColor(0.92f, 0.93f, 0.95f, 0.85f);
 					HotbarFrames[i]->SetBrush(FrameBrush);
 				}
 				const FSkyburnProtocolItemStack HotbarItem = Inv->GetHotbarSlot(i);
@@ -432,7 +500,15 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 				if (HotbarCounts.IsValidIndex(i) && HotbarCounts[i])
 				{
 					const bool bStack = HotbarItem.IsValid() && HotbarItem.Quantity > 1;
-					HotbarCounts[i]->SetText(bStack ? FText::AsNumber(HotbarItem.Quantity) : FText::GetEmpty());
+					FText CountText = bStack ? FText::AsNumber(HotbarItem.Quantity) : FText::GetEmpty();
+					if (i == Active && i <= 1 && HotbarItem.IsValid())
+					{
+						if (const USkyburnProtocolWeaponComponent* Weapon = Character->FindComponentByClass<USkyburnProtocolWeaponComponent>())
+						{
+							CountText = FText::AsNumber(Weapon->GetMagazineAmmo());
+						}
+					}
+					HotbarCounts[i]->SetText(CountText);
 				}
 			}
 		}
