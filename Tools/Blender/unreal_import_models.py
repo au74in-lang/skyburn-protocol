@@ -38,17 +38,17 @@ def _character_has_locomotion(dest):
 def import_fbx(fbx_path, dest, skeletal):
     name = os.path.splitext(os.path.basename(fbx_path))[0]
     asset_path = dest + "/" + name
-    if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
-        if skeletal and not _character_has_locomotion(dest):
-            log(name + " is imported but idle/walk clips are missing. Reimporting animations.")
-        else:
-            log(name + " already imported")
-            return
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path) and not skeletal:
+        unreal.EditorAssetLibrary.delete_asset(asset_path)
     task = unreal.AssetImportTask()
     task.filename = fbx_path
     task.destination_path = dest
     task.destination_name = name
-    task.replace_existing = skeletal
+    task.replace_existing = True
+    try:
+        task.set_editor_property("replace_existing", True)
+    except Exception:
+        pass
     task.automated = True
     task.save = True
     options = unreal.FbxImportUI()
@@ -58,13 +58,32 @@ def import_fbx(fbx_path, dest, skeletal):
     options.import_materials = False
     options.import_textures = False
     options.static_mesh_import_data.combine_meshes = False
-    options.static_mesh_import_data.auto_generate_collision = False
+    options.static_mesh_import_data.auto_generate_collision = True
     options.static_mesh_import_data.convert_scene = True
     options.static_mesh_import_data.force_front_x_axis = False
     options.static_mesh_import_data.convert_scene_unit = True
     task.options = options
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    if skeletal:
+        _promote_locomotion_anims(dest)
     log("Imported " + name)
+
+
+def _promote_locomotion_anims(dest):
+    if not unreal.EditorAssetLibrary.does_directory_exist(dest):
+        return
+    for asset_path in unreal.EditorAssetLibrary.list_assets(dest, recursive=True):
+        asset = unreal.EditorAssetLibrary.load_asset(asset_path)
+        if not isinstance(asset, unreal.AnimSequence):
+            continue
+        for token, dest_name in (("Idle", "A_Idle"), ("Walk", "A_Walk"), ("Run", "A_Run")):
+            if token not in asset_path:
+                continue
+            target = dest + "/" + dest_name
+            if unreal.EditorAssetLibrary.does_asset_exist(target):
+                continue
+            unreal.EditorAssetLibrary.duplicate_asset(asset_path, target)
+            log("Promoted " + dest_name)
 
 
 def import_textures():

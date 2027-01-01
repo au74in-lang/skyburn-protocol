@@ -32,6 +32,7 @@ def run():
     skyburnprotocol_luts.generate_pngs()
     skyburnprotocol_luts.import_into_unreal()
     skyburnprotocol_materials.build_all()
+    skyburnprotocol_materials.build_station_surfaces()
     skyburnprotocol_niagara.scaffold_all()
     skyburnprotocol_postprocess.apply_all_maps(enable_fringe=True)
     skyburnprotocol_rendering.apply_epic_session()

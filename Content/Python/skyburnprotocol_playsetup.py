@@ -261,7 +261,7 @@ def spawn_mesh(location, scale, label, mesh_path="/Engine/BasicShapes/Cube.Cube"
     if mesh and comp:
         comp.set_static_mesh(mesh)
         actor.set_actor_scale3d(scale)
-        apply_surface(comp, texture_name, unreal.LinearColor(0.72, 0.68, 0.60, 1.0))
+        apply_surface(comp, texture_name, unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
         try:
             comp.set_mobility(unreal.ComponentMobility.STATIC)
             comp.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
@@ -300,8 +300,9 @@ def ensure_ground(planet):
         spawn_mesh(unreal.Vector(2200.0, -2200.0, 8.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarFloor", "/Game/Models/Props/SM_StationFloor.SM_StationFloor", "T_StationFloor_BC")
         spawn_mesh(unreal.Vector(2200.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_L", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
         spawn_mesh(unreal.Vector(2200.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_R", "/Game/Models/Props/SM_StationWall.SM_StationWall", "T_StationWall_BC")
-        spawn_mesh(unreal.Vector(2800.0, -2200.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarWall_Back", "/Game/Models/Props/SM_StationWallDoor.SM_StationWallDoor", "T_StationWallDoor_BC", 90.0)
-        spawn_mesh(unreal.Vector(2200.0, -2200.0, 420.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarRoof", "/Game/Models/Props/SM_StationCeiling.SM_StationCeiling", "T_StationCeiling_BC")
+        # Open bay facing spawn. Side walls only, no slab across the view axis.
+        spawn_mesh(unreal.Vector(2600.0, -2200.0, 220.0), unreal.Vector(0.4, 10.0, 4.4), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2200.0, -2200.0, 460.0), unreal.Vector(12.0, 10.0, 0.3), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
         spawn_mesh(unreal.Vector(1800.0, -2800.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_L", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
         spawn_mesh(unreal.Vector(1800.0, -1600.0, 180.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_HangarPillar_R", "/Game/Models/Props/SM_StationPillar.SM_StationPillar", "T_StationPillar_BC")
         spawn_mesh(unreal.Vector(2500.0, -2200.0, 40.0), unreal.Vector(1.0, 1.0, 1.0), "Haven_ParkedLoanSkiff", "/Game/Models/Ships/SM_LoanSkiff.SM_LoanSkiff", "T_LoanSkiff_BC", 180.0)

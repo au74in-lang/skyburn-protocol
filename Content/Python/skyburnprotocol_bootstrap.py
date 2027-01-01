@@ -417,6 +417,34 @@ def create_maps():
         log("Saved playable " + name)
 
 
+def create_placeholder_sounds():
+    ensure_folder("/Game/Audio")
+    import wave
+    import struct
+    wav_dir = os.path.join(content_dir(), "Audio")
+    os.makedirs(wav_dir, exist_ok=True)
+    for name in ("MS_Land_T0_V1", "MS_Land_T0_V2", "MS_Land_T0_V3"):
+        asset = "/Game/Audio/" + name
+        if unreal.EditorAssetLibrary.does_asset_exist(asset):
+            continue
+        wav_path = os.path.join(wav_dir, name + ".wav")
+        with wave.open(wav_path, "w") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(22050)
+            frames = b"".join(struct.pack("<h", 0) for _ in range(2205))
+            handle.writeframes(frames)
+        task = unreal.AssetImportTask()
+        task.filename = wav_path
+        task.destination_path = "/Game/Audio"
+        task.destination_name = name
+        task.automated = True
+        task.save = True
+        task.replace_existing = True
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        log("Created placeholder " + asset)
+
+
 def create_audio_attenuation():
     ensure_folder("/Game/Audio")
     path = "/Game/Audio/ATT_World"
@@ -457,6 +485,7 @@ def run():
     create_input_assets()
     create_data_tables()
     create_maps()
+    create_placeholder_sounds()
     create_audio_attenuation()
     log("Bootstrap done. Game Default Map should be /Game/Maps/L_Haven.")
     log("C++ still builds runtime input and a greybox if an asset or map piece is missing.")

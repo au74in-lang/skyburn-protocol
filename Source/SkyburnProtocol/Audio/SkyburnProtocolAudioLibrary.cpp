@@ -5,6 +5,7 @@
 #include "Sound/SoundBase.h"
 #include "Sound/SoundAttenuation.h"
 #include "Engine/World.h"
+#include "UObject/UObjectGlobals.h"
 
 FString USkyburnProtocolAudioLibrary::SoundPathFor(ESkyburnProtocolAudioEvent Event, ESkyburnProtocolProgressionTier Tier, int32 Variation)
 {
@@ -43,7 +44,12 @@ void USkyburnProtocolAudioLibrary::PlayEvent(UObject* WorldContext, ESkyburnProt
 
 	const int32 Variation = FMath::RandRange(1, 3);
 	const FString Path = SoundPathFor(Event, Tier, Variation);
-	USoundBase* Sound = LoadObject<USoundBase>(nullptr, *Path);
+	USoundBase* Sound = Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(), nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
+	if (!Sound)
+	{
+		const FString Fallback = SoundPathFor(Event, Tier, 1);
+		Sound = Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(), nullptr, *Fallback, nullptr, LOAD_NoWarn | LOAD_Quiet));
+	}
 	if (!Sound)
 	{
 		return;

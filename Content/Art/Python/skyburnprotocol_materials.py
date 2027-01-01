@@ -591,6 +591,36 @@ def create_instance(name, parent, scalars=None, vectors=None):
     return inst
 
 
+def build_station_surfaces():
+    """Import the station deck and wall maps onto the shared PBR master."""
+    pbr_path = "/Game/Materials/M_SkyburnProtocolPBR"
+    if not unreal.EditorAssetLibrary.does_asset_exist(pbr_path):
+        build_pbr()
+    pbr = unreal.EditorAssetLibrary.load_asset(pbr_path)
+    surfaces = (
+        ("MI_StationDeck", "T_StationFloor_BC", 0.62, 0.35),
+        ("MI_StationWall", "T_StationWall_BC", 0.7, 0.2),
+        ("MI_StationCeiling", "T_StationCeiling_BC", 0.74, 0.15),
+    )
+    for name, texture_name, roughness, metallic in surfaces:
+        inst = create_instance(
+            name,
+            pbr,
+            scalars={"Roughness": roughness, "Metallic": metallic, "WearAmount": 0.25, "DirtAmount": 0.18},
+            vectors={"BaseColorTint": unreal.LinearColor(1, 1, 1, 1), "Color": unreal.LinearColor(1, 1, 1, 1)},
+        )
+        tex_path = "/Game/Models/Textures/" + texture_name
+        if inst and unreal.EditorAssetLibrary.does_asset_exist(tex_path):
+            try:
+                unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(
+                    inst, "BaseColor", unreal.EditorAssetLibrary.load_asset(tex_path)
+                )
+                unreal.EditorAssetLibrary.save_asset("/Game/Materials/" + name)
+            except Exception as exc:
+                warn("Could not bind " + texture_name + ": " + str(exc))
+    log("Station PBR instances ready")
+
+
 def build_all():
     ensure_folder("/Game/Materials")
     pbr = build_pbr()

@@ -28,6 +28,8 @@
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
 #include "Components/SkyAtmosphereComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Characters/SkyburnProtocolCharacter.h"
@@ -82,6 +84,7 @@ void ASkyburnProtocolGameMode::StartPlay()
 	EnsureGreybox();
 	APlanetSkyRig::EnsureInWorld(GetWorld(), Planet);
 	KeepSingleEnvironmentActors();
+	PrepareHavenView();
 	LogHavenActors();
 	Super::StartPlay();
 	SpawnHavenServices();
@@ -214,7 +217,7 @@ APawn* ASkyburnProtocolGameMode::SpawnDefaultPawnAtTransform_Implementation(ACon
 		const FVector Probe = ClearTransform.GetLocation();
 		FHitResult FloorHit;
 		FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(SkyburnProtocolSpawnFloor), false);
-		if (World->LineTraceSingleByChannel(FloorHit, Probe + FVector(0.f, 0.f, 400.f), Probe - FVector(0.f, 0.f, 4000.f), ECC_WorldStatic, TraceParams))
+		if (TraceWalkableFloor(Probe + FVector(0.f, 0.f, 400.f), FloorHit))
 		{
 			ClearTransform.SetLocation(FVector(Probe.X, Probe.Y, FloorHit.ImpactPoint.Z + 89.f + 5.f));
 		}
@@ -304,7 +307,7 @@ void ASkyburnProtocolGameMode::RunSpawnCheck()
 	const float CapsuleBottom = Loc.Z - HalfHeight;
 	FHitResult FloorHit;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolSpawnCheck), false, Pawn);
-	const bool bHit = World->LineTraceSingleByChannel(FloorHit, Loc, Loc - FVector(0.f, 0.f, 400.f), ECC_WorldStatic, Params);
+	const bool bHit = TraceWalkableFloor(Loc + FVector(0.f, 0.f, 40.f), FloorHit);
 	const float Gap = bHit ? (CapsuleBottom - FloorHit.ImpactPoint.Z) : -1.f;
 
 	bool bCameraBlocked = false;
@@ -329,6 +332,86 @@ void ASkyburnProtocolGameMode::RunSpawnCheck()
 	{
 		UE_LOG(LogSkyburnProtocol, Error, TEXT("SPAWNCHECK fail hit=%d gap=%.1f bottom=%.1f floor=%.1f camera=%s pawn=%s"),
 			bHit ? 1 : 0, Gap, CapsuleBottom, bHit ? FloorHit.ImpactPoint.Z : 0.f, *CameraDetail, *Loc.ToCompactString());
+	}
+}
+
+bool ASkyburnProtocolGameMode::TraceWalkableFloor(const FVector& From, FHitResult& OutHit) const
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolWalkableFloor), false);
+	const FVector End = From - FVector(0.f, 0.f, 5000.f);
+	TArray<FHitResult> Hits;
+	World->LineTraceMultiByChannel(Hits, From, End, ECC_Visibility, Params);
+	TArray<FHitResult> StaticHits;
+	World->LineTraceMultiByChannel(StaticHits, From, End, ECC_WorldStatic, Params);
+	Hits.Append(StaticHits);
+
+	bool bFound = false;
+	float BestZ = -TNumericLimits<float>::Max();
+	for (const FHitResult& Hit : Hits)
+	{
+		if (!Hit.bBlockingHit)
+		{
+			continue;
+		}
+		if (Hit.ImpactNormal.Z < 0.45f)
+		{
+			continue;
+		}
+		if (Hit.ImpactPoint.Z > BestZ)
+		{
+			BestZ = Hit.ImpactPoint.Z;
+			OutHit = Hit;
+			bFound = true;
+		}
+	}
+	return bFound;
+}
+
+void ASkyburnProtocolGameMode::PrepareHavenView()
+{
+	UWorld* World = GetWorld();
+	if (!World || Planet != ESkyburnProtocolPlanet::Haven)
+	{
+		return;
+	}
+
+	const FVector Spawn(0.f, -2200.f, 120.f);
+	for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+	{
+		AStaticMeshActor* Actor = *It;
+		if (!Actor || !Actor->GetStaticMeshComponent())
+		{
+			continue;
+		}
+		UStaticMeshComponent* Mesh = Actor->GetStaticMeshComponent();
+		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+
+		const FBox Bounds = Actor->GetComponentsBoundingBox(true);
+		const FVector Center = Bounds.GetCenter();
+		const FVector Extent = Bounds.GetExtent();
+		const bool bAhead = Center.X > Spawn.X - 200.f && Center.X < Spawn.X + 6000.f && FMath::Abs(Center.Y - Spawn.Y) < 2500.f;
+		if (bAhead)
+		{
+			UE_LOG(LogSkyburnProtocol, Log, TEXT("HAVENVIEW %s bounds center=(%.0f,%.0f,%.0f) extent=(%.0f,%.0f,%.0f)"),
+				*Actor->GetName(), Center.X, Center.Y, Center.Z, Extent.X, Extent.Y, Extent.Z);
+		}
+
+		const bool bOnViewAxis = FMath::Abs(Center.Y - Spawn.Y) < 700.f && Center.X > Spawn.X + 400.f && Center.X < Spawn.X + 4000.f;
+		const bool bHuge = Extent.X > 1800.f || Extent.Y > 1800.f || Extent.Z > 900.f;
+		const bool bPlaza = Actor->GetActorNameOrLabel().Contains(TEXT("PlayGround")) || Actor->GetActorNameOrLabel().Contains(TEXT("TerrainOuter"));
+		if (bOnViewAxis && bHuge && !bPlaza && Extent.Z > 250.f)
+		{
+			UE_LOG(LogSkyburnProtocol, Warning, TEXT("HAVENVIEW hiding oversized blocker %s"), *Actor->GetName());
+			Actor->SetActorHiddenInGame(true);
+			Actor->SetActorEnableCollision(false);
+		}
 	}
 }
 
