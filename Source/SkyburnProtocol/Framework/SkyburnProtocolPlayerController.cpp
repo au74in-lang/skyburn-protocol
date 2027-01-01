@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Framework/SkyburnProtocolPlayerController.h"
+#include "Loot/Inventory/InventoryComponent.h"
 #include "Input/SkyburnProtocolInputConfig.h"
 #include "UI/SkyburnProtocolHUDWidget.h"
 #include "Raids/UI/StarMapWidget.h"
@@ -43,8 +44,9 @@ void ASkyburnProtocolPlayerController::BeginPlay()
 	Super::BeginPlay();
 	if (PlayerCameraManager)
 	{
-		PlayerCameraManager->ViewPitchMin = -60.f;
-		PlayerCameraManager->ViewPitchMax = 60.f;
+		// On-foot third-person pitch is kept tight so the view never reaches the sky or the feet.
+		PlayerCameraManager->ViewPitchMin = -30.f;
+		PlayerCameraManager->ViewPitchMax = 25.f;
 	}
 
 	InputConfig = NewObject<USkyburnProtocolInputConfig>(this, TEXT("InputConfig"));
@@ -96,6 +98,27 @@ void ASkyburnProtocolPlayerController::AcknowledgePossession(APawn* P)
 void ASkyburnProtocolPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
+	if (PlayerCameraManager)
+	{
+		if (const ASkyburnProtocolCharacter* PitchChar = Cast<ASkyburnProtocolCharacter>(GetPawn()))
+		{
+			// Unarmed: -30 (down) .. +25 (up). Aiming with a gun: -45 .. +40. Free look clamps itself to +/-15 around its start pitch.
+			const bool bAimingGun = PitchChar->IsADS() && PitchChar->IsGunDrawn();
+			PlayerCameraManager->ViewPitchMin = bAimingGun ? -45.f : -30.f;
+			PlayerCameraManager->ViewPitchMax = bAimingGun ? 40.f : 25.f;
+		}
+		else
+		{
+			PlayerCameraManager->ViewPitchMin = -60.f;
+			PlayerCameraManager->ViewPitchMax = 60.f;
+		}
+	}
+	if (bPauseOpen)
+	{
+		if (bInventoryOpen && InventoryWidget) { InventoryWidget->SetVisibility(ESlateVisibility::Collapsed); }
+		if (bPlanetMapOpen && PlanetMapWidget) { PlanetMapWidget->SetVisibility(ESlateVisibility::Collapsed); }
+		if (bStarMapOpen && StarMapWidget) { StarMapWidget->SetVisibility(ESlateVisibility::Collapsed); }
+	}
 	if (HUDWidget)
 	{
 		const bool bInShip = Cast<ASkyburnProtocolShipPawn>(GetPawn()) != nullptr;
@@ -198,6 +221,7 @@ void ASkyburnProtocolPlayerController::EnsureWidgets()
 			PauseMenuWidget->OnClosed.BindUObject(this, &ASkyburnProtocolPlayerController::OnPauseClosed);
 			PauseMenuWidget->OnFOV.BindUObject(this, &ASkyburnProtocolPlayerController::OnPauseFOV);
 			PauseMenuWidget->OnHeadBob.BindUObject(this, &ASkyburnProtocolPlayerController::OnPauseHeadBob);
+			PauseMenuWidget->OnCameraPreset.BindUObject(this, &ASkyburnProtocolPlayerController::OnPauseCameraPreset);
 		}
 	}
 	if (!HomeMenuWidget)
@@ -567,14 +591,86 @@ void ASkyburnProtocolPlayerController::ToggleDebugOverlay()
 	}
 }
 
-void ASkyburnProtocolPlayerController::OnPausePressed()
+void ASkyburnProtocolPlayerController::ClosePanelsAndShowPause()
 {
+	EnsureWidgets();
+	if (bInventoryOpen)
+	{
+		bInventoryOpen = false;
+		if (InventoryWidget) { InventoryWidget->RemoveFromParent(); }
+	}
 	if (bPlanetMapOpen)
 	{
 		TogglePlanetMap(TEXT("Escape"));
+	}
+	if (bStarMapOpen)
+	{
+		HideStarMap();
+	}
+	if (bCasinoOpen) { OnCasinoClosed(); }
+	if (bCosmeticsOpen) { OnCosmeticsClosed(); }
+	if (bQuestOpen) { OnQuestClosed(); }
+	if (bHomeOpen) { OnHomeClosed(); }
+	if (bConfirmOpen) { HideConfirmMenu(); }
+	if (ASkyburnProtocolShipPawn* Ship = Cast<ASkyburnProtocolShipPawn>(GetPawn()))
+	{
+		Ship->CloseTablet();
+	}
+	if (!bPauseOpen)
+	{
+		TogglePauseMenu();
+	}
+	UE_LOG(LogTemp, Log, TEXT("MENUS pause only inventory=%d map=%d pause=%d"), bInventoryOpen ? 1 : 0, bPlanetMapOpen ? 1 : 0, bPauseOpen ? 1 : 0);
+}
+
+void ASkyburnProtocolPlayerController::OnPausePressed()
+{
+	if (bPauseOpen)
+	{
+		TogglePauseMenu();
 		return;
 	}
-	TogglePauseMenu();
+	// Menus never stack: Esc closes whatever panel is open and shows only the pause menu.
+	ClosePanelsAndShowPause();
+}
+
+void ASkyburnProtocolPlayerController::SkyburnGiveVest(int32 Tier)
+{
+	if (ASkyburnProtocolCharacter* DebugCharacter = Cast<ASkyburnProtocolCharacter>(GetPawn()))
+	{
+		if (DebugCharacter->GetInventory())
+		{
+			DebugCharacter->GetInventory()->GrantVest(FMath::Clamp(Tier, 1, 4));
+			UE_LOG(LogTemp, Log, TEXT("DEBUG SkyburnGiveVest %d"), Tier);
+		}
+	}
+}
+
+void ASkyburnProtocolPlayerController::SkyburnGiveRig(int32 Slots)
+{
+	if (ASkyburnProtocolCharacter* DebugCharacter = Cast<ASkyburnProtocolCharacter>(GetPawn()))
+	{
+		if (DebugCharacter->GetInventory())
+		{
+			DebugCharacter->GetInventory()->GrantRig(FMath::Clamp(Slots, 1, 4));
+			UE_LOG(LogTemp, Log, TEXT("DEBUG SkyburnGiveRig %d"), Slots);
+		}
+	}
+}
+
+void ASkyburnProtocolPlayerController::SkyburnGivePlates(int32 Count)
+{
+	if (ASkyburnProtocolCharacter* DebugCharacter = Cast<ASkyburnProtocolCharacter>(GetPawn()))
+	{
+		if (UInventoryComponent* Inv = DebugCharacter->GetInventory())
+		{
+			FSkyburnProtocolItemStack Stack;
+			Stack.ItemId = TEXT("plate");
+			Stack.Quantity = FMath::Clamp(Count, 1, 20);
+			Inv->AddItem(Stack);
+			UE_LOG(LogTemp, Log, TEXT("DEBUG SkyburnGivePlates %d"), Count);
+		}
+	}
 }
 
 void ASkyburnProtocolPlayerController::TogglePauseMenu()
@@ -835,6 +931,18 @@ void ASkyburnProtocolPlayerController::OnPauseFOV(float Delta)
 	if (ASkyburnProtocolCharacter* Char = Cast<ASkyburnProtocolCharacter>(GetPawn()))
 	{
 		Char->SetCameraFOV(Char->GetCameraFOV() + Delta);
+	}
+	if (PauseMenuWidget)
+	{
+		PauseMenuWidget->RefreshFromController(this);
+	}
+}
+
+void ASkyburnProtocolPlayerController::OnPauseCameraPreset()
+{
+	if (ASkyburnProtocolCharacter* Char = Cast<ASkyburnProtocolCharacter>(GetPawn()))
+	{
+		Char->ToggleCameraPreset();
 	}
 	if (PauseMenuWidget)
 	{

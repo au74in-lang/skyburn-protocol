@@ -1,3 +1,4 @@
+#include "PhysicsEngine/BodySetup.h"
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Ships/SkyburnProtocolShipPawn.h"
@@ -25,6 +26,7 @@
 #include "Components/InputComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/FloatingPawnMovement.h"
 #include "GameFramework/PlayerController.h"
 #include "EnhancedInputComponent.h"
@@ -105,9 +107,12 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(Collision);
-	CameraBoom->TargetArmLength = 2200.f;
-	CameraBoom->bUsePawnControlRotation = true;
-	CameraBoom->SocketOffset = FVector(0.f, 0.f, 0.f);
+	CameraBoom->TargetArmLength = 3000.f;
+	CameraBoom->bUsePawnControlRotation = false;
+	CameraBoom->bEnableCameraLag = false;
+	CameraBoom->bEnableCameraRotationLag = false;
+	CameraBoom->bDoCollisionTest = false;
+	CameraBoom->SocketOffset = FVector(0.f, 0.f, 120.f);
 	CameraBoom->bDoCollisionTest = true;
 	CameraBoom->ProbeSize = 12.f;
 	CameraBoom->ProbeChannel = ECC_Camera;
@@ -307,9 +312,9 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 				const FVector TopCenter(WorldBounds.GetCenter().X, WorldBounds.GetCenter().Y, WorldBounds.Max.Z + 150.f);
 				CameraBoom->SetWorldLocation(TopCenter);
 				const float ShipLength = FMath::Max(WorldBounds.GetSize().X, WorldBounds.GetSize().Y);
-				CameraBoom->TargetArmLength = FMath::Clamp(ShipLength * 1.8f, 2000.f, 2400.f);
+				CameraBoom->TargetArmLength = FMath::Clamp(ShipLength * 2.5f, 2400.f, 3600.f); // chase cam 2-3 ship lengths behind
 				CameraBoom->SetRelativeRotation(FRotator(-10.f, 180.f, 0.f));
-				CameraBoom->bDoCollisionTest = true;
+				CameraBoom->bDoCollisionTest = false;
 				CameraBoom->ProbeSize = 12.f;
 				UE_LOG(LogTemp, Log, TEXT("SHIPCAM arm=%.0f top=(%.0f,%.0f,%.0f)"), CameraBoom->TargetArmLength, TopCenter.X, TopCenter.Y, TopCenter.Z);
 			}
@@ -329,6 +334,31 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 			BlockCamera(EngineLMesh);
 			BlockCamera(EngineRMesh);
 			BlockCamera(GearMesh);
+
+			// The root box is the bounds of the whole ship, so its top sits at the canopy height, above the deck.
+			// Walking on it left the feet about 1 ft above the visible hull. Pawns now walk on the hull mesh itself
+			// (triangle collision), and the box stays for flight physics against the world.
+			Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+			auto Walkable = [](UStaticMeshComponent* MeshComp)
+			{
+				if (!MeshComp)
+				{
+					return;
+				}
+				if (UStaticMesh* Asset = MeshComp->GetStaticMesh())
+				{
+					if (UBodySetup* Body = Asset->GetBodySetup())
+					{
+						Body->CollisionTraceFlag = CTF_UseComplexAsSimple;
+					}
+				}
+				MeshComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				MeshComp->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+			};
+			Walkable(HullMesh);
+			Walkable(CanopyMesh);
+			Walkable(EngineLMesh);
+			Walkable(EngineRMesh);
 			UE_LOG(LogTemp, Log, TEXT("SHIPMESH pawn Hull=%s extent=(%.0f,%.0f,%.0f)"), *HullPart->GetName(), WorldBounds.GetExtent().X, WorldBounds.GetExtent().Y, WorldBounds.GetExtent().Z);
 			return;
 		}
@@ -338,20 +368,20 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 	{
 	case ESkyburnProtocolShipId::Needlewake:
 		HullMesh->SetRelativeScale3D(FVector(4.2f, 1.2f, 0.55f));
-		Collision->SetBoxExtent(FVector(210.f, 60.f, 40.f));
+		Collision->SetBoxExtent(FVector(210.f, 60.f, 27.5f)); // match the placeholder hull
 		break;
 	case ESkyburnProtocolShipId::Holdfast:
 		HullMesh->SetRelativeScale3D(FVector(4.4f, 2.4f, 1.15f));
-		Collision->SetBoxExtent(FVector(220.f, 120.f, 70.f));
+		Collision->SetBoxExtent(FVector(220.f, 120.f, 57.5f)); // match the placeholder hull
 		break;
 	case ESkyburnProtocolShipId::Keelrunner:
 		HullMesh->SetRelativeScale3D(FVector(3.8f, 1.9f, 0.85f));
-		Collision->SetBoxExtent(FVector(190.f, 95.f, 52.f));
+		Collision->SetBoxExtent(FVector(190.f, 95.f, 42.5f)); // match the placeholder hull
 		break;
 	case ESkyburnProtocolShipId::LoanSkiff:
 	default:
 		HullMesh->SetRelativeScale3D(FVector(3.6f, 1.8f, 0.8f));
-		Collision->SetBoxExtent(FVector(180.f, 90.f, 50.f));
+		Collision->SetBoxExtent(FVector(180.f, 90.f, 40.f)); // match the placeholder hull
 		break;
 	}
 }
@@ -373,7 +403,7 @@ float ASkyburnProtocolShipPawn::GetInteractReach() const
 
 FText ASkyburnProtocolShipPawn::GetInteractPrompt() const
 {
-	return FText::FromString(TEXT("Enter ship"));
+	return FText::FromString(TEXT("Hold E Enter"));
 }
 
 bool ASkyburnProtocolShipPawn::CanInteract(const APawn* InstigatorPawn) const
@@ -492,6 +522,31 @@ void ASkyburnProtocolShipPawn::Look(const FInputActionValue& Value)
 	}
 	AddControllerYawInput(Axis.X * Scale * Sensitivity);
 	AddControllerPitchInput(Axis.Y * Scale * Sensitivity * 0.85f);
+	if (!Axis.IsNearlyZero())
+	{
+		ChaseOrbitYaw = FMath::Clamp(ChaseOrbitYaw + Axis.X * Scale * Sensitivity * 2.5f, -160.f, 160.f);
+		ChaseOrbitPitch = FMath::Clamp(ChaseOrbitPitch + Axis.Y * Scale * Sensitivity * 2.0f, -35.f, 45.f);
+		ChaseIdleSeconds = 0.f;
+	}
+}
+
+void ASkyburnProtocolShipPawn::UpdateChaseCamera(float DeltaSeconds)
+{
+	if (!CameraBoom || !IsLocallyControlled())
+	{
+		return;
+	}
+	ChaseIdleSeconds += DeltaSeconds;
+	if (ChaseIdleSeconds > 0.6f)
+	{
+		ChaseOrbitYaw = FMath::FInterpTo(ChaseOrbitYaw, 0.f, DeltaSeconds, 3.0f);
+		ChaseOrbitPitch = FMath::FInterpTo(ChaseOrbitPitch, 0.f, DeltaSeconds, 3.0f);
+	}
+	// The fitted hull's tail points along the actor's right vector, so the chase cam sits behind the tail.
+	const FRotator ShipRot = GetActorRotation();
+	const float Pitch = FMath::Clamp(-12.f + ChaseOrbitPitch, -60.f, 35.f);
+	const FRotator Desired(Pitch, ShipRot.Yaw - 90.f + ChaseOrbitYaw, 0.f);
+	CameraBoom->SetWorldRotation(Desired);
 }
 
 void ASkyburnProtocolShipPawn::Lift(const FInputActionValue& Value)
@@ -606,6 +661,19 @@ void ASkyburnProtocolShipPawn::ServerToggleGear_Implementation()
 	MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::Interact), static_cast<uint8>(ESkyburnProtocolFX::Sparks), GetActorLocation());
 }
 
+void ASkyburnProtocolShipPawn::CloseTablet()
+{
+	if (!bTabletOpen)
+	{
+		return;
+	}
+	bTabletOpen = false;
+	if (TabletWidget)
+	{
+		TabletWidget->RemoveFromParent();
+	}
+}
+
 void ASkyburnProtocolShipPawn::ToggleTablet()
 {
 	if (LocalStarMap && LocalStarMap->IsOpen())
@@ -682,6 +750,104 @@ void ASkyburnProtocolShipPawn::ServerStowCargo_Implementation()
 	}
 }
 
+FVector ASkyburnProtocolShipPawn::FindExitSpot(const AActor* Pilot, const TCHAR*& OutWhere) const
+{
+	const FVector Base = GetActorLocation();
+	// The hull's length runs along the actor right vector (tail = +right, nose/cockpit = -right).
+	// Its width runs along the actor forward vector.
+	const FVector Side = GetActorForwardVector().GetSafeNormal2D();
+	const FVector Nose = -GetActorRightVector().GetSafeNormal2D();
+	const FVector Tail = -Nose;
+	const float SideDist = 520.f;
+	struct FCandidate { FVector Offset; const TCHAR* Name; };
+	const FCandidate Candidates[] = {
+		{ -Side * SideDist + Nose * 220.f, TEXT("left-cockpit") },
+		{ Side * SideDist + Nose * 220.f, TEXT("right-cockpit") },
+		{ Tail * 900.f, TEXT("rear") },
+		{ -Side * SideDist, TEXT("left") },
+		{ Side * SideDist, TEXT("right") },
+	};
+	UWorld* World = GetWorld();
+	for (const FCandidate& C : Candidates)
+	{
+		FVector Loc = Base + C.Offset;
+		if (!World)
+		{
+			OutWhere = C.Name;
+			return Loc + FVector(0.f, 0.f, 40.f);
+		}
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnProtocolExitSpot), false, this);
+		if (Pilot)
+		{
+			Params.AddIgnoredActor(Pilot);
+		}
+		FHitResult Ground;
+		const FVector Start = Loc + FVector(0.f, 0.f, 300.f);
+		const FVector End = Loc - FVector(0.f, 0.f, 1200.f);
+		if (World->LineTraceSingleByChannel(Ground, Start, End, ECC_WorldStatic, Params) && Ground.bBlockingHit)
+		{
+			Loc.Z = Ground.ImpactPoint.Z + 92.f;
+		}
+		else
+		{
+			Loc.Z = Base.Z + 40.f;
+		}
+		// Reject spots that are on top of the hull or inside geometry.
+		if (Ground.bBlockingHit && Ground.GetActor() == this)
+		{
+			continue;
+		}
+		const FCollisionShape Capsule = FCollisionShape::MakeCapsule(42.f, 88.f);
+		if (World->OverlapBlockingTestByChannel(Loc, FQuat::Identity, ECC_Pawn, Capsule, Params))
+		{
+			continue;
+		}
+		OutWhere = C.Name;
+		return Loc;
+	}
+	OutWhere = TEXT("top");
+	return Base + FVector(0.f, 0.f, 420.f);
+}
+
+void ASkyburnProtocolShipPawn::UpdateFlipRecovery(float DeltaSeconds)
+{
+	const float UpZ = GetActorUpVector().Z;
+	const bool bFlipped = UpZ < 0.15f; // on its side or upside down
+	const bool bSlow = bLanded || FlightVelocity.Size() < 600.f;
+	if (!bFlipped || !bSlow || !StoredPilot)
+	{
+		if (!bFlipped)
+		{
+			FlipRockCount = 0;
+			FlipRockRoll = 0.f;
+			FlippedSeconds = 0.f;
+			LastRockDir = 0;
+		}
+		return;
+	}
+	FlippedSeconds += DeltaSeconds;
+	const int32 Dir = MoveAxis.X > 0.3f ? 1 : (MoveAxis.X < -0.3f ? -1 : 0);
+	if (Dir != 0 && Dir != LastRockDir)
+	{
+		FlipRockCount++;
+		FlipRockSign = static_cast<float>(Dir);
+		FlipRockRoll += FlipRockSign * (12.f + 6.f * FlipRockCount);
+		UE_LOG(LogTemp, Log, TEXT("SHIPFLIP rock=%d roll=%.0f upZ=%.2f"), FlipRockCount, FlipRockRoll, UpZ);
+	}
+	LastRockDir = Dir;
+	FlipRockRoll = FMath::FInterpTo(FlipRockRoll, 0.f, DeltaSeconds, 2.5f);
+	FRotator Rot = GetActorRotation();
+	const bool bAssist = FlipRockCount >= 2 || FlippedSeconds > 4.f;
+	if (bAssist)
+	{
+		// Gentle self-righting: roll and pitch ease back to upright, keeping the heading.
+		const FRotator Upright(0.f, Rot.Yaw, 0.f);
+		Rot = FMath::RInterpTo(Rot, Upright, DeltaSeconds, FlipRockCount >= 2 ? 1.6f : 0.8f);
+	}
+	Rot.Roll += FlipRockRoll * DeltaSeconds * 3.f;
+	SetActorRotation(Rot);
+}
+
 void ASkyburnProtocolShipPawn::RequestExit(bool bBail)
 {
 	if (!HasAuthority())
@@ -696,9 +862,10 @@ void ASkyburnProtocolShipPawn::RequestExit(bool bBail)
 		return;
 	}
 
-	const FVector ExitLoc = bBail
-		? GetActorLocation() + FVector(0.f, 0.f, -80.f)
-		: GetActorLocation() + GetActorRightVector() * 180.f + FVector(0.f, 0.f, 40.f);
+	// Exit beside the ship: left side by the cockpit, then the other side, then rear, top only last.
+	const TCHAR* ExitWhere = TEXT("none");
+	const FVector ExitLoc = FindExitSpot(Pilot, ExitWhere);
+	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE exit spot=%s bail=%d landed=%d"), ExitWhere, bBail ? 1 : 0, bLanded ? 1 : 0);
 
 	Pilot->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	Pilot->SetActorLocation(ExitLoc);
@@ -706,6 +873,17 @@ void ASkyburnProtocolShipPawn::RequestExit(bool bBail)
 	Pilot->SetActorEnableCollision(true);
 	PC->Possess(Pilot);
 	Pilot->EnableInput(Cast<APlayerController>(PC));
+	if (bBail)
+	{
+		if (UCharacterMovementComponent* Move = Pilot->GetCharacterMovement())
+		{
+			Move->SetMovementMode(MOVE_Falling);
+		}
+		const FRotator Face(0.f, GetActorRotation().Yaw, 0.f);
+		Pilot->SetActorRotation(Face);
+		PC->SetControlRotation(Face);
+		UE_LOG(LogTemp, Log, TEXT("SHIPSTATE bail falling"));
+	}
 	StoredPilot = nullptr;
 
 	bEnginesReady = false;
@@ -735,15 +913,12 @@ void ASkyburnProtocolShipPawn::SendLocalInput()
 	const float CombinedLift = FMath::Clamp(LiftAxis + DiveAxis, -1.f, 1.f);
 	if (!HasAuthority())
 	{
-		ServerSetFlightInput(MoveAxis, CombinedLift, bBoost, bPrecision, bEngineHold || MoveAxis.Y > 0.55f);
+		ServerSetFlightInput(MoveAxis, CombinedLift, bBoost, bPrecision, bEngineHold);
 	}
 	else
 	{
 		LiftAxis = CombinedLift;
-		if (MoveAxis.Y > 0.55f)
-		{
-			bEngineHold = true;
-		}
+		// Engine startup is F only.
 	}
 }
 
@@ -759,7 +934,7 @@ void ASkyburnProtocolShipPawn::PollFallbackKeys()
 	{
 		DiveAxis = -1.f;
 	}
-	if (PC->IsInputKeyDown(EKeys::F) || PC->IsInputKeyDown(EKeys::W))
+	if (PC->IsInputKeyDown(EKeys::F))
 	{
 		if (!bEnginesReady)
 		{
@@ -886,7 +1061,7 @@ void ASkyburnProtocolShipPawn::UpdateEngineStartup(float DeltaSeconds)
 		return;
 	}
 
-	const bool bWantStart = bEngineHold || MoveAxis.Y > 0.55f;
+	const bool bWantStart = bEngineHold;
 	bEngineStarting = bWantStart;
 	if (!bWantStart)
 	{
@@ -1308,11 +1483,11 @@ FText ASkyburnProtocolShipPawn::GetFlightPrompt() const
 {
 	if (!StoredPilot)
 	{
-		return FText::FromString(TEXT("E  Enter ship"));
+		return FText::FromString(TEXT("Hold E Enter"));
 	}
 	if (!bEnginesReady)
 	{
-		return FText::FromString(TEXT("Hold W or F to start engines"));
+		return FText::FromString(TEXT("Hold F to start engines"));
 	}
 	if (bLanded)
 	{
@@ -1332,6 +1507,8 @@ void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	PollFallbackKeys();
+	UpdateFlipRecovery(DeltaSeconds);
+	UpdateChaseCamera(DeltaSeconds);
 	SendLocalInput();
 	UpdateEngineStartup(DeltaSeconds);
 	UpdateLandingAndTakeoff(DeltaSeconds);

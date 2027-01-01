@@ -32,7 +32,7 @@ void USkyburnProtocolShipHUDWidget::BuildLayout()
 	ExitBar = MakeBar(TEXT("ExitBar"), FLinearColor(0.9f, 0.9f, 0.88f));
 	ShipLabel = MakeLabel(TEXT("ShipLabel"), TEXT("Loan Skiff"), 18);
 	PromptLabel = MakeLabel(TEXT("PromptLabel"), TEXT(""), 15);
-	StartupLabel = MakeLabel(TEXT("StartupLabel"), TEXT("Hold W or F to start engines"), 15);
+	StartupLabel = MakeLabel(TEXT("StartupLabel"), TEXT("Hold F to start engines"), 15);
 	ExitLabel = MakeLabel(TEXT("ExitLabel"), TEXT("Leaving ship"), 15);
 	Compass = WidgetTree->ConstructWidget<USkyburnProtocolCompassWidget>(USkyburnProtocolCompassWidget::StaticClass(), TEXT("ShipCompass"));
 
@@ -118,7 +118,7 @@ void USkyburnProtocolShipHUDWidget::RefreshFromShip(const ASkyburnProtocolShipPa
 		const ESlateVisibility Vis = (!Ship->AreEnginesReady()) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
 		StartupBar->SetVisibility(Vis);
 		StartupLabel->SetVisibility(Vis);
-		StartupLabel->SetText(FText::FromString(bStarting ? TEXT("Starting engines") : TEXT("Hold W or F to start engines")));
+		StartupLabel->SetText(FText::FromString(bStarting ? TEXT("Starting engines") : TEXT("Hold F to start engines")));
 	}
 
 	const bool bExit = Ship->IsExitHoldActive();

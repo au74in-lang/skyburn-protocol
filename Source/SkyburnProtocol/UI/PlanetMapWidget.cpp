@@ -578,7 +578,14 @@ static FReply SkyburnProtocolMapCloseKey(UPlanetMapWidget* Widget, APlayerContro
 		{
 			if (MapPC->IsPlanetMapOpen())
 			{
-				MapPC->TogglePlanetMap(*Key.ToString());
+				if (Key == EKeys::Escape)
+				{
+					MapPC->ClosePanelsAndShowPause();
+				}
+				else
+				{
+					MapPC->TogglePlanetMap(*Key.ToString());
+				}
 			}
 		}
 		UE_LOG(LogTemp, Log, TEXT("PLANETMAP close key=%s"), *Key.ToString());

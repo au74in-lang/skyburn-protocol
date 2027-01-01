@@ -99,8 +99,8 @@ namespace SkyburnProtocolShipTuning
 	constexpr float LandMaxSlopeDegrees = 34.f;
 	constexpr float ShipClearanceCm = 1.72f * PrototypeToUnreal;
 	constexpr float TakeoffGraceSeconds = 0.65f;
-	constexpr float ParkedExitHoldSeconds = 0.35f;
-	constexpr float BailExitHoldSeconds = 0.55f;
+	constexpr float ParkedExitHoldSeconds = 2.0f;
+	constexpr float BailExitHoldSeconds = 2.0f;
 	constexpr float ShieldRegenDelaySeconds = 2.4f;
 	constexpr float WarmRestartWindowSeconds = 10.f;
 	constexpr float WarmRestartScale = 0.38f;
