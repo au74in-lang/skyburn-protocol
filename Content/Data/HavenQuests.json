@@ -1,0 +1,22 @@
+{
+  "quests": [
+    { "id": "leave-skiff", "title": "Leave on the Loan Skiff", "kind": "story", "order": 1, "giver": "Mira Quill", "goal": 1, "reward": 15, "summary": "Walk to the east hangars, board the Loan Skiff, and lift." },
+    { "id": "arm-up", "title": "Arm up", "kind": "story", "order": 2, "giver": "Mira Quill", "goal": 1, "reward": 40, "summary": "Extract a weapon and an armor kit from Ashwake." },
+    { "id": "wafers", "title": "Two nav wafers", "kind": "story", "order": 3, "giver": "Mira Quill", "goal": 2, "reward": 70, "summary": "Extract two nav wafers from a raid." },
+    { "id": "raiders", "title": "Clear four Skyburns", "kind": "story", "order": 4, "giver": "Mira Quill", "goal": 4, "reward": 85, "summary": "Clear four Skyburns on Ashwake. No fighting on Haven." },
+    { "id": "plates", "title": "Three hull plates", "kind": "story", "order": 5, "giver": "Mira Quill", "goal": 3, "reward": 65, "summary": "Extract three hull plates." },
+    { "id": "bank-hold", "title": "Bank the hold", "kind": "story", "order": 6, "giver": "Orrin Bell", "goal": 1, "reward": 30, "summary": "Stow cargo, fly to Homestead, and deposit at the stash. Haven does not bank cargo." },
+    { "id": "plot", "title": "Claim a plot", "kind": "story", "order": 7, "giver": "Orrin Bell", "goal": 1, "reward": 55, "summary": "Claim a Homestead plot." },
+    { "id": "ship", "title": "Buy a real ship", "kind": "story", "order": 8, "giver": "Orrin Bell", "goal": 1, "reward": 40, "summary": "Buy a ship at the Homestead ship shop." },
+    { "id": "relic", "title": "A drift relic", "kind": "story", "order": 9, "giver": "Orrin Bell", "goal": 1, "reward": 120, "summary": "Extract one drift relic." },
+    { "id": "homestead", "title": "Hold the homestead", "kind": "story", "order": 10, "giver": "Orrin Bell", "goal": 1, "reward": 95, "summary": "Own a plot and drive off a raid." },
+    { "id": "daily-ashwake", "title": "Ashwake run", "kind": "daily", "order": 1, "giver": "Relay", "goal": 1, "reward": 35, "summary": "Extract from Ashwake once. Resets 00:00 UTC." },
+    { "id": "daily-wafers", "title": "Wafer haul", "kind": "daily", "order": 2, "giver": "Relay", "goal": 2, "reward": 40, "summary": "Extract 2 nav wafers." },
+    { "id": "daily-skyburns", "title": "Skyburn sweep", "kind": "daily", "order": 3, "giver": "Relay", "goal": 4, "reward": 45, "summary": "4 Skyburn kills on Ashwake." },
+    { "id": "daily-landing", "title": "Clean landing", "kind": "daily", "order": 4, "giver": "Relay", "goal": 1, "reward": 20, "summary": "Land on a Haven hangar pad after an extract." },
+    { "id": "weekly-watch", "title": "Homestead watch", "kind": "weekly", "order": 1, "giver": "Orrin Bell", "goal": 1, "reward": 90, "summary": "Drive off one raid on your plot. Resets Monday 00:00 UTC." },
+    { "id": "weekly-relic", "title": "Relic week", "kind": "weekly", "order": 2, "giver": "Orrin Bell", "goal": 1, "reward": 110, "summary": "Extract 1 drift relic." },
+    { "id": "weekly-cargo", "title": "Cargo week", "kind": "weekly", "order": 3, "giver": "Orrin Bell", "goal": 8, "reward": 70, "summary": "Deposit 8 extracted items at Homestead stash." },
+    { "id": "weekly-hull", "title": "Hull week", "kind": "weekly", "order": 4, "giver": "Orrin Bell", "goal": 6, "reward": 65, "summary": "Extract 6 hull plating." }
+  ]
+}

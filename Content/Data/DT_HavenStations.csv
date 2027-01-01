@@ -1,0 +1,16 @@
+StationId,Kind,CasinoGame,OffsetX,OffsetY,OffsetZ,IslandX,IslandY,IslandZ,Yaw,DisplayName,PromptAction,Enabled
+roulette,RouletteTable,Roulette,180,420,0,-360,900,40,180,Roulette,Play roulette,true
+slots-dealer,CasinoDealer,Slots,280,520,0,-120,980,90,180,Ryn Calder,Talk to Ryn Calder,true
+slots,CasinoTable,Slots,280,420,0,-120,900,40,180,Slots,Play slots,true
+blackjack-dealer,CasinoDealer,Blackjack,380,520,0,120,980,90,180,Ivo Marsh,Talk to Ivo Marsh,true
+blackjack,CasinoTable,Blackjack,380,420,0,120,900,40,180,Blackjack,Play blackjack,true
+dice-dealer,CasinoDealer,Dice,480,520,0,360,980,90,180,Pell Orin,Talk to Pell Orin,true
+dice,CasinoTable,Dice,480,420,0,360,900,40,180,Drift dice,Play drift dice,true
+cosmetics,CosmeticsKiosk,Roulette,520,80,0,700,80,90,-90,Cosmetics,Browse cosmetics,true
+quest-terminal,QuestTerminal,Roulette,-420,80,0,-700,80,90,90,Haven Relay,Use quest terminal,true
+quest-giver,QuestGiver,Roulette,-360,20,0,-640,20,90,90,Sera Holt,Talk to Sera Holt,true
+stall-scarf,MarketStall,Roulette,-160,180,0,-180,160,40,180,Scarves,Browse stall,true
+stall-visor,MarketStall,Roulette,0,180,0,0,160,40,180,Visors,Browse stall,true
+stall-paint,MarketStall,Roulette,160,180,0,180,160,40,180,Ship paint,Browse stall,true
+seat-a,Seat,Roulette,-220,-80,0,-240,-120,20,0,Bench,Sit,true
+seat-b,Seat,Roulette,220,-80,0,240,-120,20,0,Bench,Sit,true

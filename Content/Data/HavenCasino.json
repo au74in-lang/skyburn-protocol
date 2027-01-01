@@ -1,0 +1,26 @@
+{
+  "dailyWagerCap": 1000000,
+  "maxBetPerPlay": 50000,
+  "slotsMaxBetPerSpin": 0,
+  "betDenominations": [1000, 5000, 10000, 25000, 50000],
+  "roulette": {
+    "maxBet": 100000,
+    "denominations": [1000, 5000, 10000, 25000, 50000, 100000]
+  },
+  "slots": {
+    "maxBet": 50000,
+    "denominations": [1000, 5000, 10000, 25000, 50000]
+  },
+  "blackjack": {
+    "maxBet": 100000,
+    "denominations": [1000, 5000, 10000, 25000, 50000, 100000]
+  },
+  "dice": {
+    "maxBet": 50000,
+    "denominations": [1000, 5000, 10000, 25000, 50000]
+  },
+  "rouletteBetSeconds": 20,
+  "rouletteSpinSeconds": 15,
+  "rouletteResultSeconds": 5,
+  "roulettePayoutSeconds": 3
+}

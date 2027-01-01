@@ -30,6 +30,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Framework/SkyburnProtocolGameInstance.h"
 #include "Engine/Engine.h"
+#include "Haven/HavenPlayerComponent.h"
 
 ASkyburnProtocolPlayerController::ASkyburnProtocolPlayerController()
 {
@@ -303,8 +304,10 @@ void ASkyburnProtocolPlayerController::ApplyShipMapping()
 
 bool ASkyburnProtocolPlayerController::IsAnyMenuOpen() const
 {
+	const UHavenPlayerComponent* Haven = FindComponentByClass<UHavenPlayerComponent>();
 	return bInventoryOpen || bPlanetMapOpen || bStarMapOpen || bConfirmOpen || bRespawnOpen
-		|| bCasinoOpen || bCosmeticsOpen || bQuestOpen || bPauseOpen || bHomeOpen;
+		|| bCasinoOpen || bCosmeticsOpen || bQuestOpen || bPauseOpen || bHomeOpen
+		|| (Haven && Haven->IsBlockingUi());
 }
 
 void ASkyburnProtocolPlayerController::RefreshCursorMode()
@@ -569,6 +572,13 @@ void ASkyburnProtocolPlayerController::ToggleDebugOverlay()
 
 void ASkyburnProtocolPlayerController::OnPausePressed()
 {
+	if (UHavenPlayerComponent* Haven = FindComponentByClass<UHavenPlayerComponent>())
+	{
+		if (Haven->TryHandleEscape())
+		{
+			return;
+		}
+	}
 	if (bPlanetMapOpen)
 	{
 		TogglePlanetMap(TEXT("Escape"));

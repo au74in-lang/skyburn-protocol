@@ -37,7 +37,8 @@ public class SkyburnProtocol : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 			"Projects",
-			"AssetRegistry"
+			"AssetRegistry",
+			"Json"
 		});
 	}
 }
