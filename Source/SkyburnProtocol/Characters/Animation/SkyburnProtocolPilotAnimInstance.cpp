@@ -5,10 +5,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Animation/Skeleton.h"
-#include "Animation/AnimTypes.h"
 #include "Animation/AnimNodeBase.h"
-#include "BoneContainer.h"
-#include "ReferenceSkeleton.h"
 
 void FSkyburnProtocolPilotAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds)
 {
@@ -32,22 +29,6 @@ void FSkyburnProtocolPilotAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, fl
 	}
 }
 
-static void SkyburnProtocolSetBoneRotation(FPoseContext& Output, const FName& BoneName, const FRotator& Rotation)
-{
-	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
-	for (int32 Index = 0; Index < Output.Pose.GetNumBones(); ++Index)
-	{
-		const FCompactPoseBoneIndex BoneIndex(Index);
-		const int32 SkeletonIndex = Bones.GetSkeletonIndex(BoneIndex);
-		if (SkeletonIndex != INDEX_NONE && Bones.GetReferenceSkeleton().GetBoneName(SkeletonIndex) == BoneName)
-		{
-			FTransform& Bone = Output.Pose[BoneIndex];
-			Bone.SetRotation(Rotation.Quaternion() * Bone.GetRotation());
-			return;
-		}
-	}
-}
-
 bool FSkyburnProtocolPilotAnimProxy::Evaluate(FPoseContext& Output)
 {
 	Output.ResetToRefPose();
@@ -55,28 +36,6 @@ bool FSkyburnProtocolPilotAnimProxy::Evaluate(FPoseContext& Output)
 	{
 		FAnimationPoseData PoseData(Output);
 		Clip->GetAnimationPose(PoseData, FAnimExtractContext(static_cast<double>(Time), true));
-	}
-
-	const float Breath = FMath::Sin(Time * 2.2f) * 1.6f;
-	SkyburnProtocolSetBoneRotation(Output, TEXT("spine_02"), FRotator(Breath, 0.f, 0.f));
-
-	// Imported idle is nearly static and the bind pose reads as a T-pose, so drop the arms.
-	SkyburnProtocolSetBoneRotation(Output, TEXT("upperarm_l"), FRotator(0.f, 0.f, 72.f));
-	SkyburnProtocolSetBoneRotation(Output, TEXT("upperarm_r"), FRotator(0.f, 0.f, -72.f));
-	SkyburnProtocolSetBoneRotation(Output, TEXT("lowerarm_l"), FRotator(0.f, 0.f, 12.f));
-	SkyburnProtocolSetBoneRotation(Output, TEXT("lowerarm_r"), FRotator(0.f, 0.f, -12.f));
-
-	if (Speed > 40.f)
-	{
-		const float Stride = Speed > 700.f ? 28.f : 18.f;
-		const float Phase = Time * (Speed > 700.f ? 10.f : 7.f);
-		const float Swing = FMath::Sin(Phase) * Stride;
-		SkyburnProtocolSetBoneRotation(Output, TEXT("thigh_l"), FRotator(Swing, 0.f, 0.f));
-		SkyburnProtocolSetBoneRotation(Output, TEXT("thigh_r"), FRotator(-Swing, 0.f, 0.f));
-		SkyburnProtocolSetBoneRotation(Output, TEXT("calf_l"), FRotator(FMath::Max(0.f, -Swing) * 0.6f, 0.f, 0.f));
-		SkyburnProtocolSetBoneRotation(Output, TEXT("calf_r"), FRotator(FMath::Max(0.f, Swing) * 0.6f, 0.f, 0.f));
-		SkyburnProtocolSetBoneRotation(Output, TEXT("upperarm_l"), FRotator(-Swing * 0.45f, 0.f, 0.f));
-		SkyburnProtocolSetBoneRotation(Output, TEXT("upperarm_r"), FRotator(Swing * 0.45f, 0.f, 0.f));
 	}
 	return true;
 }

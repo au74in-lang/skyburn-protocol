@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Animation/AnimSequence.h"
+#include "Animation/AnimInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -12,8 +12,6 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/UObjectGlobals.h"
-#include "Characters/Animation/SkyburnProtocolPilotAnimInstance.h"
-#include "Animation/Skeleton.h"
 
 inline UObject* SkyburnProtocolQuietLoad(UClass* Class, const TCHAR* Path)
 {
@@ -22,18 +20,69 @@ inline UObject* SkyburnProtocolQuietLoad(UClass* Class, const TCHAR* Path)
 
 inline USkeletalMesh* SkyburnProtocolLoadPilotMesh(bool bFemale)
 {
-	const TCHAR* Primary = bFemale
-		? TEXT("/Game/Models/Characters/SKM_PilotFemale.SKM_PilotFemale")
-		: TEXT("/Game/Models/Characters/SKM_PilotMale.SKM_PilotMale");
-	const TCHAR* Secondary = bFemale
-		? TEXT("/Game/Models/Characters/SKM_PilotMale.SKM_PilotMale")
-		: TEXT("/Game/Models/Characters/SKM_PilotFemale.SKM_PilotFemale");
+	const TCHAR* FemalePaths[] = {
+		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"),
+		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn.SKM_Quinn"),
+	};
+	const TCHAR* MalePaths[] = {
+		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"),
+		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny.SKM_Manny"),
+	};
 
-	if (USkeletalMesh* Mesh = Cast<USkeletalMesh>(SkyburnProtocolQuietLoad(USkeletalMesh::StaticClass(), Primary)))
+	const TCHAR* const* Paths = bFemale ? FemalePaths : MalePaths;
+	for (int32 Index = 0; Index < 2; ++Index)
 	{
-		return Mesh;
+		if (USkeletalMesh* Mesh = Cast<USkeletalMesh>(SkyburnProtocolQuietLoad(USkeletalMesh::StaticClass(), Paths[Index])))
+		{
+			return Mesh;
+		}
 	}
-	return Cast<USkeletalMesh>(SkyburnProtocolQuietLoad(USkeletalMesh::StaticClass(), Secondary));
+	return nullptr;
+}
+
+inline UClass* SkyburnProtocolLoadMannequinAnimClass()
+{
+	const TCHAR* Paths[] = {
+		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C"),
+		TEXT("/Game/Characters/Mannequins/Rigs/ABP_Manny.ABP_Manny_C"),
+		TEXT("/Game/Characters/Mannequins/Anims/ABP_Manny.ABP_Manny_C"),
+		TEXT("/Game/Characters/Mannequins/ABP_Manny.ABP_Manny_C"),
+	};
+	for (const TCHAR* Path : Paths)
+	{
+		if (UClass* AnimClass = LoadClass<UAnimInstance>(nullptr, Path))
+		{
+			return AnimClass;
+		}
+	}
+	return nullptr;
+}
+
+inline void SkyburnProtocolHideExtraMeshes(ACharacter* Character)
+{
+	if (!Character)
+	{
+		return;
+	}
+
+	TArray<USkeletalMeshComponent*> BodyMeshes;
+	Character->GetComponents<USkeletalMeshComponent>(BodyMeshes);
+	for (USkeletalMeshComponent* BodyMesh : BodyMeshes)
+	{
+		if (!BodyMesh)
+		{
+			continue;
+		}
+		const bool bKeep = BodyMesh == Character->GetMesh();
+		if (!bKeep)
+		{
+			BodyMesh->SetLeaderPoseComponent(nullptr);
+			BodyMesh->SetHiddenInGame(true);
+			BodyMesh->SetVisibility(false);
+			BodyMesh->SetSkeletalMesh(nullptr);
+		}
+		UE_LOG(LogTemp, Log, TEXT("PAWNMESH %s visible=%d"), *BodyMesh->GetName(), BodyMesh->IsVisible() ? 1 : 0);
+	}
 }
 
 inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp, bool bFemale)
@@ -53,19 +102,10 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 		return;
 	}
 
-	const TCHAR* Skin = bFemale
-		? TEXT("/Game/Models/Textures/T_PilotFemale_Skin_BC.T_PilotFemale_Skin_BC")
-		: TEXT("/Game/Models/Textures/T_PilotMale_Skin_BC.T_PilotMale_Skin_BC");
 	const TCHAR* Suit = bFemale
 		? TEXT("/Game/Models/Textures/T_PilotFemale_Suit_BC.T_PilotFemale_Suit_BC")
 		: TEXT("/Game/Models/Textures/T_PilotMale_Suit_BC.T_PilotMale_Suit_BC");
-	const TCHAR* Maps[] = {
-		Skin,
-		Suit,
-		TEXT("/Game/Models/Textures/T_PilotHair_BC.T_PilotHair_BC"),
-		TEXT("/Game/Models/Textures/T_PilotShoes_BC.T_PilotShoes_BC"),
-	};
-
+	UTexture* SuitTexture = Cast<UTexture>(SkyburnProtocolQuietLoad(UTexture::StaticClass(), Suit));
 	const int32 Count = FMath::Max(MeshComp->GetNumMaterials(), 1);
 	const TArray<FName> SlotNames = MeshComp->GetMaterialSlotNames();
 	for (int32 Index = 0; Index < Count; ++Index)
@@ -75,89 +115,17 @@ inline void SkyburnProtocolApplyPilotMaterials(USkeletalMeshComponent* MeshComp,
 		{
 			continue;
 		}
-
+		if (SuitTexture)
+		{
+			MID->SetTextureParameterValue(TEXT("BaseColor"), SuitTexture);
+		}
+		MID->SetVectorParameterValue(TEXT("BaseColorTint"), FLinearColor(0.28f, 0.32f, 0.24f));
+		MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.28f, 0.32f, 0.24f));
+		MID->SetScalarParameterValue(TEXT("Roughness"), 0.58f);
+		MID->SetScalarParameterValue(TEXT("Metallic"), 0.12f);
 		const FString Slot = SlotNames.IsValidIndex(Index) ? SlotNames[Index].ToString() : FString::Printf(TEXT("Slot%d"), Index);
-		const FString SlotLower = Slot.ToLower();
-		const TCHAR* Path = Suit;
-		FLinearColor Tint(0.22f, 0.26f, 0.30f);
-		float Roughness = 0.62f;
-		float Metallic = 0.08f;
-		if (SlotLower.Contains(TEXT("skin")))
-		{
-			Path = Skin;
-			Tint = FLinearColor(1.f, 1.f, 1.f);
-			Roughness = 0.55f;
-			Metallic = 0.02f;
-		}
-		else if (SlotLower.Contains(TEXT("hair")))
-		{
-			Path = Maps[2];
-			Tint = FLinearColor(0.12f, 0.09f, 0.07f);
-			Roughness = 0.7f;
-			Metallic = 0.02f;
-		}
-		else if (SlotLower.Contains(TEXT("helmet")))
-		{
-			Path = Suit;
-			Tint = FLinearColor(0.08f, 0.09f, 0.10f);
-			Roughness = 0.28f;
-			Metallic = 0.45f;
-		}
-		else if (SlotLower.Contains(TEXT("shoe")))
-		{
-			Path = Maps[3];
-			Tint = FLinearColor(0.08f, 0.08f, 0.09f);
-			Roughness = 0.75f;
-			Metallic = 0.04f;
-		}
-
-		if (UTexture* Texture = Cast<UTexture>(SkyburnProtocolQuietLoad(UTexture::StaticClass(), Path)))
-		{
-			MID->SetTextureParameterValue(TEXT("BaseColor"), Texture);
-		}
-		MID->SetVectorParameterValue(TEXT("BaseColorTint"), Tint);
-		MID->SetScalarParameterValue(TEXT("Roughness"), Roughness);
-		MID->SetScalarParameterValue(TEXT("Metallic"), Metallic);
-		UE_LOG(LogTemp, Log, TEXT("PILOTMAT slot=%s material=%s map=%s"), *Slot, *MID->GetName(), Path);
+		UE_LOG(LogTemp, Log, TEXT("PILOTMAT slot=%s material=%s suit=1"), *Slot, *MID->GetName());
 	}
-}
-
-inline UAnimSequence* SkyburnProtocolFindPilotAnim(const TCHAR* Token)
-{
-	const TCHAR* Paths[] = {
-		TEXT("/Game/Models/Characters/SKM_PilotMaleA_Idle.SKM_PilotMaleA_Idle"),
-		TEXT("/Game/Models/Characters/A_Idle.A_Idle"),
-	};
-	(void)Paths;
-	const FString Needle(Token);
-	const TCHAR* Candidates[] = {
-		TEXT("/Game/Models/Characters/A_Idle.A_Idle"),
-		TEXT("/Game/Models/Characters/A_Walk.A_Walk"),
-		TEXT("/Game/Models/Characters/A_Run.A_Run"),
-		TEXT("/Game/Models/Characters/SKM_PilotMale_A_Idle.SKM_PilotMale_A_Idle"),
-		TEXT("/Game/Models/Characters/SKM_PilotMaleA_Idle.SKM_PilotMaleA_Idle"),
-		TEXT("/Game/Models/Characters/SKM_PilotMale_A_Walk.SKM_PilotMale_A_Walk"),
-		TEXT("/Game/Models/Characters/SKM_PilotMaleA_Walk.SKM_PilotMaleA_Walk"),
-		TEXT("/Game/Models/Characters/A_Walk.A_Walk"),
-		TEXT("/Game/Models/Characters/SKM_PilotMale_A_Run.SKM_PilotMale_A_Run"),
-		TEXT("/Game/Models/Characters/SKM_PilotMaleA_Run.SKM_PilotMaleA_Run"),
-		TEXT("/Game/Models/Characters/A_Run.A_Run"),
-		TEXT("/Game/Models/Characters/SKM_PilotFemale_A_Idle.SKM_PilotFemale_A_Idle"),
-		TEXT("/Game/Models/Characters/SKM_PilotFemale_A_Walk.SKM_PilotFemale_A_Walk"),
-		TEXT("/Game/Models/Characters/SKM_PilotFemale_A_Run.SKM_PilotFemale_A_Run"),
-	};
-	for (const TCHAR* Path : Candidates)
-	{
-		if (!FString(Path).Contains(Needle))
-		{
-			continue;
-		}
-		if (UAnimSequence* Seq = Cast<UAnimSequence>(SkyburnProtocolQuietLoad(UAnimSequence::StaticClass(), Path)))
-		{
-			return Seq;
-		}
-	}
-	return nullptr;
 }
 
 inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale)
@@ -167,27 +135,36 @@ inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale)
 		return;
 	}
 
+	USkeletalMeshComponent* MeshComp = Character->GetMesh();
+	MeshComp->SetRelativeLocation(FVector(0.f, 0.f, -Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	MeshComp->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+
 	if (USkeletalMesh* Pilot = SkyburnProtocolLoadPilotMesh(bFemale))
 	{
-		USkeletalMeshComponent* MeshComp = Character->GetMesh();
 		MeshComp->SetSkeletalMesh(Pilot);
 		MeshComp->SetVisibility(true);
+		MeshComp->SetHiddenInGame(false);
 		Character->GetCapsuleComponent()->SetHiddenInGame(true);
 		SkyburnProtocolApplyPilotMaterials(MeshComp, bFemale);
-		MeshComp->SetAnimInstanceClass(USkyburnProtocolPilotAnimInstance::StaticClass());
-		MeshComp->SetAnimationMode(EAnimationMode::AnimationBlueprint);
-		MeshComp->InitAnim(true);
-		UAnimSequence* Idle = SkyburnProtocolFindPilotAnim(TEXT("Idle"));
-		if (USkyburnProtocolPilotAnimInstance* PilotAnim = Cast<USkyburnProtocolPilotAnimInstance>(MeshComp->GetAnimInstance()))
+		if (UClass* AnimClass = SkyburnProtocolLoadMannequinAnimClass())
 		{
-			PilotAnim->SetLocomotion(Idle, 0.f);
-			PilotAnim->LogClipState(MeshComp, Idle);
+			MeshComp->SetAnimInstanceClass(AnimClass);
+			MeshComp->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+			MeshComp->InitAnim(true);
+			UE_LOG(LogTemp, Log, TEXT("ANIM abp=%s mesh=%s mode=%d"), *AnimClass->GetName(), *Pilot->GetName(), static_cast<int32>(MeshComp->GetAnimationMode()));
 		}
-		UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), Idle ? *Idle->GetName() : TEXT("procedural"));
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("ANIM abp=missing mesh=%s"), *Pilot->GetName());
+		}
+		SkyburnProtocolHideExtraMeshes(Character);
+		UE_LOG(LogTemp, Log, TEXT("ANIM helmet=skipped no standalone helmet mesh"));
 		return;
 	}
 
-	Character->GetMesh()->SetVisibility(false);
+	UE_LOG(LogTemp, Warning, TEXT("ANIM mannequin missing; custom pilot meshes stay unused"));
+	MeshComp->SetVisibility(false);
 	Character->GetCapsuleComponent()->SetHiddenInGame(false);
 	Character->GetCapsuleComponent()->SetVisibility(true);
+	SkyburnProtocolHideExtraMeshes(Character);
 }

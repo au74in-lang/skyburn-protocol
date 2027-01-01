@@ -121,18 +121,11 @@ inline void SkyburnProtocolPaintLoanSkiff(UStaticMeshComponent* MeshComp)
 		MeshComp->SetMaterial(0, Paint);
 		return;
 	}
-	if (UTexture* Base = Cast<UTexture>(StaticLoadObject(UTexture::StaticClass(), nullptr, TEXT("/Game/Models/Textures/T_LoanSkiff_BC.T_LoanSkiff_BC"), nullptr, LOAD_NoWarn | LOAD_Quiet)))
-	{
-		MID->SetTextureParameterValue(TEXT("BaseColor"), Base);
-	}
-	if (UTexture* Normal = Cast<UTexture>(StaticLoadObject(UTexture::StaticClass(), nullptr, TEXT("/Game/Models/Textures/T_LoanSkiff_N.T_LoanSkiff_N"), nullptr, LOAD_NoWarn | LOAD_Quiet)))
-	{
-		MID->SetTextureParameterValue(TEXT("Normal"), Normal);
-	}
-	MID->SetVectorParameterValue(TEXT("PaintColor"), FLinearColor(0.72f, 0.74f, 0.76f));
-	MID->SetVectorParameterValue(TEXT("BaseColorTint"), FLinearColor(0.85f, 0.86f, 0.88f));
-	MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.78f, 0.80f, 0.82f));
-	MID->SetScalarParameterValue(TEXT("Metallic"), 0.62f);
-	MID->SetScalarParameterValue(TEXT("Roughness"), 0.38f);
+	MID->SetVectorParameterValue(TEXT("PaintColor"), FLinearColor(0.62f, 0.64f, 0.66f));
+	MID->SetVectorParameterValue(TEXT("BaseColorTint"), FLinearColor(0.62f, 0.64f, 0.66f));
+	MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.62f, 0.64f, 0.66f));
+	MID->SetScalarParameterValue(TEXT("Metallic"), 0.72f);
+	MID->SetScalarParameterValue(TEXT("Roughness"), 0.32f);
+	MID->SetScalarParameterValue(TEXT("NormalStrength"), 0.f);
 	UE_LOG(LogTemp, Log, TEXT("SHIPMAT %s paint=%s"), *MeshComp->GetName(), *MID->GetName());
 }

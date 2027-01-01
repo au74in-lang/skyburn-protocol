@@ -3,7 +3,15 @@
 # Missing files are skipped. Existing assets are left in place.
 
 import os
+import sys
 import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PYTHON_DIR = os.path.abspath(os.path.join(HERE, "..", "..", "Content", "Python"))
+if PYTHON_DIR not in sys.path:
+    sys.path.insert(0, PYTHON_DIR)
+
+import skyburnprotocol_mannequin
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MODELS = os.path.join(ROOT, "Content", "Models")
@@ -139,6 +147,7 @@ def import_textures():
 
 
 def run():
+    skyburnprotocol_mannequin.ensure_mannequins()
     import_textures()
     for folder, dest, skeletal in IMPORTS:
         ensure_folder(dest)
@@ -149,7 +158,7 @@ def run():
             if filename.lower().endswith(".fbx"):
                 import_fbx(os.path.join(src, filename), dest, skeletal)
     log("Import pass done. Assign M_SkyburnProtocolPBR after Art creates it.")
-    log("Characters: play uses /Game/Models/Characters/SKM_PilotMale and SKM_PilotFemale.")
+    log("Characters: play uses copied UE5 Mannequins. Custom pilot meshes stay on disk unused.")
 
 
 run()

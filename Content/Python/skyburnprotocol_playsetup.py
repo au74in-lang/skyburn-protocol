@@ -292,24 +292,16 @@ def ensure_ground(planet):
         # Open hangar facing spawn. Back wall sits behind the ship, off the near view.
         spawn_mesh(unreal.Vector(2400.0, -2200.0, 8.0), unreal.Vector(16.0, 12.0, 0.2), "Haven_HangarFloor", texture_name="T_StationFloor_BC")
         # Wall tops meet the roof underside. Roof center 448, thickness 24, underside 436.
-        spawn_mesh(unreal.Vector(2400.0, -2900.0, 218.0), unreal.Vector(16.0, 0.4, 4.36), "Haven_HangarWall_L", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(2400.0, -1500.0, 218.0), unreal.Vector(16.0, 0.4, 4.36), "Haven_HangarWall_R", texture_name="T_StationWall_BC")
-        spawn_mesh(unreal.Vector(4800.0, -2200.0, 218.0), unreal.Vector(0.4, 12.0, 4.36), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -2780.0, 218.0), unreal.Vector(16.0, 0.4, 4.36), "Haven_HangarWall_L", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(2400.0, -1620.0, 218.0), unreal.Vector(16.0, 0.4, 4.36), "Haven_HangarWall_R", texture_name="T_StationWall_BC")
+        spawn_mesh(unreal.Vector(3180.0, -2200.0, 218.0), unreal.Vector(0.4, 12.0, 4.36), "Haven_HangarWall_Back", texture_name="T_StationWall_BC")
         spawn_mesh(unreal.Vector(2400.0, -2200.0, 448.0), unreal.Vector(16.0, 12.0, 0.24), "Haven_HangarRoof", texture_name="T_StationCeiling_BC")
         spawn_mesh(unreal.Vector(1700.0, -2900.0, 218.0), unreal.Vector(0.5, 0.5, 4.36), "Haven_HangarPillar_L", texture_name="T_StationWall_BC")
         spawn_mesh(unreal.Vector(1700.0, -1500.0, 218.0), unreal.Vector(0.5, 0.5, 4.36), "Haven_HangarPillar_R", texture_name="T_StationWall_BC")
         existing_ship = find_label("Haven_ParkedLoanSkiff")
-        if existing_ship and existing_ship.get_class().get_name() != "SkyburnProtocolParkedShip":
+        if existing_ship:
             destroy_actor(existing_ship)
-            existing_ship = None
-        ship_cls = unreal.load_class(None, "/Script/SkyburnProtocol.SkyburnProtocolParkedShip")
-        if ship_cls and not existing_ship:
-            ship = spawn(ship_cls, unreal.Vector(1800.0, -2200.0, 40.0), unreal.Rotator(0.0, 180.0, 0.0), "Haven_ParkedLoanSkiff")
-            log("SHIP parked actor spawned" if ship else "SHIP parked actor failed")
-        elif existing_ship:
-            existing_ship.set_actor_location(unreal.Vector(1800.0, -2200.0, 40.0), False, False)
-        else:
-            warn("SHIP parked class missing; runtime will assemble the Loan Skiff")
+            log("SHIP removed parked display; the playable Loan Skiff is the only ship")
         spawn_mesh(unreal.Vector(2800.0, -600.0, 8.0), unreal.Vector(12.0, 10.0, 0.2), "Haven_CasinoFloor", texture_name="T_StationFloor_BC")
         spawn_mesh(unreal.Vector(2800.0, -100.0, 220.0), unreal.Vector(12.0, 0.4, 4.4), "Haven_CasinoWall_L", texture_name="T_StationWall_BC")
         spawn_mesh(unreal.Vector(2800.0, -1100.0, 220.0), unreal.Vector(12.0, 0.4, 4.4), "Haven_CasinoWall_R", texture_name="T_StationWall_BC")

@@ -87,6 +87,8 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	{
 		UTextBlock* SlotLabel = MakeLabel(*FString::Printf(TEXT("Hotbar%d"), i + 1), FString::Printf(TEXT("%d"), i + 1), 14);
 		SlotLabel->SetJustification(ETextJustify::Center);
+		SlotLabel->SetShadowOffset(FVector2D(1.f, 1.f));
+		SlotLabel->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.85f));
 		HotbarSlots.Add(SlotLabel);
 		if (UHorizontalBoxSlot* HotbarSlot = HotbarBox->AddChildToHorizontalBox(SlotLabel))
 		{
@@ -116,6 +118,9 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	const float ShieldGap = 4.f * Scale;
 	const float ShieldWidth = (BarWidth - ShieldGap * 3.f) / 4.f;
 
+	UBorder* VitalsBack = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("VitalsBack"));
+	VitalsBack->SetBrushColor(FLinearColor(0.01f, 0.01f, 0.02f, 0.55f));
+	Place(VitalsBack, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(Left - 8.f * Scale, -(Bottom - 8.f * Scale)), FVector2D(BarWidth + 16.f * Scale, HealthHeight + ShieldHeight + Gap + 16.f * Scale));
 	Place(HealthBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(Left, -Bottom), FVector2D(BarWidth, HealthHeight));
 
 	ShieldBars.Reset();
@@ -123,9 +128,9 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	{
 		UProgressBar* Bar = MakeBar(*FString::Printf(TEXT("ShieldBar%d"), i), FLinearColor(0.96f, 0.97f, 1.f));
 		FProgressBarStyle ShieldStyle = Bar->GetWidgetStyle();
-		ShieldStyle.BackgroundImage.TintColor = FSlateColor(FLinearColor(0.04f, 0.05f, 0.06f, 0.35f));
-		ShieldStyle.BackgroundImage.OutlineSettings.Width = 1.5f;
-		ShieldStyle.BackgroundImage.OutlineSettings.Color = FLinearColor(0.94f, 0.96f, 1.f, 0.95f);
+		ShieldStyle.BackgroundImage.TintColor = FSlateColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.82f));
+		ShieldStyle.BackgroundImage.OutlineSettings.Width = 2.f;
+		ShieldStyle.BackgroundImage.OutlineSettings.Color = FLinearColor(0.98f, 0.99f, 1.f, 1.f);
 		Bar->SetWidgetStyle(ShieldStyle);
 		Bar->SetPercent(0.f);
 		ShieldBars.Add(Bar);
@@ -150,6 +155,9 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 	Place(MinimapLabel, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FVector2D(-MapMargin, MapMargin + MapSize + 4.f * Scale), FVector2D(MapSize, 18.f * Scale));
 	Place(Compass, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 10.f), FVector2D(600.f * Scale, 46.f * Scale));
 	Place(BannerLabel, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 58.f * Scale), FVector2D(520.f, 36.f));
+	UBorder* HotbarBack = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("HotbarBack"));
+	HotbarBack->SetBrushColor(FLinearColor(0.01f, 0.01f, 0.02f, 0.62f));
+	Place(HotbarBack, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -18.f * Scale), FVector2D(440.f * Scale, 36.f * Scale));
 	Place(HotbarBox, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -22.f * Scale), FVector2D(420.f * Scale, 28.f * Scale));
 	Place(HitmarkerLabel, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(40.f, 40.f));
 	Place(PromptLabel, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -80.f), FVector2D(360.f, 28.f));

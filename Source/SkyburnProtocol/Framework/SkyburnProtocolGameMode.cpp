@@ -481,7 +481,7 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 		const bool bOnViewAxis = FMath::Abs(Center.Y - Spawn.Y) < 900.f && Center.X > Spawn.X + 200.f && Center.X < Spawn.X + 7000.f;
 		const bool bWide = Extent.Y > 300.f && Extent.Z > 150.f;
 		const bool bPlaza = Actor->GetActorNameOrLabel().Contains(TEXT("PlayGround")) || Actor->GetActorNameOrLabel().Contains(TEXT("TerrainOuter")) || Actor->GetActorNameOrLabel().Contains(TEXT("HangarFloor"));
-		if (bOnViewAxis && bWide && !bPlaza && Center.X < 4500.f)
+		if (bOnViewAxis && bWide && !bPlaza && Center.X < 4500.f && !Actor->GetActorNameOrLabel().Contains(TEXT("Hangar")))
 		{
 			UE_LOG(LogSkyburnProtocol, Warning, TEXT("HAVENVIEW hiding view blocker %s width=%.0f"), *Actor->GetName(), Extent.Y * 2.f);
 			Actor->SetActorHiddenInGame(true);
@@ -555,19 +555,29 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 			}
 		}
 
-		if (Label.Contains(TEXT("HangarWall")) || Label.Contains(TEXT("HangarPillar")))
+		if (Label.Contains(TEXT("HangarWall_L")))
 		{
-			const float WallTop = 436.f;
-			FVector WallLoc = Actor->GetActorLocation();
-			const float Height = FMath::Max(Bounds.GetSize().Z, 1.f);
-			const float NewScaleZ = Actor->GetActorScale3D().Z * (WallTop / Height);
-			Actor->SetActorScale3D(FVector(Actor->GetActorScale3D().X, Actor->GetActorScale3D().Y, NewScaleZ));
-			WallLoc.Z = WallTop * 0.5f;
-			Actor->SetActorLocation(WallLoc);
+			Actor->SetActorLocation(FVector(2400.f, -2780.f, 218.f));
+			Actor->SetActorRotation(FRotator::ZeroRotator);
+			Actor->SetActorScale3D(FVector(16.f, 0.4f, 4.36f));
+		}
+		else if (Label.Contains(TEXT("HangarWall_R")))
+		{
+			Actor->SetActorLocation(FVector(2400.f, -1620.f, 218.f));
+			Actor->SetActorRotation(FRotator::ZeroRotator);
+			Actor->SetActorScale3D(FVector(16.f, 0.4f, 4.36f));
+		}
+		else if (Label.Contains(TEXT("HangarWall_Back")))
+		{
+			Actor->SetActorLocation(FVector(3180.f, -2200.f, 218.f));
+			Actor->SetActorRotation(FRotator::ZeroRotator);
+			Actor->SetActorScale3D(FVector(0.4f, 12.f, 4.36f));
 		}
 		if (Label.Contains(TEXT("HangarRoof")))
 		{
-			Actor->SetActorLocation(FVector(Actor->GetActorLocation().X, Actor->GetActorLocation().Y, 448.f));
+			Actor->SetActorLocation(FVector(2400.f, -2200.f, 448.f));
+			Actor->SetActorRotation(FRotator::ZeroRotator);
+			Actor->SetActorScale3D(FVector(16.f, 12.f, 0.24f));
 		}
 
 		if (Label.Contains(TEXT("HangarWall_Back")) && Actor->GetActorLocation().X < 4500.f)
@@ -595,27 +605,19 @@ void ASkyburnProtocolGameMode::PrepareHavenView()
 		}
 	}
 
-	bool bHasParkedShip = false;
 	for (TActorIterator<ASkyburnProtocolParkedShip> It(World); It; ++It)
 	{
-		bHasParkedShip = true;
-		(*It)->SetActorLocation(FVector(1800.f, -2200.f, 40.f));
+		if (*It)
+		{
+			UE_LOG(LogSkyburnProtocol, Log, TEXT("SHIP removing duplicate parked actor %s"), *(*It)->GetName());
+			(*It)->Destroy();
+		}
 	}
 	for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
 	{
 		if (*It && (*It)->GetActorNameOrLabel().Contains(TEXT("ParkedLoanSkiff")))
 		{
-			(*It)->SetActorHiddenInGame(true);
-			(*It)->SetActorEnableCollision(false);
-		}
-	}
-	if (!bHasParkedShip)
-	{
-		FActorSpawnParameters ShipParams;
-		ShipParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		if (ASkyburnProtocolParkedShip* Ship = World->SpawnActor<ASkyburnProtocolParkedShip>(ASkyburnProtocolParkedShip::StaticClass(), FVector(1800.f, -2200.f, 40.f), FRotator(0.f, 180.f, 0.f), ShipParams))
-		{
-			UE_LOG(LogSkyburnProtocol, Log, TEXT("SHIP parked assembled at %s"), *Ship->GetActorLocation().ToCompactString());
+			(*It)->Destroy();
 		}
 	}
 
@@ -733,27 +735,6 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 		}
 		Ship->ApplyShipId(ShipId);
 		Ship->SetOwnerController(Player);
-		bool bPawnAssembled = false;
-		TArray<UStaticMeshComponent*> ShipMeshes;
-		Ship->GetComponents<UStaticMeshComponent>(ShipMeshes);
-		for (UStaticMeshComponent* ShipMesh : ShipMeshes)
-		{
-			if (ShipMesh && ShipMesh->GetStaticMesh() && ShipMesh->GetStaticMesh()->GetName().Contains(TEXT("LoanSkiff")))
-			{
-				bPawnAssembled = true;
-				break;
-			}
-		}
-		if (bPawnAssembled)
-		{
-			for (TActorIterator<ASkyburnProtocolParkedShip> It(GetWorld()); It; ++It)
-			{
-				if (*It)
-				{
-					(*It)->SetActorHiddenInGame(true);
-					(*It)->SetActorEnableCollision(false);
-				}
-			}
-		}
+		UE_LOG(LogSkyburnProtocol, Log, TEXT("SHIP single Loan Skiff at %s"), *Ship->GetActorLocation().ToCompactString());
 	}
 }

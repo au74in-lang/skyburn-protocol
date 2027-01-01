@@ -15,6 +15,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import skyburnprotocol_playsetup
+import skyburnprotocol_mannequin
 
 MAPS = {
     "L_Haven": ("Haven", False),
@@ -481,6 +482,7 @@ def create_material_folder():
 
 def run():
     log("Bootstrap start")
+    skyburnprotocol_mannequin.ensure_mannequins()
     create_material_folder()
     create_input_assets()
     create_data_tables()

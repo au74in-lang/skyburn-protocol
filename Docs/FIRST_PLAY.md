@@ -31,7 +31,7 @@ Checklist for Austin. Start here after cloning. Longer install notes are in `SET
 - [ ] Confirm `/Game/Maps/L_Haven`, `L_Homestead`, and `L_Ashwake` exist
 - [ ] Game Default Map is `/Game/Maps/L_Haven` in `Config/DefaultEngine.ini`
 - [ ] Set GameMode Override: Haven `HavenGameMode`, Homestead `HomesteadGameMode`, Ashwake `AshwakeGameMode`
-- [ ] Play uses `SKM_PilotMale` and `SKM_PilotFemale` after `unreal_import_models.py`. Missing meshes fall back to the capsule.
+- [ ] Bootstrap copies the UE5 Mannequin into `/Game/Characters/Mannequins` when that folder is missing. Play uses Manny and Quinn. The custom pilot meshes stay on disk unused.
 
 ## Press Play
 

@@ -8,7 +8,6 @@
 #include "Core/SkyburnProtocolTypes.h"
 #include "Engine/SkeletalMesh.h"
 #include "Characters/SkyburnProtocolPilotMesh.h"
-#include "Characters/Animation/SkyburnProtocolPilotAnimInstance.h"
 
 ASkyburnProtocolCosmeticsVendor::ASkyburnProtocolCosmeticsVendor()
 {
@@ -17,7 +16,7 @@ ASkyburnProtocolCosmeticsVendor::ASkyburnProtocolCosmeticsVendor()
 	GetCharacterMovement()->DisableMovement();
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -SkyburnProtocolConstants::CharacterCapsuleHalfHeight));
 	GetMesh()->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
-	GetMesh()->SetAnimInstanceClass(USkyburnProtocolPilotAnimInstance::StaticClass());
+	GetMesh()->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 }
 
 void ASkyburnProtocolCosmeticsVendor::BeginPlay()

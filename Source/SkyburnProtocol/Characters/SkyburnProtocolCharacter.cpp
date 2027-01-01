@@ -24,7 +24,6 @@
 #include "Loot/HomesteadPlot.h"
 #include "World/DestructibleProp.h"
 #include "Characters/Animation/SkyburnProtocolAnimInstance.h"
-#include "Characters/Animation/SkyburnProtocolPilotAnimInstance.h"
 #include "Characters/Feel/SkyburnProtocolCameraShake.h"
 #include "Characters/NPC/SkyburnProtocolQuestNPC.h"
 #include "Characters/NPC/SkyburnProtocolCosmeticsVendor.h"
@@ -102,7 +101,7 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -SkyburnProtocolConstants::CharacterCapsuleHalfHeight));
 	GetMesh()->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
-	GetMesh()->SetAnimInstanceClass(USkyburnProtocolPilotAnimInstance::StaticClass());
+	GetMesh()->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 }
 
@@ -115,46 +114,21 @@ void ASkyburnProtocolCharacter::UpdateLocomotionClip()
 	}
 
 	const float Speed2D = GetVelocity().Size2D();
-	const TCHAR* Token = Speed2D > 700.f ? TEXT("Run") : (Speed2D > 40.f ? TEXT("Walk") : TEXT("Idle"));
-	UAnimSequence* Clip = SkyburnProtocolFindPilotAnim(Token);
-	if (USkyburnProtocolPilotAnimInstance* PilotAnim = Cast<USkyburnProtocolPilotAnimInstance>(MeshComp->GetAnimInstance()))
+	const int32 State = Speed2D > 700.f ? 2 : (Speed2D > 40.f ? 1 : 0);
+	static int32 LastState = -1;
+	if (State != LastState)
 	{
-		PilotAnim->SetLocomotion(Clip, Speed2D);
+		LastState = State;
+		const TCHAR* Token = State == 2 ? TEXT("Run") : (State == 1 ? TEXT("Walk") : TEXT("Idle"));
+		UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s speed=%.0f mode=%d"), Token, Speed2D, static_cast<int32>(MeshComp->GetAnimationMode()));
 	}
-	if (!Clip || Clip == CurrentLocomotionClip)
-	{
-		return;
-	}
-
-	CurrentLocomotionClip = Clip;
-	if (USkyburnProtocolPilotAnimInstance* PilotAnim = Cast<USkyburnProtocolPilotAnimInstance>(MeshComp->GetAnimInstance()))
-	{
-		PilotAnim->LogClipState(MeshComp, Clip);
-	}
-	UE_LOG(LogTemp, Log, TEXT("ANIM playing=%s"), *Clip->GetName());
 }
 
 void ASkyburnProtocolCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	TryLoadMannequin();
-	CurrentLocomotionClip = SkyburnProtocolFindPilotAnim(TEXT("Idle"));
-	TArray<USkeletalMeshComponent*> BodyMeshes;
-	GetComponents<USkeletalMeshComponent>(BodyMeshes);
-	for (USkeletalMeshComponent* BodyMesh : BodyMeshes)
-	{
-		if (!BodyMesh)
-		{
-			continue;
-		}
-		UE_LOG(LogTemp, Log, TEXT("PAWNMESH %s visible=%d"), *BodyMesh->GetName(), BodyMesh->IsVisible() ? 1 : 0);
-		if (BodyMesh != GetMesh())
-		{
-			BodyMesh->SetLeaderPoseComponent(GetMesh());
-			BodyMesh->SetHiddenInGame(true);
-			BodyMesh->SetVisibility(false);
-		}
-	}
+	SkyburnProtocolHideExtraMeshes(this);
 	ApplyCameraMode();
 	InitAbilityActor();
 	CameraShake = NewObject<USkyburnProtocolCameraShake>(this, TEXT("CameraShake"));
