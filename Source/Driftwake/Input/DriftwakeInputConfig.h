@@ -34,6 +34,9 @@ public:
 	UPROPERTY() TObjectPtr<UInputAction> Inventory;
 	UPROPERTY() TObjectPtr<UInputAction> Map;
 	UPROPERTY() TObjectPtr<UInputAction> Fire;
+	UPROPERTY() TObjectPtr<UInputAction> Reload;
+	UPROPERTY() TObjectPtr<UInputAction> HotbarScroll;
+	UPROPERTY() TObjectPtr<UInputAction> Pause;
 	UPROPERTY() TObjectPtr<UInputAction> Hotbar1;
 	UPROPERTY() TObjectPtr<UInputAction> Hotbar2;
 	UPROPERTY() TObjectPtr<UInputAction> Hotbar3;

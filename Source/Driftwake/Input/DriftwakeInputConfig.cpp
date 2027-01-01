@@ -50,6 +50,9 @@ void UDriftwakeInputConfig::EnsureReady(UObject* Outer)
 	Inventory = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Inventory.IA_Inventory"), TEXT("IA_Inventory"), static_cast<uint8>(EInputActionValueType::Boolean));
 	Map = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Map.IA_Map"), TEXT("IA_Map"), static_cast<uint8>(EInputActionValueType::Boolean));
 	Fire = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Fire.IA_Fire"), TEXT("IA_Fire"), static_cast<uint8>(EInputActionValueType::Boolean));
+	Reload = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Reload.IA_Reload"), TEXT("IA_Reload"), static_cast<uint8>(EInputActionValueType::Boolean));
+	HotbarScroll = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_HotbarScroll.IA_HotbarScroll"), TEXT("IA_HotbarScroll"), static_cast<uint8>(EInputActionValueType::Axis1D));
+	Pause = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Pause.IA_Pause"), TEXT("IA_Pause"), static_cast<uint8>(EInputActionValueType::Boolean));
 	Hotbar1 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar1.IA_Hotbar1"), TEXT("IA_Hotbar1"), static_cast<uint8>(EInputActionValueType::Boolean));
 	Hotbar2 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar2.IA_Hotbar2"), TEXT("IA_Hotbar2"), static_cast<uint8>(EInputActionValueType::Boolean));
 	Hotbar3 = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Hotbar3.IA_Hotbar3"), TEXT("IA_Hotbar3"), static_cast<uint8>(EInputActionValueType::Boolean));
@@ -107,6 +110,24 @@ void UDriftwakeInputConfig::BuildDefaultMappings()
 		}
 
 		Map(OnFootContext, Look, EKeys::Mouse2D);
+		{
+			FEnhancedActionKeyMapping& LookUp = OnFootContext->MapKey(Look, EKeys::Up);
+			UInputModifierSwizzleAxis* SwizzleUp = NewObject<UInputModifierSwizzleAxis>(OnFootContext);
+			SwizzleUp->Order = EInputAxisSwizzle::YXZ;
+			LookUp.Modifiers.Add(SwizzleUp);
+
+			FEnhancedActionKeyMapping& LookDown = OnFootContext->MapKey(Look, EKeys::Down);
+			UInputModifierSwizzleAxis* SwizzleDown = NewObject<UInputModifierSwizzleAxis>(OnFootContext);
+			SwizzleDown->Order = EInputAxisSwizzle::YXZ;
+			UInputModifierNegate* NegateDown = NewObject<UInputModifierNegate>(OnFootContext);
+			LookDown.Modifiers.Add(SwizzleDown);
+			LookDown.Modifiers.Add(NegateDown);
+
+			FEnhancedActionKeyMapping& LookLeft = OnFootContext->MapKey(Look, EKeys::Left);
+			UInputModifierNegate* NegateLeft = NewObject<UInputModifierNegate>(OnFootContext);
+			LookLeft.Modifiers.Add(NegateLeft);
+			OnFootContext->MapKey(Look, EKeys::Right);
+		}
 		Map(OnFootContext, Jump, EKeys::SpaceBar);
 		Map(OnFootContext, Sprint, EKeys::LeftShift);
 		Map(OnFootContext, Crouch, EKeys::C);
@@ -118,6 +139,9 @@ void UDriftwakeInputConfig::BuildDefaultMappings()
 		Map(OnFootContext, Inventory, EKeys::Tab);
 		Map(OnFootContext, Map, EKeys::M);
 		Map(OnFootContext, Fire, EKeys::LeftMouseButton);
+		Map(OnFootContext, Reload, EKeys::R);
+		Map(OnFootContext, HotbarScroll, EKeys::MouseWheelAxis);
+		Map(OnFootContext, Pause, EKeys::Escape);
 		Map(OnFootContext, Hotbar1, EKeys::One);
 		Map(OnFootContext, Hotbar2, EKeys::Two);
 		Map(OnFootContext, Hotbar3, EKeys::Three);
@@ -156,6 +180,7 @@ void UDriftwakeInputConfig::BuildDefaultMappings()
 		Map(ShipContext, AtmosphereExitHold, EKeys::E);
 		Map(ShipContext, TogglePerspective, EKeys::V);
 		Map(ShipContext, Map, EKeys::M);
+		Map(ShipContext, Pause, EKeys::Escape);
 		Map(ShipContext, DebugOverlay, EKeys::F3);
 	}
 }

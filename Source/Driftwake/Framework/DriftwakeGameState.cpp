@@ -15,6 +15,23 @@ void ADriftwakeGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	DOREPLIFETIME(ADriftwakeGameState, bCombatEnabled);
 	DOREPLIFETIME(ADriftwakeGameState, bSafeZone);
 	DOREPLIFETIME(ADriftwakeGameState, LastEvent);
+	DOREPLIFETIME(ADriftwakeGameState, RaidTimeRemaining);
+}
+
+void ADriftwakeGameState::StartRaidClock()
+{
+	if (HasAuthority())
+	{
+		RaidTimeRemaining = DriftwakeConstants::RaidClockSeconds;
+	}
+}
+
+void ADriftwakeGameState::TickRaidClock(float DeltaSeconds)
+{
+	if (HasAuthority() && RaidTimeRemaining > 0.f)
+	{
+		RaidTimeRemaining = FMath::Max(0.f, RaidTimeRemaining - DeltaSeconds);
+	}
 }
 
 void ADriftwakeGameState::SetCurrentPlanet(EDriftwakePlanet Planet)

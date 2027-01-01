@@ -17,6 +17,7 @@ public:
 
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void StartPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 	virtual void PostLogin(APlayerController* NewPlayer) override;
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 
@@ -30,6 +31,8 @@ protected:
 	virtual void ConfigurePlanetRules();
 	void EnsureGreybox();
 	void SpawnStarterShipFor(APlayerController* Player);
+	void SpawnHavenServices();
+	void AttachRaiderBrains();
 
 	UPROPERTY(EditAnywhere, Category = "Driftwake")
 	EDriftwakePlanet Planet = EDriftwakePlanet::Haven;

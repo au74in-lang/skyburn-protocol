@@ -17,6 +17,7 @@ FString UDriftwakeAudioLibrary::SoundPathFor(EDriftwakeAudioEvent Event, EDriftw
 	case EDriftwakeAudioEvent::Vault: EventName = TEXT("Vault"); break;
 	case EDriftwakeAudioEvent::Fire: EventName = TEXT("Fire"); break;
 	case EDriftwakeAudioEvent::Hit: EventName = TEXT("Hit"); break;
+	case EDriftwakeAudioEvent::Reload: EventName = TEXT("Reload"); break;
 	case EDriftwakeAudioEvent::ShipEngine: EventName = TEXT("ShipEngine"); break;
 	case EDriftwakeAudioEvent::VaultHack: EventName = TEXT("VaultHack"); break;
 	case EDriftwakeAudioEvent::Extract: EventName = TEXT("Extract"); break;
