@@ -37,11 +37,11 @@ void UConfirmMenuWidget::NativeOnInitialized()
 	CancelButton->AddChild(CancelText);
 	CancelButton->OnClicked.AddDynamic(this, &UConfirmMenuWidget::HandleCancel);
 
-	if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Panel))
+	if (UCanvasPanelSlot* NewSlot = Root->AddChildToCanvas(Panel))
 	{
-		Slot->SetAnchors(FAnchors(0.5f, 0.5f));
-		Slot->SetAlignment(FVector2D(0.5f, 0.5f));
-		Slot->SetSize(FVector2D(480.f, 240.f));
+		NewSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+		NewSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		NewSlot->SetSize(FVector2D(480.f, 240.f));
 	}
 
 	if (UCanvasPanelSlot* BodySlot = Root->AddChildToCanvas(BodyLabel))

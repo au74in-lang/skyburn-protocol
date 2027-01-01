@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/DamageEvents.h"
 #include "GameFramework/Pawn.h"
 #include "Core/SkyburnProtocolTypes.h"
 #include "Core/Interactable.h"

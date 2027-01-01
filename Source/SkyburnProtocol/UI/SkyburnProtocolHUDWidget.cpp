@@ -85,12 +85,12 @@ void USkyburnProtocolHUDWidget::BuildLayout()
 
 	auto Place = [this](UWidget* Widget, const FAnchors& Anchors, const FVector2D& Align, const FVector2D& Pos, const FVector2D& Size)
 	{
-		if (UCanvasPanelSlot* Slot = RootCanvas->AddChildToCanvas(Widget))
+		if (UCanvasPanelSlot* NewSlot = RootCanvas->AddChildToCanvas(Widget))
 		{
-			Slot->SetAnchors(Anchors);
-			Slot->SetAlignment(Align);
-			Slot->SetPosition(Pos);
-			Slot->SetSize(Size);
+			NewSlot->SetAnchors(Anchors);
+			NewSlot->SetAlignment(Align);
+			NewSlot->SetPosition(Pos);
+			NewSlot->SetSize(Size);
 		}
 	};
 
@@ -178,8 +178,8 @@ void USkyburnProtocolHUDWidget::RefreshFromPawn(APawn* Pawn)
 			const int32 Active = Inv->GetActiveHotbarIndex();
 			for (int32 i = 0; i < HotbarSlots.Num(); ++i)
 			{
-				const FSkyburnProtocolItemStack Slot = Inv->GetHotbarSlot(i);
-				const FString Name = Slot.IsValid() ? Slot.ItemId.ToString() : TEXT("-");
+				const FSkyburnProtocolItemStack HotbarItem = Inv->GetHotbarSlot(i);
+				const FString Name = HotbarItem.IsValid() ? HotbarItem.ItemId.ToString() : TEXT("-");
 				const FString Prefix = (i == Active) ? TEXT("> ") : TEXT("  ");
 				HotbarSlots[i]->SetText(FText::FromString(FString::Printf(TEXT("%s%d  %s"), *Prefix, i + 1, *Name)));
 			}

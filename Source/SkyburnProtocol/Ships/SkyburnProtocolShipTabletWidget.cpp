@@ -34,11 +34,11 @@ void USkyburnProtocolShipTabletWidget::BuildLayout()
 	Body->SetFont(Font);
 	Panel->AddChild(Body);
 
-	if (UCanvasPanelSlot* Slot = RootCanvas->AddChildToCanvas(Panel))
+	if (UCanvasPanelSlot* NewSlot = RootCanvas->AddChildToCanvas(Panel))
 	{
-		Slot->SetAnchors(FAnchors(0.5f, 0.5f));
-		Slot->SetAlignment(FVector2D(0.5f, 0.5f));
-		Slot->SetSize(FVector2D(560.f, 420.f));
+		NewSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+		NewSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		NewSlot->SetSize(FVector2D(560.f, 420.f));
 	}
 }
 

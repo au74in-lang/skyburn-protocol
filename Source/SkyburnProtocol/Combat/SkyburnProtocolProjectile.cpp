@@ -7,6 +7,7 @@
 #include "World/DestructibleProp.h"
 #include "Net/UnrealNetwork.h"
 #include "Engine/World.h"
+#include "Engine/DamageEvents.h"
 
 ASkyburnProtocolProjectile::ASkyburnProtocolProjectile()
 {

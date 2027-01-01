@@ -9,6 +9,7 @@
 #include "Framework/SkyburnProtocolPlayerController.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/DamageEvents.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
@@ -247,7 +248,15 @@ float ALootContainer::TakeDamage(float DamageAmount, FDamageEvent const& DamageE
 	SmashHealth -= DamageAmount;
 	if (SmashHealth <= 0.f)
 	{
-		APawn* Pawn = EventInstigator ? EventInstigator->GetPawn() : Cast<APawn>(DamageCauser);
+		APawn* Pawn = nullptr;
+		if (EventInstigator)
+		{
+			Pawn = EventInstigator->GetPawn();
+		}
+		if (!Pawn)
+		{
+			Pawn = Cast<APawn>(DamageCauser);
+		}
 		if (Pawn)
 		{
 			TransferToPawn(Pawn);

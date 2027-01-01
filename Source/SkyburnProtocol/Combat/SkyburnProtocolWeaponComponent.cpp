@@ -21,6 +21,7 @@
 #include "Characters/AI/SkyburnProtocolRaiderBrainComponent.h"
 #include "AbilitySystemComponent.h"
 #include "Engine/World.h"
+#include "Engine/DamageEvents.h"
 #include "Net/UnrealNetwork.h"
 #include "Kismet/GameplayStatics.h"
 

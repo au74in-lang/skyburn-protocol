@@ -64,12 +64,12 @@ void UStarMapWidget::BuildLayout()
 
 	auto Place = [this](UWidget* Widget, const FVector2D& Pos, const FVector2D& Size)
 	{
-		if (UCanvasPanelSlot* Slot = RootCanvas->AddChildToCanvas(Widget))
+		if (UCanvasPanelSlot* NewSlot = RootCanvas->AddChildToCanvas(Widget))
 		{
-			Slot->SetAnchors(FAnchors(0.5f, 0.5f));
-			Slot->SetAlignment(FVector2D(0.5f, 0.5f));
-			Slot->SetPosition(Pos);
-			Slot->SetSize(Size);
+			NewSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+			NewSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+			NewSlot->SetPosition(Pos);
+			NewSlot->SetSize(Size);
 		}
 	};
 

@@ -11,6 +11,7 @@
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Engine/World.h"
+#include "Engine/DamageEvents.h"
 
 ADestructibleProp::ADestructibleProp()
 {

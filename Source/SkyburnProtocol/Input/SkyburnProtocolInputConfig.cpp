@@ -80,7 +80,7 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 
 void USkyburnProtocolInputConfig::BuildDefaultMappings()
 {
-	auto Map = [](UInputMappingContext* Context, UInputAction* Action, const FKey& Key)
+	auto BindKey = [](UInputMappingContext* Context, UInputAction* Action, const FKey& Key)
 	{
 		if (Context && Action)
 		{
@@ -109,7 +109,7 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 			OnFootContext->MapKey(Move, EKeys::D);
 		}
 
-		Map(OnFootContext, Look, EKeys::Mouse2D);
+		BindKey(OnFootContext, Look, EKeys::Mouse2D);
 		{
 			FEnhancedActionKeyMapping& LookUp = OnFootContext->MapKey(Look, EKeys::Up);
 			UInputModifierSwizzleAxis* SwizzleUp = NewObject<UInputModifierSwizzleAxis>(OnFootContext);
@@ -128,27 +128,27 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 			LookLeft.Modifiers.Add(NegateLeft);
 			OnFootContext->MapKey(Look, EKeys::Right);
 		}
-		Map(OnFootContext, Jump, EKeys::SpaceBar);
-		Map(OnFootContext, Sprint, EKeys::LeftShift);
-		Map(OnFootContext, Crouch, EKeys::C);
-		Map(OnFootContext, Crouch, EKeys::LeftControl);
-		Map(OnFootContext, ADS, EKeys::RightMouseButton);
-		Map(OnFootContext, TogglePerspective, EKeys::V);
-		Map(OnFootContext, SwapShoulder, EKeys::X);
-		Map(OnFootContext, Interact, EKeys::E);
-		Map(OnFootContext, Inventory, EKeys::Tab);
-		Map(OnFootContext, Map, EKeys::M);
-		Map(OnFootContext, Fire, EKeys::LeftMouseButton);
-		Map(OnFootContext, Reload, EKeys::R);
-		Map(OnFootContext, HotbarScroll, EKeys::MouseWheelAxis);
-		Map(OnFootContext, Pause, EKeys::Escape);
-		Map(OnFootContext, Hotbar1, EKeys::One);
-		Map(OnFootContext, Hotbar2, EKeys::Two);
-		Map(OnFootContext, Hotbar3, EKeys::Three);
-		Map(OnFootContext, Hotbar4, EKeys::Four);
-		Map(OnFootContext, Hotbar5, EKeys::Five);
-		Map(OnFootContext, Hotbar6, EKeys::Six);
-		Map(OnFootContext, DebugOverlay, EKeys::F3);
+		BindKey(OnFootContext, Jump, EKeys::SpaceBar);
+		BindKey(OnFootContext, Sprint, EKeys::LeftShift);
+		BindKey(OnFootContext, Crouch, EKeys::C);
+		BindKey(OnFootContext, Crouch, EKeys::LeftControl);
+		BindKey(OnFootContext, ADS, EKeys::RightMouseButton);
+		BindKey(OnFootContext, TogglePerspective, EKeys::V);
+		BindKey(OnFootContext, SwapShoulder, EKeys::X);
+		BindKey(OnFootContext, Interact, EKeys::E);
+		BindKey(OnFootContext, Inventory, EKeys::Tab);
+		BindKey(OnFootContext, Map, EKeys::M);
+		BindKey(OnFootContext, Fire, EKeys::LeftMouseButton);
+		BindKey(OnFootContext, Reload, EKeys::R);
+		BindKey(OnFootContext, HotbarScroll, EKeys::MouseWheelAxis);
+		BindKey(OnFootContext, Pause, EKeys::Escape);
+		BindKey(OnFootContext, Hotbar1, EKeys::One);
+		BindKey(OnFootContext, Hotbar2, EKeys::Two);
+		BindKey(OnFootContext, Hotbar3, EKeys::Three);
+		BindKey(OnFootContext, Hotbar4, EKeys::Four);
+		BindKey(OnFootContext, Hotbar5, EKeys::Five);
+		BindKey(OnFootContext, Hotbar6, EKeys::Six);
+		BindKey(OnFootContext, DebugOverlay, EKeys::F3);
 	}
 
 	if (ShipContext)
@@ -171,16 +171,16 @@ void USkyburnProtocolInputConfig::BuildDefaultMappings()
 			ShipA.Modifiers.Add(NegateA);
 			ShipContext->MapKey(ShipMove, EKeys::D);
 		}
-		Map(ShipContext, ShipLook, EKeys::Mouse2D);
-		Map(ShipContext, ShipLift, EKeys::SpaceBar);
-		Map(ShipContext, ShipBoost, EKeys::LeftShift);
-		Map(ShipContext, ShipFire, EKeys::LeftMouseButton);
-		Map(ShipContext, ShipExitHold, EKeys::E);
-		Map(ShipContext, ShipBail, EKeys::F);
-		Map(ShipContext, AtmosphereExitHold, EKeys::E);
-		Map(ShipContext, TogglePerspective, EKeys::V);
-		Map(ShipContext, Map, EKeys::M);
-		Map(ShipContext, Pause, EKeys::Escape);
-		Map(ShipContext, DebugOverlay, EKeys::F3);
+		BindKey(ShipContext, ShipLook, EKeys::Mouse2D);
+		BindKey(ShipContext, ShipLift, EKeys::SpaceBar);
+		BindKey(ShipContext, ShipBoost, EKeys::LeftShift);
+		BindKey(ShipContext, ShipFire, EKeys::LeftMouseButton);
+		BindKey(ShipContext, ShipExitHold, EKeys::E);
+		BindKey(ShipContext, ShipBail, EKeys::F);
+		BindKey(ShipContext, AtmosphereExitHold, EKeys::E);
+		BindKey(ShipContext, TogglePerspective, EKeys::V);
+		BindKey(ShipContext, Map, EKeys::M);
+		BindKey(ShipContext, Pause, EKeys::Escape);
+		BindKey(ShipContext, DebugOverlay, EKeys::F3);
 	}
 }

@@ -9,6 +9,7 @@
 #include "Framework/SkyburnProtocolGameState.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/DamageEvents.h"
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/Pawn.h"

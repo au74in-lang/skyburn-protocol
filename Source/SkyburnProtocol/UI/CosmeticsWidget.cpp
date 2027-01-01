@@ -58,12 +58,12 @@ void UCosmeticsWidget::NativeOnInitialized()
 
 	auto Place = [Root](UWidget* Widget, const FVector2D& Pos, const FVector2D& Size)
 	{
-		if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Widget))
+		if (UCanvasPanelSlot* NewSlot = Root->AddChildToCanvas(Widget))
 		{
-			Slot->SetAnchors(FAnchors(0.5f, 0.5f));
-			Slot->SetAlignment(FVector2D(0.5f, 0.5f));
-			Slot->SetPosition(Pos);
-			Slot->SetSize(Size);
+			NewSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+			NewSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+			NewSlot->SetPosition(Pos);
+			NewSlot->SetSize(Size);
 		}
 	};
 

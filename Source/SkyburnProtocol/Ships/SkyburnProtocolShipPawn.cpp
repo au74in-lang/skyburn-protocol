@@ -61,7 +61,7 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 		HullMesh->SetRelativeScale3D(FVector(3.6f, 1.8f, 0.8f));
 	}
 
-	auto MakeGear = [this, &CubeMesh](const FName& Name, const FVector& Location) -> UStaticMeshComponent*
+	auto MakeGear = [this](const FName& Name, const FVector& Location) -> UStaticMeshComponent*
 	{
 		UStaticMeshComponent* Gear = CreateDefaultSubobject<UStaticMeshComponent>(Name);
 		Gear->SetupAttachment(Collision);

@@ -25,11 +25,11 @@ void UPlanetMapWidget::NativeOnInitialized()
 	Body = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("MapBody"));
 	Panel->AddChild(Body);
 
-	if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Panel))
+	if (UCanvasPanelSlot* NewSlot = Root->AddChildToCanvas(Panel))
 	{
-		Slot->SetAnchors(FAnchors(0.5f, 0.5f));
-		Slot->SetAlignment(FVector2D(0.5f, 0.5f));
-		Slot->SetSize(FVector2D(640.f, 480.f));
+		NewSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+		NewSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		NewSlot->SetSize(FVector2D(640.f, 480.f));
 	}
 }
 

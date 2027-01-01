@@ -35,12 +35,12 @@ void USkyburnProtocolShipHUDWidget::BuildLayout()
 
 	auto Place = [this](UWidget* Widget, const FAnchors& Anchors, const FVector2D& Align, const FVector2D& Pos, const FVector2D& Size)
 	{
-		if (UCanvasPanelSlot* Slot = RootCanvas->AddChildToCanvas(Widget))
+		if (UCanvasPanelSlot* NewSlot = RootCanvas->AddChildToCanvas(Widget))
 		{
-			Slot->SetAnchors(Anchors);
-			Slot->SetAlignment(Align);
-			Slot->SetPosition(Pos);
-			Slot->SetSize(Size);
+			NewSlot->SetAnchors(Anchors);
+			NewSlot->SetAlignment(Align);
+			NewSlot->SetPosition(Pos);
+			NewSlot->SetSize(Size);
 		}
 	};
 

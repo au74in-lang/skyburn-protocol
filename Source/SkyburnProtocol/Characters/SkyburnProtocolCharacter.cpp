@@ -43,6 +43,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
+#include "Engine/DamageEvents.h"
 #include "GameFramework/PlayerController.h"
 
 ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
