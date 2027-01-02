@@ -7,6 +7,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
+#include "Components/StaticMeshComponent.h"
 
 ADeathLootBag::ADeathLootBag()
 {
@@ -22,6 +23,18 @@ void ADeathLootBag::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 void ADeathLootBag::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// Keep the dropped inventory, but never render the placeholder cube through the body.
+	if (Mesh)
+	{
+		Mesh->SetVisibility(false, true);
+		Mesh->SetHiddenInGame(true, true);
+		Mesh->SetCastShadow(false);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+		Mesh->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore);
+		Mesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	}
 
 	if (HasAuthority())
 	{

@@ -32,6 +32,7 @@
 #include "Framework/SkyburnProtocolGameInstance.h"
 #include "Engine/Engine.h"
 #include "Haven/HavenPlayerComponent.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
 
 ASkyburnProtocolPlayerController::ASkyburnProtocolPlayerController()
 {
@@ -56,6 +57,22 @@ void ASkyburnProtocolPlayerController::BeginPlay()
 	if (IsLocalController())
 	{
 		EnsureWidgets();
+		if (USkyburnProtocolGameInstance* GI = GetGameInstance<USkyburnProtocolGameInstance>())
+		{
+			if (GI->bDeathOverlayTravel && RespawnWidget)
+			{
+				DeathOverlayState = 2;
+				DeathOverlayOpacity = 1.f;
+				DeathPreviousPawn = nullptr;
+				DeathRespawnPawn = nullptr;
+				DeathRespawnFrames = 0;
+				RespawnWidget->ShowRespawning();
+				RespawnWidget->SetOverlayOpacity(1.f);
+				RespawnWidget->SetVisibility(ESlateVisibility::Visible);
+				RespawnWidget->AddToViewport(10000);
+				UE_LOG(LogTemp, Log, TEXT("DEATHOVERLAY continued after travel"));
+			}
+		}
 		RefreshCursorMode();
 	}
 }
@@ -99,6 +116,7 @@ void ASkyburnProtocolPlayerController::AcknowledgePossession(APawn* P)
 void ASkyburnProtocolPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
+	UpdateDeathOverlay(DeltaTime);
 	if (PlayerCameraManager)
 	{
 		if (const ASkyburnProtocolCharacter* PitchChar = Cast<ASkyburnProtocolCharacter>(GetPawn()))
@@ -543,26 +561,188 @@ void ASkyburnProtocolPlayerController::HideConfirmMenu()
 	RefreshCursorMode();
 }
 
+void ASkyburnProtocolPlayerController::PrepareDeathOverlay()
+{
+	if (IsNetMode(NM_DedicatedServer) || !IsLocalController())
+	{
+		return;
+	}
+	EnsureWidgets();
+	if (!RespawnWidget)
+	{
+		return;
+	}
+
+	if (DeathOverlayState != 1)
+	{
+		if (bInventoryOpen) { CloseInventory(); }
+		if (bPlanetMapOpen) { TogglePlanetMap(TEXT("Escape")); }
+		if (bStarMapOpen) { HideStarMap(); }
+		if (bCasinoOpen) { OnCasinoClosed(); }
+		if (bCosmeticsOpen) { OnCosmeticsClosed(); }
+		if (bQuestOpen) { OnQuestClosed(); }
+		if (bHomeOpen) { OnHomeClosed(); }
+		if (bConfirmOpen) { HideConfirmMenu(); }
+		if (bPauseOpen) { TogglePauseMenu(); }
+		if (UHavenPlayerComponent* Haven = FindComponentByClass<UHavenPlayerComponent>())
+		{
+			if (Haven->IsBlockingUi()) { Haven->CloseOpenUi(); }
+		}
+		if (ASkyburnProtocolShipPawn* Ship = Cast<ASkyburnProtocolShipPawn>(GetPawn()))
+		{
+			Ship->CloseTablet();
+		}
+
+		TArray<UUserWidget*> Existing;
+		UWidgetBlueprintLibrary::GetAllWidgetsOfClass(this, Existing, URespawnWidget::StaticClass(), false);
+		for (UUserWidget* Widget : Existing)
+		{
+			if (Widget && Widget != RespawnWidget && Widget->GetOwningPlayer() == this)
+			{
+				Widget->RemoveFromParent();
+			}
+		}
+
+		if (DeathOverlayState == 0)
+		{
+			DeathOverlayOpacity = 0.f;
+		}
+		DeathOverlayState = 1;
+		DeathPreviousPawn = GetPawn();
+		DeathRespawnPawn = nullptr;
+		DeathRespawnFrames = 0;
+		RespawnWidget->SetOverlayOpacity(DeathOverlayOpacity);
+		UE_LOG(LogTemp, Log, TEXT("DEATHOVERLAY start"));
+	}
+
+	bRespawnOpen = true;
+	if (!RespawnWidget->IsInViewport())
+	{
+		RespawnWidget->AddToViewport(10000);
+	}
+	RespawnWidget->SetVisibility(ESlateVisibility::Visible);
+}
+
 void ASkyburnProtocolPlayerController::ShowRespawnMenu(float SecondsRemaining, bool bCanChooseHome)
 {
-	EnsureWidgets();
-	bRespawnOpen = true;
-	if (RespawnWidget)
+	if (IsNetMode(NM_DedicatedServer) || !IsLocalController())
 	{
-		RespawnWidget->AddToViewport(40);
+		return;
+	}
+	if (DeathOverlayState == 0 || DeathOverlayState == 4)
+	{
+		PrepareDeathOverlay();
+		RefreshCursorMode();
+	}
+	if (RespawnWidget && DeathOverlayState == 1)
+	{
+		if (!RespawnWidget->IsInViewport())
+		{
+			RespawnWidget->AddToViewport(10000);
+		}
 		RespawnWidget->Setup(SecondsRemaining, bCanChooseHome);
 	}
-	RefreshCursorMode();
 }
 
 void ASkyburnProtocolPlayerController::HideRespawnMenu()
 {
-	bRespawnOpen = false;
-	if (RespawnWidget)
+	// Keep the overlay fully dark until a living pawn is possessed.
+	if (DeathOverlayState != 0 && DeathOverlayState != 4)
 	{
-		RespawnWidget->RemoveFromParent();
+		if (DeathOverlayState != 3)
+		{
+			DeathOverlayState = 2;
+		}
+		DeathRespawnFrames = 0;
+		DeathRespawnPawn = nullptr;
+		if (RespawnWidget)
+		{
+			RespawnWidget->ShowRespawning();
+		}
 	}
 	RefreshCursorMode();
+}
+
+void ASkyburnProtocolPlayerController::DeathRespawnTravel()
+{
+	if (USkyburnProtocolGameInstance* GI = GetGameInstance<USkyburnProtocolGameInstance>())
+	{
+		if (IsLocalController())
+		{
+			GI->bDeathOverlayTravel = true;
+		}
+	}
+	DeathOverlayState = 3;
+	DeathOverlayOpacity = 1.f;
+	bRespawnOpen = true;
+	if (RespawnWidget && IsLocalController())
+	{
+		if (!RespawnWidget->IsInViewport()) { RespawnWidget->AddToViewport(10000); }
+		RespawnWidget->SetOverlayOpacity(1.f);
+		RespawnWidget->ShowRespawning();
+	}
+}
+
+void ASkyburnProtocolPlayerController::UpdateDeathOverlay(float DeltaTime)
+{
+	if (DeathOverlayState == 0 || !IsLocalController())
+	{
+		return;
+	}
+	EnsureWidgets();
+	if (!RespawnWidget) { return; }
+
+	if (!RespawnWidget->IsInViewport())
+	{
+		RespawnWidget->AddToViewport(10000);
+	}
+
+	if (DeathOverlayState == 4)
+	{
+		DeathOverlayOpacity = FMath::Max(0.f, DeathOverlayOpacity - DeltaTime / 0.4f);
+		RespawnWidget->SetOverlayOpacity(DeathOverlayOpacity);
+		if (DeathOverlayOpacity <= 0.f)
+		{
+			RespawnWidget->RemoveFromParent();
+			DeathOverlayState = 0;
+			UE_LOG(LogTemp, Log, TEXT("DEATHOVERLAY finished"));
+		}
+		return;
+	}
+
+	DeathOverlayOpacity = FMath::Min(1.f, DeathOverlayOpacity + DeltaTime / 0.25f);
+	RespawnWidget->SetOverlayOpacity(DeathOverlayOpacity);
+
+	if (DeathOverlayState == 2 && DeathOverlayOpacity >= 1.f)
+	{
+		ASkyburnProtocolCharacter* Living = Cast<ASkyburnProtocolCharacter>(GetPawn());
+		if (Living && !Living->IsDead() && Living != DeathPreviousPawn.Get() && Living->GetController() == this)
+		{
+			if (DeathRespawnPawn.Get() != Living)
+			{
+				DeathRespawnPawn = Living;
+				DeathRespawnFrames = 0;
+				SetViewTarget(Living);
+			}
+			++DeathRespawnFrames;
+			if (DeathRespawnFrames >= 3)
+			{
+				DeathOverlayState = 4;
+				bRespawnOpen = false;
+				RespawnWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+				if (USkyburnProtocolGameInstance* GI = GetGameInstance<USkyburnProtocolGameInstance>())
+				{
+					GI->bDeathOverlayTravel = false;
+				}
+				RefreshCursorMode();
+				UE_LOG(LogTemp, Log, TEXT("DEATHOVERLAY fade out pawn=%s"), *Living->GetName());
+			}
+		}
+		else
+		{
+			DeathRespawnFrames = 0;
+		}
+	}
 }
 
 void ASkyburnProtocolPlayerController::SetAtmosphereHoldProgress(float Progress, bool bVisible)
@@ -634,6 +814,10 @@ void ASkyburnProtocolPlayerController::ClosePanelsAndShowPause()
 
 void ASkyburnProtocolPlayerController::OnPausePressed()
 {
+	if (DeathOverlayState != 0 && DeathOverlayState != 4)
+	{
+		return;
+	}
 	if (bPauseOpen)
 	{
 		TogglePauseMenu();

@@ -118,6 +118,11 @@ void URespawnSubsystem::NotifyDied(APlayerController* Controller)
 	const float Delay = SkyburnProtocolConstants::RespawnBaseSeconds + SkyburnProtocolConstants::RespawnSecondsPerDeath * static_cast<float>(State->DeathCount - 1);
 	State->RespawnReadyTime = Now + Delay;
 	State->bWaiting = true;
+	if (ASkyburnProtocolPlayerController* InitialPC = Cast<ASkyburnProtocolPlayerController>(Controller))
+	{
+		const ASkyburnProtocolPlayerState* InitialPS = Controller->GetPlayerState<ASkyburnProtocolPlayerState>();
+		InitialPC->ShowRespawnMenu(Delay, InitialPS && InitialPS->IsHomeowner());
+	}
 
 	if (ASkyburnProtocolPlayerState* PS = Controller->GetPlayerState<ASkyburnProtocolPlayerState>())
 	{
@@ -228,13 +233,18 @@ void URespawnSubsystem::FinishRespawn(APlayerController* Controller, ESkyburnPro
 		State->bWaiting = false;
 	}
 
-	if (ASkyburnProtocolPlayerController* DPC = Cast<ASkyburnProtocolPlayerController>(Controller))
-	{
-		DPC->HideRespawnMenu();
-	}
-
 	const ESkyburnProtocolPlanet Planet = GetCurrentPlanet();
 	UStarMapSubsystem* StarMap = GetWorld()->GetGameInstance() ? GetWorld()->GetGameInstance()->GetSubsystem<UStarMapSubsystem>() : nullptr;
+
+	if (ASkyburnProtocolPlayerController* DPC = Cast<ASkyburnProtocolPlayerController>(Controller))
+	{
+		const bool bSameMap = Choice != ESkyburnProtocolRespawnChoice::Haven && Planet == ESkyburnProtocolPlanet::Homestead;
+		if (!bSameMap && StarMap)
+		{
+			DPC->DeathRespawnTravel();
+		}
+		DPC->HideRespawnMenu();
+	}
 
 	if (Choice == ESkyburnProtocolRespawnChoice::Haven)
 	{

@@ -96,6 +96,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	void HideRespawnMenu();
 
+	void PrepareDeathOverlay();
+	void DeathRespawnTravel();
+
+	UFUNCTION(BlueprintPure, Category = "Skyburn Protocol")
+	int32 GetDeathOverlayState() const { return DeathOverlayState; }
+
+	UFUNCTION(BlueprintPure, Category = "Skyburn Protocol")
+	URespawnWidget* GetRespawnWidget() const { return RespawnWidget; }
+
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	void SetAtmosphereHoldProgress(float Progress, bool bVisible);
 
@@ -284,6 +293,14 @@ protected:
 	bool bStarMapOpen = false;
 	bool bConfirmOpen = false;
 	bool bRespawnOpen = false;
+
+	// 0 = hidden, 1 = dead, 2 = waiting for new pawn, 3 = traveling, 4 = fading out
+	int32 DeathOverlayState = 0;
+	float DeathOverlayOpacity = 0.f;
+	int32 DeathRespawnFrames = 0;
+	TWeakObjectPtr<APawn> DeathPreviousPawn;
+	TWeakObjectPtr<APawn> DeathRespawnPawn;
+	void UpdateDeathOverlay(float DeltaTime);
 	bool bCasinoOpen = false;
 	bool bCosmeticsOpen = false;
 	bool bQuestOpen = false;
