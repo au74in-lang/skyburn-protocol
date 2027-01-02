@@ -191,7 +191,7 @@ void AHavenBlackjackTableActor::BuildTable()
 	};
 
 	// Center seat: one main circle, one side-bet box, and one insurance zone.
-	Target(TEXT("BetCircle_0_main"), FVector(-17.7f, 108.8f, BJFeltZ + 2.f), FVector(12.f, 12.f, 3.f));
+	Target(TEXT("BetCircle_0_main"), FVector(0.f, 109.3f, BJFeltZ + 2.f), FVector(12.f, 12.f, 3.f));
 	const TArray<FHavenSideBetDef> Sides = FHavenCasinoConfig::EnabledSideBets(false);
 	SideIds.Reset();
 	const TArray<FName> Printed = {
@@ -216,31 +216,31 @@ void AHavenBlackjackTableActor::BuildTable()
 	const TCHAR* Labels[] = { TEXT("HIT"), TEXT("STAND"), TEXT("DOUBLE"), TEXT("SPLIT"), TEXT("INSURANCE") };
 	struct FTile { FVector Location; float Yaw; };
 	static const FTile Tiles[] = {
-{ FVector(-221.469, -11.554, 79.35f), 426.109 },
-{ FVector(-216.351, -0.624, 79.35f), 423.633 },
-{ FVector(-210.762, 10.081, 79.35f), 421.137 },
-{ FVector(-204.706, 20.536, 79.35f), 418.619 },
-{ FVector(-198.196, 30.719, 79.35f), 416.084 },
-{ FVector(-141.694, 93.509, 79.35f), 36.584 },
-{ FVector(-131.855, 100.454, 79.35f), 33.800 },
-{ FVector(-121.689, 106.910, 79.35f), 30.986 },
-{ FVector(-111.218, 112.854, 79.35f), 28.141 },
-{ FVector(-100.466, 118.267, 79.35f), 25.268 },
+{ FVector(-235.489, -44.991, 79.35f), 434.479 },
+{ FVector(-232.017, -33.432, 79.35f), 432.003 },
+{ FVector(-228.045, -22.028, 79.35f), 429.507 },
+{ FVector(-223.576, -10.802, 79.35f), 426.989 },
+{ FVector(-218.617, 0.220, 79.35f), 424.454 },
+{ FVector(-155.911, 83.558, 79.35f), 40.414 },
+{ FVector(-146.558, 91.145, 79.35f), 37.630 },
+{ FVector(-136.846, 98.266, 79.35f), 34.816 },
+{ FVector(-126.796, 104.896, 79.35f), 31.971 },
+{ FVector(-116.429, 111.015, 79.35f), 29.098 },
 { FVector(-23.955, 141.082, 79.35f), 6.066 },
 { FVector(-11.994, 142.034, 79.35f), 3.035 },
-{ FVector(-0.000, 142.352, 79.35f), 0.000 },
+{ FVector(0.000, 142.352, 79.35f), 0.000 },
 { FVector(11.994, 142.034, 79.35f), -3.035 },
 { FVector(23.955, 141.082, 79.35f), -6.066 },
-{ FVector(100.466, 118.267, 79.35f), -25.268 },
-{ FVector(111.218, 112.854, 79.35f), -28.141 },
-{ FVector(121.689, 106.910, 79.35f), -30.986 },
-{ FVector(131.855, 100.454, 79.35f), -33.800 },
-{ FVector(141.694, 93.509, 79.35f), -36.584 },
-{ FVector(198.196, 30.719, 79.35f), -56.084 },
-{ FVector(204.706, 20.536, 79.35f), -58.619 },
-{ FVector(210.762, 10.081, 79.35f), -61.137 },
-{ FVector(216.351, -0.624, 79.35f), -63.633 },
-{ FVector(221.469, -11.554, 79.35f), -66.109 }};
+{ FVector(116.224, 111.117, 79.35f), -29.048 },
+{ FVector(126.596, 105.006, 79.35f), -31.921 },
+{ FVector(136.652, 98.385, 79.35f), -34.766 },
+{ FVector(146.370, 91.273, 79.35f), -37.580 },
+{ FVector(155.730, 83.694, 79.35f), -40.364 },
+{ FVector(218.552, 0.334, 79.35f), -64.424 },
+{ FVector(223.516, -10.685, 79.35f), -66.959 },
+{ FVector(227.992, -21.908, 79.35f), -69.477 },
+{ FVector(231.969, -33.311, 79.35f), -71.973 },
+{ FVector(235.448, -44.867, 79.35f), -74.449 }};
 	ControlLitMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/HavenRound/Materials/M_HavenRound_BJControlLit.M_HavenRound_BJControlLit"));
 	ControlDimMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/HavenRound/Materials/M_HavenRound_BJControlDim.M_HavenRound_BJControlDim"));
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Tiles); ++i)
@@ -364,7 +364,7 @@ SelectedChipGlow = MakeVisual(TEXT("Cylinder"), FVector(0, 0, 82.7f), FVector(7.
 
 	for (int32 i = 0; i < 10; ++i)
 	{
-		FVector Loc(-17.7f, 108.8f, BJFeltZ);
+		FVector Loc(0.f, 109.3f, BJFeltZ);
 		if (i >= 1 && i <= 8)
 		{
 			const int32 Slot = i - 1;
