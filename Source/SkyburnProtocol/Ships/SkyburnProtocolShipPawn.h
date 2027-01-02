@@ -159,6 +159,8 @@ protected:
 
 	void RefreshRuntimeStats(bool bWarmRestart);
 	void ApplyHullVisuals();
+	void ApplyHullVisualsInternal();
+	void ApplyShipPawnCollision();
 	void SimulateFlight(float DeltaSeconds);
 	void UpdateLandingAndTakeoff(float DeltaSeconds);
 	void UpdateEngineStartup(float DeltaSeconds);
@@ -209,6 +211,10 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<UBoxComponent> Collision;
+
+	// Vertical pawn-only barrier prevents walking or climbing onto the sloped hull.
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
+	TObjectPtr<UBoxComponent> PawnBarrier;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ship")
 	TObjectPtr<class USphereComponent> InteractSphere;

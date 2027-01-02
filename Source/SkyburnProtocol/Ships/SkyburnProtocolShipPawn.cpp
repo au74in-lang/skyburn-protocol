@@ -59,6 +59,16 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 	Collision->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
 	SetRootComponent(Collision);
 
+	PawnBarrier = CreateDefaultSubobject<UBoxComponent>(TEXT("PawnBarrier"));
+	PawnBarrier->SetupAttachment(Collision);
+	PawnBarrier->InitBoxExtent(FVector(483.f, 288.f, 400.f));
+	PawnBarrier->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	PawnBarrier->SetCollisionObjectType(ECC_WorldDynamic);
+	PawnBarrier->SetCollisionResponseToAllChannels(ECR_Ignore);
+	PawnBarrier->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	PawnBarrier->SetGenerateOverlapEvents(false);
+	PawnBarrier->SetHiddenInGame(true);
+
 	InteractSphere = CreateDefaultSubobject<USphereComponent>(TEXT("InteractSphere"));
 	InteractSphere->SetupAttachment(Collision);
 	InteractSphere->InitSphereRadius(400.f);
@@ -144,6 +154,65 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 	bUseControllerRotationPitch = true;
 	bLanded = true;
 	bGearDown = true;
+	ApplyShipPawnCollision();
+}
+
+void ASkyburnProtocolShipPawn::ApplyShipPawnCollision()
+{
+	TArray<UPrimitiveComponent*> Primitives;
+	GetComponents<UPrimitiveComponent>(Primitives);
+	for (UPrimitiveComponent* Prim : Primitives)
+	{
+		if (!Prim)
+		{
+			continue;
+		}
+		Prim->CanCharacterStepUpOn = ECB_No;
+		Prim->SetWalkableSlopeOverride(FWalkableSlopeOverride(WalkableSlope_Unwalkable, 0.f));
+	}
+	if (Collision)
+	{
+		Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
+	if (InteractSphere)
+	{
+		InteractSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		InteractSphere->SetCollisionResponseToAllChannels(ECR_Overlap);
+		InteractSphere->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+		InteractSphere->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+		InteractSphere->SetGenerateOverlapEvents(true);
+	}
+	if (HullMesh)
+	{
+		HullMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	}
+}
+
+void ASkyburnProtocolShipPawn::ApplyHullVisuals()
+{
+	ApplyHullVisualsInternal();
+	if (PawnBarrier)
+	{
+		const bool bSingleSkiff = ShipId == ESkyburnProtocolShipId::LoanSkiff && HullMesh && HullMesh->GetStaticMesh()
+			&& HullMesh->GetStaticMesh()->GetPathName() == TEXT("/Game/Art/Skiff/SM_LoanSkiff.SM_LoanSkiff");
+		if (bSingleSkiff)
+		{
+			const FBox Local = HullMesh->GetStaticMesh()->GetBoundingBox();
+			const FVector Scale = HullMesh->GetRelativeScale3D().GetAbs();
+			// Tall vertical sides stop the character at the ship's perimeter, including its skids.
+			PawnBarrier->AttachToComponent(Collision, FAttachmentTransformRules::KeepRelativeTransform);
+			PawnBarrier->SetRelativeRotation(HullMesh->GetRelativeRotation());
+			const FVector Center = Local.GetCenter() * HullMesh->GetRelativeScale3D();
+			PawnBarrier->SetRelativeLocation(HullMesh->GetRelativeLocation() + HullMesh->GetRelativeRotation().RotateVector(Center));
+			PawnBarrier->SetBoxExtent(FVector(Local.GetExtent().X * Scale.X, Local.GetExtent().Y * Scale.Y, 500.f));
+			PawnBarrier->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		}
+		else
+		{
+			PawnBarrier->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+	}
+	ApplyShipPawnCollision();
 }
 
 void ASkyburnProtocolShipPawn::BeginPlay()
@@ -152,6 +221,7 @@ void ASkyburnProtocolShipPawn::BeginPlay()
 	ApplyShipId(ShipId);
 	ApplyHullVisuals();
 	UpdateGearAnimation(0.f);
+	ApplyShipPawnCollision();
 
 	if (HasAuthority())
 	{
@@ -259,7 +329,7 @@ void ASkyburnProtocolShipPawn::RefreshRuntimeStats(bool bWarmRestart)
 	}
 }
 
-void ASkyburnProtocolShipPawn::ApplyHullVisuals()
+void ASkyburnProtocolShipPawn::ApplyHullVisualsInternal()
 {
 	if (!HullMesh || !Collision)
 	{
