@@ -5,6 +5,7 @@
 #include "Engine/StaticMesh.h"
 #include "UObject/UObjectGlobals.h"
 #include "Ships/SkyburnProtocolShipVisual.h"
+#include "Ships/SkyburnProtocolC2Gear.h"
 #include "Components/PointLightComponent.h"
 
 ASkyburnProtocolParkedShip::ASkyburnProtocolParkedShip()
@@ -42,9 +43,10 @@ UStaticMesh* ASkyburnProtocolParkedShip::LoadShipPart(const TCHAR* Token)
 void ASkyburnProtocolParkedShip::BeginPlay()
 {
 	Super::BeginPlay();
-	if (UStaticMesh* SingleSkiff = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Skiff/SM_LoanSkiff_C2.SM_LoanSkiff_C2")))
+	if (UStaticMesh* SingleSkiff = SkyburnC2Gear::LoadHull())
 	{
 		Hull->SetStaticMesh(SingleSkiff);
+		SkyburnC2Gear::Setup(this, Hull);
 		Hull->SetRelativeScale3D(FVector::OneVector);
 		Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		if (Canopy)  { Canopy->SetVisibility(false);  Canopy->SetCollisionEnabled(ECollisionEnabled::NoCollision); }

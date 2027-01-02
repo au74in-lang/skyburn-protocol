@@ -3,6 +3,7 @@
 #include "Ships/SkyburnProtocolShipPawn.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "Ships/SkyburnProtocolShipVisual.h"
+#include "Ships/SkyburnProtocolC2Gear.h"
 #include "Components/PointLightComponent.h"
 #include "Ships/SkyburnProtocolShipCargoComponent.h"
 #include "Ships/SkyburnProtocolShipHUDWidget.h"
@@ -218,7 +219,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 	if (PawnBarrier)
 	{
 		const bool bSingleSkiff = ShipId == ESkyburnProtocolShipId::LoanSkiff && HullMesh && HullMesh->GetStaticMesh()
-			&& HullMesh->GetStaticMesh()->GetPathName() == TEXT("/Game/Art/Skiff/SM_LoanSkiff_C2.SM_LoanSkiff_C2");
+			&& (HullMesh->GetStaticMesh()->GetPathName() == TEXT("/Game/Art/Skiff/SM_LoanSkiff_C2.SM_LoanSkiff_C2") || SkyburnC2Gear::IsGearMesh(HullMesh->GetStaticMesh()));
 		if (bSingleSkiff)
 		{
 			const FBox Local = HullMesh->GetStaticMesh()->GetBoundingBox();
@@ -362,6 +363,10 @@ void ASkyburnProtocolShipPawn::ApplyHullVisualsInternal()
 	{
 		return;
 	}
+	if (ShipId != ESkyburnProtocolShipId::LoanSkiff)
+	{
+		SkyburnC2Gear::Clear(this);
+	}
 
 	auto TryPart = [](const TCHAR* Token) -> UStaticMesh*
 	{
@@ -375,10 +380,12 @@ void ASkyburnProtocolShipPawn::ApplyHullVisualsInternal()
 	};
 	if (ShipId == ESkyburnProtocolShipId::LoanSkiff)
 	{
-		if (UStaticMesh* SingleSkiff = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Skiff/SM_LoanSkiff_C2.SM_LoanSkiff_C2")))
+		if (UStaticMesh* SingleSkiff = SkyburnC2Gear::LoadHull())
 		{
 			HullMesh->SetStaticMesh(SingleSkiff);
 			HullMesh->SetRelativeScale3D(FVector::OneVector);
+			SkyburnC2Gear::Setup(this, HullMesh);
+			SkyburnC2Gear::Apply(this, GearAlpha);
 			if (CanopyMesh)  { CanopyMesh->SetVisibility(false);  CanopyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
 			if (EngineLMesh) { EngineLMesh->SetVisibility(false); EngineLMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
 			if (EngineRMesh) { EngineRMesh->SetVisibility(false); EngineRMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
@@ -1237,6 +1244,13 @@ void ASkyburnProtocolShipPawn::ServerToggleGear_Implementation()
 	{
 		return;
 	}
+	if (HullMesh && SkyburnC2Gear::IsGearMesh(HullMesh->GetStaticMesh()))
+	{
+		bManualGearExtended = !bGearDown;
+		bGearDown = bManualGearExtended;
+		MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::Interact), static_cast<uint8>(ESkyburnProtocolFX::Sparks), GetActorLocation());
+		return;
+	}
 	bGearDown = !bGearDown;
 	MulticastPlayShipFeel(static_cast<uint8>(ESkyburnProtocolAudioEvent::Interact), static_cast<uint8>(ESkyburnProtocolFX::Sparks), GetActorLocation());
 }
@@ -1649,13 +1663,18 @@ bool ASkyburnProtocolShipPawn::TraceLandingSurface(FHitResult& OutHit) const
 
 bool ASkyburnProtocolShipPawn::CanLandNow(const FHitResult& GroundHit) const
 {
-	if (!bGearDown || !GroundHit.bBlockingHit)
+	const bool bAutomaticGear = HullMesh && SkyburnC2Gear::IsGearMesh(HullMesh->GetStaticMesh());
+	if ((!bGearDown && !bAutomaticGear) || !GroundHit.bBlockingHit)
 	{
 		return false;
 	}
 
-	const float HeightAboveLandedPose = (GetActorLocation().Z - GroundHit.ImpactPoint.Z) - SkyburnProtocolShipTuning::ShipClearanceCm;
-	if (HeightAboveLandedPose > SkyburnProtocolShipTuning::LandMaxAltitudeCm)
+	const float HeightAboveLandedPose = bAutomaticGear
+		? static_cast<float>(HullMesh->GetComponentLocation().Z - GroundHit.ImpactPoint.Z)
+		: (GetActorLocation().Z - GroundHit.ImpactPoint.Z) - SkyburnProtocolShipTuning::ShipClearanceCm;
+	// Retractable gear needs the ship to descend close to the ground; low hovering remains possible above this.
+	const float MaxLandingAltitude = bAutomaticGear ? 175.f : SkyburnProtocolShipTuning::LandMaxAltitudeCm;
+	if (HeightAboveLandedPose > MaxLandingAltitude)
 	{
 		return false;
 	}
@@ -1681,6 +1700,12 @@ void ASkyburnProtocolShipPawn::EnterLandedState(const FHitResult& GroundHit)
 	}
 	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE landed"));
 	bGearDown = true;
+	bManualGearExtended = false;
+	if (HullMesh && SkyburnC2Gear::IsGearMesh(HullMesh->GetStaticMesh()))
+	{
+		GearAlpha = 1.f;
+		SkyburnC2Gear::Apply(this, GearAlpha);
+	}
 	FlightVelocity = FVector::ZeroVector;
 	const FVector Snap = GroundHit.ImpactPoint + FVector(0.f, 0.f, bImportedHull ? 40.f : SkyburnProtocolShipTuning::ShipClearanceCm);
 	SetActorLocation(Snap, false);
@@ -2108,6 +2133,37 @@ void ASkyburnProtocolShipPawn::UpdateCombatRegen(float DeltaSeconds)
 
 void ASkyburnProtocolShipPawn::UpdateGearAnimation(float DeltaSeconds)
 {
+	if (HullMesh && SkyburnC2Gear::IsGearMesh(HullMesh->GetStaticMesh()))
+	{
+		float Height = BIG_NUMBER;
+		FHitResult Ground;
+		if (!bLanded && SkyburnC2Gear::TraceGround(this, HullMesh, 2200.f, Ground))
+		{
+			Height = static_cast<float>(HullMesh->GetComponentLocation().Z - Ground.ImpactPoint.Z);
+		}
+		if (HasAuthority())
+		{
+			const bool bLowHover = bHoverEngaged && Height <= GearHoverDeployHeight;
+			// Extend during a descent so the feet are down before touchdown.
+			const bool bDescendingToLand = !bHoverEngaged && !bBoost && TakeoffGraceRemaining <= 0.f
+				&& LiftAxis <= 0.05f && Height <= 1800.f
+				&& (LiftAxis < -0.05f || DiveAxis < -0.05f || FlightVelocity.Z < -30.f);
+			const bool bLowFall = bAbandonedFalling && Height <= 1400.f;
+			bGearDown = bLanded || bLowHover || bDescendingToLand || bLowFall || bManualGearExtended;
+		}
+		const float Target = bGearDown ? 1.f : 0.f;
+		if (bLanded || !HasActorBegunPlay())
+		{
+			GearAlpha = 1.f;
+		}
+		else
+		{
+			// Authored animation: frames 1-60 at 30 frames per second.
+			GearAlpha = FMath::FInterpConstantTo(GearAlpha, Target, DeltaSeconds, 30.f / 59.f);
+		}
+		SkyburnC2Gear::Apply(this, GearAlpha);
+		return;
+	}
 	const float Target = bGearDown ? 1.f : 0.f;
 	GearAlpha = FMath::FInterpTo(GearAlpha, Target, DeltaSeconds, 6.f);
 	const float Z = FMath::Lerp(-20.f, -70.f, GearAlpha);
@@ -2739,6 +2795,13 @@ void ASkyburnProtocolShipPawn::StopAbandonedFall(bool bSettle)
 	}
 
 	SetActorRotation(FRotator(0.f, GetActorRotation().Yaw, 0.f));
+	if (HullMesh && SkyburnC2Gear::IsGearMesh(HullMesh->GetStaticMesh()))
+	{
+		bGearDown = true;
+		bManualGearExtended = false;
+		GearAlpha = 1.f;
+		SkyburnC2Gear::Apply(this, GearAlpha);
+	}
 	if (HullMesh && bHullBaseCaptured)
 	{
 		HullMesh->SetRelativeLocation(BaseHullRelLoc);

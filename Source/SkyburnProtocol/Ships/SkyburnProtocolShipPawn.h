@@ -451,6 +451,10 @@ protected:
 	float LastEngineStopTime = -1000.f;
 	float LastFireTime = -100.f;
 	float GearAlpha = 1.f;
+	bool bManualGearExtended = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Landing Gear", meta = (ClampMin = "0.0"))
+	float GearHoverDeployHeight = 400.f;
 	float ExhaustTimer = 0.f;
 	float ManeuverTimer = 0.f;
 	float EngineAudioTimer = 0.f;
