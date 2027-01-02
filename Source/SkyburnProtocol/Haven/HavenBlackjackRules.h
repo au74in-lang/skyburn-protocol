@@ -43,6 +43,12 @@ namespace HavenBlackjackRules
 		return BestTotal({ A.Rank, B.Rank }) == 21;
 	}
 
+	inline bool DealerShouldHit(const TArray<int32>& Ranks)
+	{
+		// S17: draw on 16 or less, including soft 16. Stand on every 17, including soft 17.
+		return BestTotal(Ranks) < 17;
+	}
+
 	inline bool IsTenValue(int32 Rank)
 	{
 		return Rank >= 10;

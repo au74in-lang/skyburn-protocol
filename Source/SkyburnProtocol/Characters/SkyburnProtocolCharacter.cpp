@@ -2,6 +2,7 @@
 
 #include "Characters/SkyburnProtocolCharacter.h"
 #include "Haven/HavenStationActor.h"
+#include "Haven/HavenPlayerComponent.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
@@ -238,11 +239,29 @@ void ASkyburnProtocolCharacter::BeginPlay()
 	}
 	InitAbilityActor();
 	CameraShake = NewObject<USkyburnProtocolCameraShake>(this, TEXT("CameraShake"));
+	RestoreUprightSpawnState();
 }
 
 void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (!bDead && !GetAttachParentActor())
+	{
+		const FRotator NowRot = GetActorRotation();
+		bool bMeshFlipped = false;
+		if (USkeletalMeshComponent* MeshComp = GetMesh())
+		{
+			const FRotator MeshRel = MeshComp->GetRelativeRotation();
+			bMeshFlipped = !FMath::IsNearlyZero(FRotator::NormalizeAxis(MeshRel.Pitch), 1.f)
+				|| !FMath::IsNearlyZero(FRotator::NormalizeAxis(MeshRel.Roll), 1.f)
+				|| FMath::Abs(FRotator::NormalizeAxis(MeshRel.Yaw) + 90.f) > 2.f
+				|| MeshComp->IsSimulatingPhysics();
+		}
+		if (bMeshFlipped || !FMath::IsNearlyZero(FRotator::NormalizeAxis(NowRot.Pitch), 0.5f) || !FMath::IsNearlyZero(FRotator::NormalizeAxis(NowRot.Roll), 0.5f))
+		{
+			RestoreUprightSpawnState(false);
+		}
+	}
 
 	if (GetWorld() && !GetAttachParentActor())
 	{
@@ -471,6 +490,7 @@ void ASkyburnProtocolCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 	InitAbilityActor();
+	RestoreUprightSpawnState();
 }
 
 void ASkyburnProtocolCharacter::OnRep_PlayerState()
@@ -1504,6 +1524,13 @@ void ASkyburnProtocolCharacter::TickShipEnterHold(float DeltaSeconds)
 
 void ASkyburnProtocolCharacter::Interact()
 {
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (UHavenPlayerComponent* Haven = PC->FindComponentByClass<UHavenPlayerComponent>())
+		{
+			if (Haven->IsBlockingUi()) return;
+		}
+	}
 	bInteractHeld = true;
 	if (IsNearEnterableShip())
 	{
@@ -1600,10 +1627,8 @@ void ASkyburnProtocolCharacter::ServerInteract_Implementation()
 	}
 	if (AHavenCasinoActor* Casino = Cast<AHavenCasinoActor>(Actor))
 	{
-		if (PC)
-		{
-			PC->ShowCasinoMenu(Casino->Game);
-		}
+		// Legacy menu tables stay inert. Haven stations own in-world casino play.
+		(void)Casino;
 		return;
 	}
 	if (ASkyburnProtocolQuestNPC* QuestNPC = Cast<ASkyburnProtocolQuestNPC>(Actor))
@@ -1888,6 +1913,66 @@ void ASkyburnProtocolCharacter::UpdateDeathVisual(float DeltaSeconds)
 	MeshComp->SetRelativeLocation(DeathMeshTransform.GetLocation() + FVector(0.f, 0.f, 15.f * A));
 }
 
+
+void ASkyburnProtocolCharacter::RestoreUprightSpawnState(bool bResetControlRotation)
+{
+	if (bDead)
+	{
+		return;
+	}
+
+	const float Yaw = GetActorRotation().Yaw;
+	const FRotator Upright(0.f, Yaw, 0.f);
+	SetActorRotation(Upright, ETeleportType::TeleportPhysics);
+
+	if (bResetControlRotation)
+	{
+		if (AController* C = GetController())
+		{
+			C->SetControlRotation(Upright);
+		}
+	}
+
+	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		Capsule->SetCollisionProfileName(TEXT("Pawn"));
+		Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+		Capsule->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+		Capsule->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+	}
+
+	if (USkeletalMeshComponent* MeshComp = GetMesh())
+	{
+		MeshComp->SetSimulatePhysics(false);
+		MeshComp->SetAllBodiesSimulatePhysics(false);
+		MeshComp->bBlendPhysics = false;
+		MeshComp->bPauseAnims = false;
+		if (MeshComp->GetAttachParent() != GetCapsuleComponent())
+		{
+			MeshComp->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		}
+		// Authored upright mesh: feet at the capsule bottom, yaw -90. Do not inherit a death-pose rotation.
+		const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 89.f;
+		MeshComp->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight));
+		MeshComp->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+		MeshComp->SetRelativeScale3D(FVector(1.f, 1.f, 1.f));
+		const ASkyburnProtocolCharacter* Defaults = GetClass()->GetDefaultObject<ASkyburnProtocolCharacter>();
+		if (Defaults && Defaults->GetMesh())
+		{
+			MeshComp->SetCollisionProfileName(Defaults->GetMesh()->GetCollisionProfileName());
+			MeshComp->SetCollisionEnabled(Defaults->GetMesh()->GetCollisionEnabled());
+		}
+	}
+
+	if (UCharacterMovementComponent* Move = GetCharacterMovement())
+	{
+		Move->StopMovementImmediately();
+		Move->SetMovementMode(MOVE_Walking);
+		Move->Velocity = FVector::ZeroVector;
+	}
+}
+
 void ASkyburnProtocolCharacter::ResetForRespawn()
 {
 	bDead = false;
@@ -1918,6 +2003,7 @@ void ASkyburnProtocolCharacter::ResetForRespawn()
 	bDeathVisualActive = false;
 	bDeathRagdoll = false;
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	RestoreUprightSpawnState();
 	if (ASkyburnProtocolPlayerState* PS = GetPlayerState<ASkyburnProtocolPlayerState>())
 	{
 		if (USkyburnProtocolAttributeSet* Attr = PS->GetAttributeSet())

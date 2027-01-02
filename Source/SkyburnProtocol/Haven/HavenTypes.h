@@ -41,7 +41,8 @@ enum class EHavenPanelKind : uint8
 	Cosmetics,
 	QuestTerminal,
 	MarketBrowse,
-	Exchange
+	Exchange,
+	CasinoPlay
 };
 
 UENUM(BlueprintType)
@@ -282,6 +283,27 @@ struct SKYBURNPROTOCOL_API FHavenCasinoConfigData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
 	int32 RoulettePayoutSeconds = 3;
+
+	/** Seconds after a blackjack main bet before the auto-shoe deals. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	float BlackjackAutoDealSeconds = 3.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haven")
+	int32 BlackjackDecks = 6;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haven")
+	float BlackjackCutCardPenetration = 0.75f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haven")
+	float BlackjackShuffleSeconds = 4.f;
+
+	/** Seconds a slot spin runs before the server applies the result. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	float SlotsSpinSeconds = 2.2f;
+
+	/** Seconds a dice roll runs before the server applies the result. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Casino")
+	float DiceRollSeconds = 1.4f;
 };
 
 namespace HavenInteract

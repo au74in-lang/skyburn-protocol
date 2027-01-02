@@ -18,6 +18,7 @@ public:
 	virtual void NativeOnInitialized() override;
 	void SetPrompt(const FText& Action);
 	void SetRawPrompt(const FText& Text);
+	void SetVerticalCasinoPrompt();
 	void SetPromptAlpha(float Alpha);
 
 protected:

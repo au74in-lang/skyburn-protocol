@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Haven/HavenStationSpawner.h"
+#include "Haven/HavenBlackjackTableActor.h"
 #include "Haven/HavenCasinoActors.h"
 #include "Haven/HavenRouletteTableActor.h"
 #include "Haven/HavenStationActor.h"
@@ -112,14 +113,13 @@ void AHavenStationSpawner::SpawnStations()
 			Spawned = World->SpawnActor<AHavenRouletteTableActor>(AHavenRouletteTableActor::StaticClass(), Location, Rotation, Params);
 			break;
 		case EHavenStationKind::CasinoDealer:
-			if (AHavenCasinoDealerActor* Dealer = World->SpawnActor<AHavenCasinoDealerActor>(AHavenCasinoDealerActor::StaticClass(), Location, Rotation, Params))
-			{
-				Dealer->Game = Row.CasinoGame;
-				Spawned = Dealer;
-			}
 			break;
 		case EHavenStationKind::CasinoTable:
-			if (AHavenCasinoTableActor* Table = World->SpawnActor<AHavenCasinoTableActor>(AHavenCasinoTableActor::StaticClass(), Location, Rotation, Params))
+			if (Row.CasinoGame == ESkyburnProtocolCasinoGame::Blackjack)
+			{
+				Spawned = World->SpawnActor<AHavenBlackjackTableActor>(AHavenBlackjackTableActor::StaticClass(), Location, Rotation, Params);
+			}
+			else if (AHavenCasinoTableActor* Table = World->SpawnActor<AHavenCasinoTableActor>(AHavenCasinoTableActor::StaticClass(), Location, Rotation, Params))
 			{
 				Table->Game = Row.CasinoGame;
 				Spawned = Table;

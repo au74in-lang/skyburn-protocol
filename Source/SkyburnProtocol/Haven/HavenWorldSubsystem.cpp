@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Haven/HavenWorldSubsystem.h"
+#include "Loot/HavenCasinoActor.h"
 #include "Haven/HavenPlayerComponent.h"
 #include "Haven/HavenQuestStateComponent.h"
 #include "Haven/HavenStationSpawner.h"
@@ -45,6 +46,15 @@ void UHavenWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (IsHavenWorld(&InWorld))
 	{
 		EnsureSpawner();
+		for (TActorIterator<AHavenCasinoActor> It(&InWorld); It; ++It)
+		{
+			if (AHavenCasinoActor* Legacy = *It)
+			{
+				Legacy->SetActorHiddenInGame(true);
+				Legacy->SetActorEnableCollision(false);
+				Legacy->SetActorTickEnabled(false);
+			}
+		}
 	}
 }
 
@@ -103,6 +113,14 @@ void UHavenWorldSubsystem::Tick(float DeltaTime)
 	if (!bSpawned)
 	{
 		EnsureSpawner();
+	}
+	for (TActorIterator<AHavenCasinoActor> It(World); It; ++It)
+	{
+		if (AHavenCasinoActor* Legacy = *It)
+		{
+			Legacy->SetActorHiddenInGame(true);
+			Legacy->SetActorEnableCollision(false);
+		}
 	}
 	EnsureLocalPlayerBits();
 }

@@ -59,6 +59,12 @@ static void HavenCasinoApplyDefaults(FHavenCasinoConfigData& Config)
 	Config.RouletteSpinSeconds = 15;
 	Config.RouletteResultSeconds = 5;
 	Config.RoulettePayoutSeconds = 3;
+	Config.BlackjackAutoDealSeconds = 3.f;
+	Config.BlackjackDecks = 6;
+	Config.BlackjackCutCardPenetration = .75f;
+	Config.BlackjackShuffleSeconds = 4.f;
+	Config.SlotsSpinSeconds = 2.2f;
+	Config.DiceRollSeconds = 1.4f;
 }
 
 static void HavenCasinoReadIntArray(const TSharedPtr<FJsonObject>& Root, const TCHAR* Field, TArray<int32>& OutValues)
@@ -150,6 +156,26 @@ void FHavenCasinoConfig::EnsureLoaded()
 	if (Root->HasField(TEXT("roulettePayoutSeconds")))
 	{
 		Cached.RoulettePayoutSeconds = FMath::Max(1, static_cast<int32>(Root->GetNumberField(TEXT("roulettePayoutSeconds"))));
+	}
+	if (Root->HasField(TEXT("blackjackAutoDealSeconds")))
+	{
+		Cached.BlackjackAutoDealSeconds = FMath::Max(0.5f, static_cast<float>(Root->GetNumberField(TEXT("blackjackAutoDealSeconds"))));
+	}
+	const TSharedPtr<FJsonObject>* ShoeConfig = nullptr;
+	if (Root->TryGetObjectField(TEXT("blackjackShoe"), ShoeConfig) && ShoeConfig && ShoeConfig->IsValid())
+	{
+		double Value = 0;
+		if ((*ShoeConfig)->TryGetNumberField(TEXT("decks"), Value)) Cached.BlackjackDecks = FMath::Clamp(FMath::RoundToInt(Value), 1, 8);
+		if ((*ShoeConfig)->TryGetNumberField(TEXT("cutCardPenetration"), Value)) Cached.BlackjackCutCardPenetration = FMath::Clamp(static_cast<float>(Value), .1f, .95f);
+		if ((*ShoeConfig)->TryGetNumberField(TEXT("shuffleSeconds"), Value)) Cached.BlackjackShuffleSeconds = FMath::Clamp(static_cast<float>(Value), .5f, 15.f);
+	}
+	if (Root->HasField(TEXT("slotsSpinSeconds")))
+	{
+		Cached.SlotsSpinSeconds = FMath::Max(0.4f, static_cast<float>(Root->GetNumberField(TEXT("slotsSpinSeconds"))));
+	}
+	if (Root->HasField(TEXT("diceRollSeconds")))
+	{
+		Cached.DiceRollSeconds = FMath::Max(0.3f, static_cast<float>(Root->GetNumberField(TEXT("diceRollSeconds"))));
 	}
 	if (Root->HasField(TEXT("maxSplitHands")))
 	{

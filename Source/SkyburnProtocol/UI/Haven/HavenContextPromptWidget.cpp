@@ -52,6 +52,15 @@ void UHavenContextPromptWidget::SetRawPrompt(const FText& Text)
 	}
 }
 
+void UHavenContextPromptWidget::SetVerticalCasinoPrompt()
+{
+	if (Label)
+	{
+		Label->SetText(FText::FromString(TEXT("[E] Play\n[F] Exchange")));
+		Label->SetJustification(ETextJustify::Center);
+	}
+}
+
 void UHavenContextPromptWidget::SetPromptAlpha(float Alpha)
 {
 	SetRenderOpacity(FMath::Clamp(Alpha, 0.f, 1.f));

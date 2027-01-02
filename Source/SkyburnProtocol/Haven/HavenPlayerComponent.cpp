@@ -1,6 +1,12 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Haven/HavenPlayerComponent.h"
+#include "UI/SkyburnProtocolHUDWidget.h"
+#include "Ships/SkyburnProtocolShipHUDWidget.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
+#include "Blueprint/UserWidget.h"
+#include "Haven/HavenBlackjackDev.h"
+#include "Haven/HavenBlackjackTableActor.h"
 #include "Haven/HavenCasinoActors.h"
 #include "Haven/HavenCasinoConfig.h"
 #include "Haven/HavenBlackjackRules.h"
@@ -23,6 +29,9 @@
 #include "Haven/HavenChipBagComponent.h"
 #include "Haven/HavenStationActor.h"
 #include "Camera/CameraActor.h"
+#include "Components/BoxComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Framework/SkyburnProtocolPlayerController.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
@@ -137,7 +146,6 @@ void UHavenPlayerComponent::HideAllPanels()
 	if (MarketWidget) MarketWidget->RemoveFromParent();
 	if (ExchangeWidget) ExchangeWidget->RemoveFromParent();
 	OpenKind = EHavenPanelKind::None;
-	LeaveRouletteCamera();
 }
 
 void UHavenPlayerComponent::ApplyCursor(bool bVisible)
@@ -175,15 +183,30 @@ bool UHavenPlayerComponent::TryHandleEscape()
 	{
 		return false;
 	}
+	if (OpenKind == EHavenPanelKind::Exchange && ActiveCasino.IsValid())
+	{
+		if (ExchangeWidget) ExchangeWidget->RemoveFromParent();
+		OpenKind = EHavenPanelKind::CasinoPlay;
+		ApplyCursor(true);
+		return true;
+	}
 	CloseOpenUi();
 	return true;
 }
 
 void UHavenPlayerComponent::CloseOpenUi()
 {
+	WalkAwayFromCasino();
 	HideAllPanels();
 	ActiveRoulette.Reset();
+	ActiveCasino.Reset();
 	ApplyCursor(false);
+}
+
+void UHavenPlayerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	WalkAwayFromCasino();
+	Super::EndPlay(EndPlayReason);
 }
 
 void UHavenPlayerComponent::OpenStation(AHavenStationActor* Station)
@@ -211,24 +234,10 @@ void UHavenPlayerComponent::ClientOpenStation_Implementation(AHavenStationActor*
 	switch (Station->StationKind)
 	{
 	case EHavenStationKind::CasinoDealer:
-		if (DialogueWidget)
-		{
-			const AHavenCasinoDealerActor* Dealer = Cast<AHavenCasinoDealerActor>(Station);
-			DialogueWidget->SetupDealer(Station, Dealer ? Dealer->Game : ESkyburnProtocolCasinoGame::Blackjack, Station->DisplayName.ToString());
-			ShowPanel(DialogueWidget, EHavenPanelKind::Dialogue);
-		}
-		break;
 	case EHavenStationKind::CasinoTable:
-		if (const AHavenCasinoTableActor* Table = Cast<AHavenCasinoTableActor>(Station))
-		{
-			OpenCasinoGame(Table->Game);
-		}
-		break;
 	case EHavenStationKind::SlotMachine:
-		OpenSlotsMachine();
-		break;
 	case EHavenStationKind::RouletteTable:
-		BeginRoulettePlay(Cast<AHavenRouletteTableActor>(Station));
+		EngageCasino(Station);
 		break;
 	case EHavenStationKind::CosmeticsKiosk:
 		OpenCosmeticsStore();
@@ -260,31 +269,85 @@ void UHavenPlayerComponent::ClientOpenStation_Implementation(AHavenStationActor*
 
 void UHavenPlayerComponent::OpenCasinoGame(ESkyburnProtocolCasinoGame Game)
 {
-	if (Game == ESkyburnProtocolCasinoGame::Slots)
-	{
-		OpenSlotsMachine();
-		return;
-	}
-	EnsureWidgets();
-	if (!CasinoWidget)
-	{
-		return;
-	}
-	CasinoWidget->SetupGame(Game);
-	EHavenPanelKind Kind = EHavenPanelKind::Blackjack;
-	if (Game == ESkyburnProtocolCasinoGame::Dice) Kind = EHavenPanelKind::DriftDice;
-	ShowPanel(CasinoWidget, Kind);
+	(void)Game;
 }
 
 void UHavenPlayerComponent::OpenSlotsMachine()
 {
-	EnsureWidgets();
-	if (!SlotsWidget)
+}
+
+void UHavenPlayerComponent::GrantDevBlackjackChips()
+{
+	if (!HavenBlackjackDev::Enabled(GetWorld())) return;
+	APlayerController* PC = GetPC();
+	ASkyburnProtocolPlayerState* PS = PC ? PC->GetPlayerState<ASkyburnProtocolPlayerState>() : nullptr;
+	if (!PS || !PS->HasAuthority()) return;
+
+	if (!bDevBlackjackChipsGranted)
+	{
+		UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(PS);
+		if (Bag)
+		{
+			Bag->AddChip(1000, 100);
+			Bag->AddChip(5000, 20);
+			Bag->AddChip(10000, 10);
+			Bag->AddChip(25000, 4);
+			Bag->AddChip(50000, 4);
+			Bag->AddChip(100000, 4);
+			bDevBlackjackChipsGranted = true;
+			UE_LOG(LogTemp, Log, TEXT("Granted 1000000 development blackjack test chips"));
+		}
+	}
+}
+
+void UHavenPlayerComponent::EngageCasino(AHavenStationActor* Station)
+{
+	if (!Station)
 	{
 		return;
 	}
-	SlotsWidget->SetupMachine();
-	ShowPanel(SlotsWidget, EHavenPanelKind::Slots);
+	HideAllPanels();
+	ActiveCasino = Station;
+	ActiveRoulette = Cast<AHavenRouletteTableActor>(Station);
+	if (AHavenBlackjackTableActor* Blackjack = Cast<AHavenBlackjackTableActor>(Station))
+	{
+		Blackjack->SetSelectedChipVisual(SelectedChip);
+	}
+
+	// Give play-in-editor testers enough chips to try the casino.
+	GrantDevBlackjackChips();
+	if (!HavenBlackjackDev::Enabled(GetWorld()) && GetWorld() && GetWorld()->WorldType == EWorldType::PIE)
+	{
+		APlayerController* TestPC = GetPC();
+		ASkyburnProtocolPlayerState* PS = TestPC ? TestPC->GetPlayerState<ASkyburnProtocolPlayerState>() : nullptr;
+		if (PS && PS->HasAuthority())
+		{
+			UHavenChipBagComponent* Bag = UHavenChipBagComponent::FindOrAdd(PS);
+			if (Bag && Bag->GetChipValue() == 0 && PS->GetCurrency() == 0)
+			{
+				Bag->AddChip(1000, 20);
+				Bag->AddChip(5000, 6);
+			}
+		}
+	}
+	if (AHavenBlackjackTableActor* BlackjackSeat = Cast<AHavenBlackjackTableActor>(Station))
+	{
+		if (APlayerController* SeatPC = GetPC())
+		{
+			if (APawn* SeatPawn = SeatPC->GetPawn())
+			{
+				BlackjackSeat->Sit(SeatPawn);
+			}
+		}
+	}
+	OpenKind = EHavenPanelKind::CasinoPlay;
+	EnterCasinoSeat(Station);
+	ApplyCursor(true);
+}
+
+bool UHavenPlayerComponent::IsEngagedWith(const AHavenStationActor* Station) const
+{
+	return Station && ActiveCasino.Get() == Station && OpenKind == EHavenPanelKind::CasinoPlay;
 }
 
 void UHavenPlayerComponent::OpenCosmeticsStore()
@@ -319,14 +382,7 @@ void UHavenPlayerComponent::OpenMarketStall(const FString& StallName)
 
 void UHavenPlayerComponent::BeginRoulettePlay(AHavenRouletteTableActor* Table)
 {
-	EnsureWidgets();
-	ActiveRoulette = Table;
-	if (RouletteHud)
-	{
-		RouletteHud->SetupTable(Table);
-		ShowPanel(RouletteHud, EHavenPanelKind::RoulettePlay);
-	}
-	EnterRouletteCamera(Table);
+	EngageCasino(Table);
 }
 
 void UHavenPlayerComponent::RequestCasinoPlay(ESkyburnProtocolCasinoGame Game, int32 Amount, FName Choice)
@@ -393,10 +449,7 @@ void UHavenPlayerComponent::ClientCasinoStatus_Implementation(const FString& Sta
 	{
 		SlotsWidget->SetMachineStatus(Status);
 	}
-	if (ResultBanner && (Status.Contains(TEXT("WIN")) || Status.Contains(TEXT("Paid")) || Status.Contains(TEXT("paid"))))
-	{
-		ResultBanner->ShowBanner(TEXT("RESULT"), Status);
-	}
+	(void)Status;
 	if (ExchangeWidget && OpenKind == EHavenPanelKind::Exchange)
 	{
 		ExchangeWidget->RefreshFromPlayer();
@@ -1041,25 +1094,29 @@ void UHavenPlayerComponent::TickRouletteClick()
 {
 	APlayerController* PC = GetPC();
 	AHavenRouletteTableActor* Table = ActiveRoulette.Get();
-	if (!PC || !Table || OpenKind != EHavenPanelKind::RoulettePlay)
+	if (!PC || !Table || OpenKind != EHavenPanelKind::CasinoPlay)
 	{
 		bRouletteMouseDown = false;
 		return;
 	}
-	if (RouletteHud)
-	{
-		RouletteHud->RefreshFromTable();
-	}
-	const bool bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
+		const bool bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
 	if (bDown && !bRouletteMouseDown)
 	{
 		FHitResult Hit;
 		if (PC->GetHitResultUnderCursor(ECC_Visibility, true, Hit))
 		{
-			const FName SpotId = Table->FindSpotFromHit(Hit.GetComponent());
-			if (!SpotId.IsNone() && RouletteHud)
+			const FString HitName = Hit.GetComponent() ? Hit.GetComponent()->GetName() : FString();
+			if (HitName.StartsWith(TEXT("ChipStack_")))
 			{
-				RequestRouletteBet(SpotId, RouletteHud->GetSelectedChip());
+				SelectedChip = FCString::Atoi(*HitName.Mid(10));
+			}
+			else
+			{
+				const FName SpotId = Table->FindSpotFromHit(Hit.GetComponent());
+				if (!SpotId.IsNone())
+				{
+					RequestRouletteBet(SpotId, SelectedChip);
+				}
 			}
 		}
 	}
@@ -1072,9 +1129,9 @@ void UHavenPlayerComponent::TickRouletteClick()
 		if (PC->GetHitResultUnderCursor(ECC_Visibility, true, Hit))
 		{
 			const FName SpotId = Table->FindSpotFromHit(Hit.GetComponent());
-			if (!SpotId.IsNone() && RouletteHud)
+			if (!SpotId.IsNone())
 			{
-				RequestRouletteRemove(SpotId, RouletteHud->GetSelectedChip());
+				RequestRouletteRemove(SpotId, SelectedChip);
 			}
 		}
 	}
@@ -1102,8 +1159,19 @@ void UHavenPlayerComponent::OpenExchange()
 	EnsureWidgets();
 	if (ExchangeWidget)
 	{
+		if (OpenKind != EHavenPanelKind::CasinoPlay)
+		{
+			HideAllPanels();
+		}
+		else if (ExchangeWidget)
+		{
+			ExchangeWidget->RemoveFromParent();
+		}
 		ExchangeWidget->RefreshFromPlayer();
-		ShowPanel(ExchangeWidget, EHavenPanelKind::Exchange);
+		ExchangeWidget->AddToViewport(40);
+		ExchangeWidget->SetKeyboardFocus();
+		OpenKind = EHavenPanelKind::Exchange;
+		ApplyCursor(true);
 	}
 }
 
@@ -1172,7 +1240,7 @@ AHavenStationActor* UHavenPlayerComponent::FindNearbyCasinoStation() const
 void UHavenPlayerComponent::TickExchangeKey()
 {
 	APlayerController* PC = GetPC();
-	if (!PC || OpenKind != EHavenPanelKind::None)
+	if (!PC || (OpenKind != EHavenPanelKind::None && OpenKind != EHavenPanelKind::CasinoPlay))
 	{
 		bExchangeKeyDown = PC && PC->IsInputKeyDown(EKeys::F);
 		return;
@@ -1222,7 +1290,7 @@ void UHavenPlayerComponent::TickRouletteHover()
 {
 	APlayerController* PC = GetPC();
 	AHavenRouletteTableActor* Table = ActiveRoulette.Get();
-	if (!PC || !Table || OpenKind != EHavenPanelKind::RoulettePlay)
+	if (!PC || !Table || OpenKind != EHavenPanelKind::CasinoPlay)
 	{
 		return;
 	}
@@ -1238,6 +1306,13 @@ void UHavenPlayerComponent::TickRouletteHover()
 void UHavenPlayerComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (!bDevBlackjackChipsGranted)
+	{
+		if (APlayerController* DevPC = GetPC())
+		{
+			if (DevPC->GetPawn()) GrantDevBlackjackChips();
+		}
+	}
 	APlayerController* PC = GetPC();
 	if (!PC || !PC->IsLocalController())
 	{
@@ -1250,20 +1325,390 @@ void UHavenPlayerComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	}
 	TickRouletteClick();
 	TickRouletteHover();
+	TickCasinoClick();
 	TickExchangeKey();
-	if (ActiveRoulette.IsValid() && RouletteCamera.IsValid())
+	if (ActiveRoulette.IsValid() && RouletteCamera.IsValid() && OpenKind == EHavenPanelKind::CasinoPlay)
 	{
 		const bool bSpin = ActiveRoulette->GetPhase() == EHavenRoulettePhase::Spinning;
 		RouletteCamera->SetActorLocation(bSpin ? ActiveRoulette->GetWheelCameraLocation() : ActiveRoulette->GetLayoutCameraLocation());
 		RouletteCamera->SetActorRotation(bSpin ? FRotator(-25.f, 90.f, 0.f) : FRotator(-90.f, 0.f, 0.f));
-		if (RouletteHud)
+	}
+}
+
+
+static void SetCasinoCombatHudHidden(UWorld* World, bool bHidden)
+{
+	if (!World) return;
+	const ESlateVisibility Vis = bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible;
+	TArray<UUserWidget*> Found;
+	UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World, Found, USkyburnProtocolHUDWidget::StaticClass(), false);
+	for (UUserWidget* W : Found)
+	{
+		if (W) W->SetVisibility(Vis);
+	}
+	Found.Reset();
+	UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World, Found, USkyburnProtocolShipHUDWidget::StaticClass(), false);
+	for (UUserWidget* W : Found)
+	{
+		if (W) W->SetVisibility(Vis);
+	}
+}
+
+void UHavenPlayerComponent::EnterCasinoSeat(AHavenStationActor* Station)
+{
+	APlayerController* PC = GetPC();
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!PC || !Pawn || !Station || !GetWorld())
+	{
+		return;
+	}
+	if (!bCasinoSeated)
+	{
+		SavedCasinoPawn = Pawn->GetActorTransform();
+		bCasinoSeated = true;
+	}
+	SetCasinoCombatHudHidden(GetWorld(), true);
+	if (Station->IsA<AHavenBlackjackTableActor>() || Station->IsA<AHavenSlotMachineActor>())
+	{
+		// Keep the player where they stood and hide them from the casino camera.
+		if (!HiddenCasinoPawn && !Pawn->IsHidden())
 		{
-			ASkyburnProtocolPlayerState* PS = PC->GetPlayerState<ASkyburnProtocolPlayerState>();
-			RouletteHud->SetTotalBet(ActiveRoulette->GetPlayerTotalBet(PS ? PS->GetPlayerId() : 0));
-		}
-		if (ResultBanner && ActiveRoulette->GetPhase() == EHavenRoulettePhase::Result)
-		{
-			ResultBanner->ShowBanner(TEXT("WINNERS"), ActiveRoulette->GetWinnersBanner());
+			HiddenCasinoPawn = Pawn;
+			Pawn->SetActorHiddenInGame(true);
 		}
 	}
+	else
+	{
+		Pawn->SetActorLocation(Station->GetActorLocation() + Station->GetActorForwardVector() * -70.f + FVector(0.f, 0.f, 40.f));
+	}
+	bCasinoExitKeyDown = PC->IsInputKeyDown(EKeys::E);
+	CasinoExitHoldTime = 0.f;
+	bCasinoExitArmed = !bCasinoExitKeyDown;
+	if (ACharacter* Character = Cast<ACharacter>(Pawn))
+	{
+		if (UCharacterMovementComponent* Move = Character->GetCharacterMovement())
+		{
+			Move->DisableMovement();
+		}
+	}
+
+	if (AHavenRouletteTableActor* Table = Cast<AHavenRouletteTableActor>(Station))
+	{
+		EnterRouletteCamera(Table);
+		return;
+	}
+
+	FVector CamLoc = Station->GetActorLocation() + FVector(-90.f, 0.f, 110.f);
+	FRotator CamRot = (Station->GetActorLocation() - CamLoc).Rotation();
+	if (AHavenBlackjackTableActor* Blackjack = Cast<AHavenBlackjackTableActor>(Station))
+	{
+		CamLoc = Blackjack->GetSeatCameraLocation();
+		CamRot = Blackjack->GetSeatCameraRotation();
+	}
+	else if (AHavenSlotMachineActor* Slots = Cast<AHavenSlotMachineActor>(Station))
+	{
+		CamLoc = Slots->GetSeatCameraLocation();
+		CamRot = Slots->GetSeatCameraRotation();
+	}
+	else if (AHavenCasinoTableActor* Dice = Cast<AHavenCasinoTableActor>(Station))
+	{
+		CamLoc = Dice->GetSeatCameraLocation();
+		CamRot = Dice->GetSeatCameraRotation();
+	}
+
+	if (!RouletteCamera.IsValid())
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		RouletteCamera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), CamLoc, CamRot, Params);
+	}
+	if (RouletteCamera.IsValid())
+	{
+		RouletteCamera->SetActorLocationAndRotation(CamLoc, CamRot);
+		PC->SetViewTargetWithBlend(RouletteCamera.Get(), 0.45f);
+	}
+}
+
+void UHavenPlayerComponent::LeaveCasinoSeat()
+{
+	if (HiddenCasinoPawn)
+	{
+		HiddenCasinoPawn->SetActorHiddenInGame(false);
+		HiddenCasinoPawn = nullptr;
+	}
+	APlayerController* PC = GetPC();
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (Pawn && bCasinoSeated)
+	{
+		Pawn->SetActorTransform(SavedCasinoPawn);
+		if (ACharacter* Character = Cast<ACharacter>(Pawn))
+		{
+			if (UCharacterMovementComponent* Move = Character->GetCharacterMovement())
+			{
+				Move->SetMovementMode(MOVE_Walking);
+			}
+		}
+	}
+	bCasinoSeated = false;
+	SetCasinoCombatHudHidden(GetWorld(), false);
+	LeaveRouletteCamera();
+	if (PC && Pawn)
+	{
+		PC->SetViewTargetWithBlend(Pawn, 0.35f);
+	}
+}
+
+void UHavenPlayerComponent::WalkAwayFromCasino()
+{
+	if (ActiveCasino.IsValid())
+	{
+		ServerLeaveCasino(ActiveCasino.Get());
+	}
+	LeaveCasinoSeat();
+}
+
+void UHavenPlayerComponent::ServerLeaveCasino_Implementation(AHavenStationActor* Station)
+{
+	APlayerController* PC = GetPC();
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Station || !Pawn)
+	{
+		return;
+	}
+	if (AHavenBlackjackTableActor* Blackjack = Cast<AHavenBlackjackTableActor>(Station))
+	{
+		Blackjack->Leave(Pawn);
+	}
+	else if (AHavenSlotMachineActor* Slots = Cast<AHavenSlotMachineActor>(Station))
+	{
+		Slots->Leave(Pawn);
+	}
+	else if (AHavenCasinoTableActor* Dice = Cast<AHavenCasinoTableActor>(Station))
+	{
+		Dice->Leave(Pawn);
+	}
+	// Roulette bets already on the layout resolve with the shared spin.
+}
+
+void UHavenPlayerComponent::ServerCasinoWorldClick_Implementation(AHavenStationActor* Station, FName HitId, int32 Chip, bool bRemove)
+{
+	APlayerController* PC = GetPC();
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Station || !Pawn)
+	{
+		return;
+	}
+	if (AHavenBlackjackTableActor* Blackjack = Cast<AHavenBlackjackTableActor>(Station))
+	{
+		Blackjack->HandleWorldClick(Pawn, HitId, Chip, bRemove);
+		ClientCasinoStatus(Blackjack->GetTableStatus());
+	}
+	else if (AHavenSlotMachineActor* Slots = Cast<AHavenSlotMachineActor>(Station))
+	{
+		Slots->HandleWorldClick(Pawn, HitId);
+	}
+	else if (AHavenCasinoTableActor* Dice = Cast<AHavenCasinoTableActor>(Station))
+	{
+		Dice->HandleWorldClick(Pawn, HitId, Chip);
+	}
+}
+
+void UHavenPlayerComponent::TickCasinoClick()
+{
+	APlayerController* PC = GetPC();
+	AHavenStationActor* Station = ActiveCasino.Get();
+	if (PC && PC->IsInputKeyDown(EKeys::LeftMouseButton))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BJCLICK tick mouse down station=%s open=%d roulette=%d"),
+			*GetNameSafe(Station), static_cast<int32>(OpenKind), ActiveRoulette.IsValid() ? 1 : 0);
+	}
+	if (!PC || !Station || OpenKind != EHavenPanelKind::CasinoPlay || ActiveRoulette.IsValid())
+	{
+		bCasinoMouseDown = false;
+		bCasinoRightDown = false;
+		return;
+	}
+
+	auto HitIdFromCursor = [&]() -> FName
+	{
+		FVector Origin, Direction;
+		if (!PC->DeprojectMousePositionToWorld(Origin, Direction))
+		{
+			return NAME_None;
+		}
+		const FVector End = Origin + Direction * 3000.f;
+		float BestDistance = TNumericLimits<float>::Max();
+		FName Best = NAME_None;
+		TArray<UPrimitiveComponent*> Components;
+		Station->GetComponents<UPrimitiveComponent>(Components);
+		for (UPrimitiveComponent* Comp : Components)
+		{
+			if (!Comp || !Comp->IsQueryCollisionEnabled()) continue;
+			FName Id = NAME_None;
+			if (AHavenBlackjackTableActor* Blackjack = Cast<AHavenBlackjackTableActor>(Station)) Id = Blackjack->FindHitId(Comp);
+			else if (AHavenSlotMachineActor* Slots = Cast<AHavenSlotMachineActor>(Station)) Id = Slots->FindHitId(Comp);
+			else if (AHavenCasinoTableActor* Dice = Cast<AHavenCasinoTableActor>(Station)) Id = Dice->FindHitId(Comp);
+			if (Id.IsNone()) continue;
+
+			FBox Bounds(ForceInit);
+			if (const UBoxComponent* Box = Cast<UBoxComponent>(Comp))
+			{
+				const FVector Extent = Box->GetUnscaledBoxExtent();
+				Bounds = FBox(-Extent, Extent);
+			}
+			else if (const UStaticMeshComponent* StaticMesh = Cast<UStaticMeshComponent>(Comp))
+			{
+				if (StaticMesh->GetStaticMesh()) Bounds = StaticMesh->GetStaticMesh()->GetBoundingBox();
+			}
+			if (!Bounds.IsValid) continue;
+			const FTransform& Transform = Comp->GetComponentTransform();
+			const FVector LocalStart = Transform.InverseTransformPosition(Origin);
+			const FVector LocalEnd = Transform.InverseTransformPosition(End);
+			FVector HitLocation, HitNormal;
+			float HitTime = 0.f;
+			if (FMath::LineExtentBoxIntersection(Bounds, LocalStart, LocalEnd, FVector::ZeroVector, HitLocation, HitNormal, HitTime))
+			{
+				const float Distance = HitTime * 3000.f;
+				if (Distance < BestDistance)
+				{
+					BestDistance = Distance;
+					Best = Id;
+				}
+			}
+		}
+		return Best;
+	};
+
+	const bool bExit = PC->IsInputKeyDown(EKeys::E);
+	bool bLeave = bExit && !bCasinoExitKeyDown;
+	bCasinoExitKeyDown = bExit;
+	if (Station->IsA<AHavenBlackjackTableActor>())
+	{
+		// The initial press that opened the table must be released before a new hold starts.
+		if (!bExit)
+		{
+			CasinoExitHoldTime = 0.f;
+			bCasinoExitArmed = true;
+		}
+		else if (bCasinoExitArmed)
+		{
+			CasinoExitHoldTime += GetWorld()->GetDeltaSeconds();
+		}
+		bLeave = bExit && bCasinoExitArmed && CasinoExitHoldTime >= 1.f;
+	}
+	if (bLeave)
+	{
+		CasinoExitHoldTime = 0.f;
+		bCasinoExitArmed = false;
+		CloseOpenUi();
+		return;
+	}
+	if (Station->IsA<AHavenBlackjackTableActor>())
+	{
+		if (PC->WasInputKeyJustPressed(EKeys::H))
+		{
+			ServerCasinoWorldClick(Station, TEXT("Btn_Hit"), SelectedChip, false);
+		}
+		else if (PC->WasInputKeyJustPressed(EKeys::K))
+		{
+			ServerCasinoWorldClick(Station, TEXT("Btn_Stand"), SelectedChip, false);
+		}
+	}
+
+		if (Station->IsA<AHavenBlackjackTableActor>())
+	{
+		const int32 Denoms[] = { 1000, 5000, 10000, 25000, 50000, 100000 };
+		int32 Step = 0;
+		if (PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)) Step = 1;
+		else if (PC->WasInputKeyJustPressed(EKeys::MouseScrollDown)) Step = -1;
+		if (Step != 0)
+		{
+			int32 Index = 0;
+			for (int32 i = 0; i < 6; ++i) if (Denoms[i] == SelectedChip) Index = i;
+			Index = (Index + Step + 6) % 6;
+			SelectedChip = Denoms[Index];
+			if (AHavenBlackjackTableActor* Blackjack = Cast<AHavenBlackjackTableActor>(Station))
+			{
+				Blackjack->SetSelectedChipVisual(SelectedChip);
+			}
+		}
+	}
+const bool bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
+	if (bDown && !bCasinoMouseDown)
+	{
+		const FName HitId = HitIdFromCursor();
+		float MouseX = 0.f, MouseY = 0.f;
+		PC->GetMousePosition(MouseX, MouseY);
+		FHitResult CursorHit;
+		const bool bTrace = PC->GetHitResultUnderCursor(ECC_Visibility, true, CursorHit);
+		UE_LOG(LogTemp, Warning, TEXT("BJCLICK down mouse=(%.0f,%.0f) hitId=%s trace=%d comp=%s actor=%s channel=Visibility open=%d station=%s selected=%d"),
+			MouseX, MouseY, *HitId.ToString(), bTrace ? 1 : 0,
+			CursorHit.GetComponent() ? *CursorHit.GetComponent()->GetName() : TEXT("none"),
+			CursorHit.GetActor() ? *CursorHit.GetActor()->GetName() : TEXT("none"),
+			static_cast<int32>(OpenKind), *GetNameSafe(Station), SelectedChip);
+		if (AHavenBlackjackTableActor* BJ = Cast<AHavenBlackjackTableActor>(Station))
+		{
+			FVector Origin, Direction;
+			if (PC->DeprojectMousePositionToWorld(Origin, Direction))
+			{
+				const FVector End = Origin + Direction * 3000.f;
+				TArray<UPrimitiveComponent*> Components;
+				Station->GetComponents<UPrimitiveComponent>(Components);
+				for (UPrimitiveComponent* Comp : Components)
+				{
+					if (!Comp) continue;
+					const FName Id = BJ->FindHitId(Comp);
+					if (Id.IsNone() || !Id.ToString().StartsWith(TEXT("PlayerChip"))) continue;
+					FBox Bounds(ForceInit);
+					if (const UBoxComponent* Box = Cast<UBoxComponent>(Comp))
+					{
+						Bounds = FBox(-Box->GetUnscaledBoxExtent(), Box->GetUnscaledBoxExtent());
+					}
+					else if (const UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(Comp))
+					{
+						if (SMC->GetStaticMesh()) Bounds = SMC->GetStaticMesh()->GetBoundingBox();
+					}
+					const FTransform& Transform = Comp->GetComponentTransform();
+					FVector HitLocation, HitNormal;
+					float HitTime = 0.f;
+					const bool bHit = Bounds.IsValid && FMath::LineExtentBoxIntersection(Bounds, Transform.InverseTransformPosition(Origin), Transform.InverseTransformPosition(End), FVector::ZeroVector, HitLocation, HitNormal, HitTime);
+					const FVector Rel = Comp->GetRelativeLocation();
+					UE_LOG(LogTemp, Warning, TEXT("BJCLICK chipcomp=%s id=%s query=%d hit=%d time=%.3f rel=(%.1f,%.1f,%.1f)"),
+						*Comp->GetName(), *Id.ToString(), Comp->IsQueryCollisionEnabled() ? 1 : 0, bHit ? 1 : 0, HitTime, Rel.X, Rel.Y, Rel.Z);
+				}
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("BJCLICK deproject failed"));
+			}
+		}
+		if (!HitId.IsNone())
+		{
+			const FString Name = HitId.ToString();
+			if (Name.StartsWith(TEXT("PlayerChip_")) || (Name.StartsWith(TEXT("ChipStack_")) && !Station->IsA<AHavenBlackjackTableActor>()))
+			{
+				SelectedChip = FCString::Atoi(*Name.Mid(Name.StartsWith(TEXT("PlayerChip_")) ? 11 : 10));
+				if (AHavenBlackjackTableActor* Blackjack = Cast<AHavenBlackjackTableActor>(Station))
+				{
+					Blackjack->SetSelectedChipVisual(SelectedChip);
+				}
+			}
+			else
+			{
+				ServerCasinoWorldClick(Station, HitId, SelectedChip, false);
+			}
+		}
+	}
+	bCasinoMouseDown = bDown;
+
+	const bool bRight = PC->IsInputKeyDown(EKeys::RightMouseButton);
+	if (bRight && !bCasinoRightDown)
+	{
+		const FName HitId = HitIdFromCursor();
+		if (!HitId.IsNone())
+		{
+			ServerCasinoWorldClick(Station, HitId, SelectedChip, true);
+		}
+	}
+	bCasinoRightDown = bRight;
 }

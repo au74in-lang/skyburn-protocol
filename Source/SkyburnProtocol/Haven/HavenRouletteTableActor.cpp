@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Haven/HavenRouletteTableActor.h"
+#include "Haven/HavenCasinoClick.h"
 #include "Haven/HavenCasinoConfig.h"
 #include "Haven/HavenMeshUtil.h"
 #include "Haven/HavenPlayerComponent.h"
@@ -11,6 +12,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "GameFramework/Pawn.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
 
@@ -76,6 +78,12 @@ void AHavenRouletteTableActor::BeginPlay()
 	}
 	Ball->SetRelativeLocation(FVector(28.f, 0.f, 10.f));
 	BuildLayout();
+	const TArray<int32>& Denoms = FHavenCasinoConfig::BetDenominationsForGame(ESkyburnProtocolCasinoGame::Roulette);
+	for (int32 i = 0; i < Denoms.Num(); ++i)
+	{
+		const FName StackId = *FString::Printf(TEXT("ChipStack_%d"), Denoms[i]);
+		SelectStacks.Add(HavenEnsureChipMesh(this, Mesh, StackId, FVector(150.f, -60.f + i * 18.f, 18.f), HavenChipColor(Denoms[i])));
+	}
 	PhaseTimeRemaining = static_cast<float>(FHavenCasinoConfig::Get().RouletteBetSeconds);
 	RefreshBoard();
 }
@@ -403,14 +411,16 @@ FString AHavenRouletteTableActor::GetBoardStatus() const
 	switch (Phase)
 	{
 	case EHavenRoulettePhase::Spinning:
-		return FString::Printf(TEXT("No more bets. Wheel spinning  %d"), Seconds);
+		// ALL BETS SET only at the moment the timer ends. Never together with WINNERS.
+		return PhaseTimeRemaining > static_cast<float>(FHavenCasinoConfig::Get().RouletteSpinSeconds) - 1.5f
+			? TEXT("ALL BETS SET")
+			: FString();
 	case EHavenRoulettePhase::Result:
-		return LastResultLine.IsEmpty() ? FString::Printf(TEXT("Winning number %d"), WinningNumber) : LastResultLine;
 	case EHavenRoulettePhase::Payout:
-		return FString::Printf(TEXT("Payouts  %d"), Seconds);
+		return FString::Printf(TEXT("WINNERS  %d"), WinningNumber);
 	case EHavenRoulettePhase::Betting:
 	default:
-		return PhaseTimeRemaining <= 0.2f ? TEXT("ALL BETS SET") : FString::Printf(TEXT("%d"), Seconds);
+		return FString::Printf(TEXT("%d"), Seconds);
 	}
 }
 
@@ -526,10 +536,21 @@ void AHavenRouletteTableActor::PayBets()
 
 void AHavenRouletteTableActor::RefreshBoard()
 {
-	if (BoardText)
+	if (!BoardText)
 	{
-		BoardText->SetText(FText::FromString(GetBoardStatus()));
+		return;
 	}
+	bool bEngaged = false;
+	if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
+	{
+		if (UHavenPlayerComponent* Haven = PC->FindComponentByClass<UHavenPlayerComponent>())
+		{
+			bEngaged = Haven->IsEngagedWith(this);
+		}
+	}
+	const FString Status = bEngaged ? GetBoardStatus() : FString();
+	BoardText->SetVisibility(bEngaged && !Status.IsEmpty());
+	BoardText->SetText(FText::FromString(Status));
 }
 
 void AHavenRouletteTableActor::RefreshChips()

@@ -4,10 +4,8 @@ slots-a,SlotMachine,Slots,250,420,0,-150,900,40,180,Slots A,Play slots,true
 slots-b,SlotMachine,Slots,310,420,0,-90,900,40,180,Slots B,Play slots,true
 slots-c,SlotMachine,Slots,370,420,0,-30,900,40,180,Slots C,Play slots,true
 slots-d,SlotMachine,Slots,430,420,0,30,900,40,180,Slots D,Play slots,true
-blackjack-dealer,CasinoDealer,Blackjack,500,520,0,120,980,90,180,Ivo Marsh,Talk to Ivo Marsh,true
-blackjack,CasinoTable,Blackjack,500,420,0,120,900,40,180,Blackjack,Play blackjack,true
-dice-dealer,CasinoDealer,Dice,600,520,0,360,980,90,180,Pell Orin,Talk to Pell Orin,true
-dice,CasinoTable,Dice,600,420,0,360,900,40,180,Drift dice,Play drift dice,true
+blackjack,CasinoTable,Blackjack,500,420,0,120,900,40,180,Blackjack,Play,true
+dice,CasinoTable,Dice,600,420,0,360,900,40,180,Drift dice,Play,true
 cosmetics,CosmeticsKiosk,Roulette,520,80,0,700,80,90,-90,Cosmetics,Browse cosmetics,true
 quest-terminal,QuestTerminal,Roulette,-420,80,0,-700,80,90,90,Haven Relay,Use quest terminal,true
 quest-giver,QuestGiver,Roulette,-360,20,0,-640,20,90,90,Sera Holt,Talk to Sera Holt,true

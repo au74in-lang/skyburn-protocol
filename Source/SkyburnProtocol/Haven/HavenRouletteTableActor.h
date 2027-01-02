@@ -81,6 +81,9 @@ protected:
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> ChipMeshes;
 
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> SelectStacks;
+
 	UPROPERTY(Replicated)
 	EHavenRoulettePhase Phase = EHavenRoulettePhase::Betting;
 

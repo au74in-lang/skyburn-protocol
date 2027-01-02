@@ -1,12 +1,14 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Haven/HavenStationActor.h"
+#include "Haven/HavenBlackjackTableActor.h"
 #include "Haven/HavenMeshUtil.h"
 #include "Haven/HavenPlayerComponent.h"
 #include "UI/Haven/HavenContextPromptWidget.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
@@ -142,7 +144,38 @@ bool AHavenStationActor::IsPromptFocus(const APawn* Viewer) const
 void AHavenStationActor::RefreshPromptFade()
 {
 	APawn* LocalPawn = UGameplayStatics::GetPlayerPawn(this, 0);
-	const float Alpha = IsPromptFocus(LocalPawn) ? GetPromptAlphaFor(LocalPawn) : 0.f;
+	float Alpha = IsPromptFocus(LocalPawn) ? GetPromptAlphaFor(LocalPawn) : 0.f;
+	if (IsA<AHavenBlackjackTableActor>() && PromptInstance && PromptWidget)
+	{
+		APlayerController* LocalPC = UGameplayStatics::GetPlayerController(this, 0);
+		UHavenPlayerComponent* LocalHaven = LocalPC ? LocalPC->FindComponentByClass<UHavenPlayerComponent>() : nullptr;
+		bool bSeatedHere = LocalHaven && LocalHaven->IsEngagedWith(this);
+		if (!bSeatedHere && LocalPawn)
+		{
+			if (const AHavenBlackjackTableActor* BJ = Cast<AHavenBlackjackTableActor>(this))
+			{
+				bSeatedHere = BJ->IsOccupiedBy(LocalPawn);
+			}
+		}
+		PromptWidget->SetRelativeLocation(bSeatedHere ? FVector(78.f, 168.f, 82.f) : FVector(0.f, 115.f, 125.f));
+		if (bSeatedHere)
+		{
+			PromptInstance->SetRawPrompt(FText::FromString(TEXT("Hold [E] / Esc Leave")));
+			PromptInstance->SetPromptAlpha(1.f);
+			PromptWidget->SetVisibility(true);
+			return;
+		}
+	}
+	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
+	{
+		if (UHavenPlayerComponent* Haven = PC->FindComponentByClass<UHavenPlayerComponent>())
+		{
+			if (Haven->IsBlockingUi())
+			{
+				Alpha = 0.f;
+			}
+		}
+	}
 	if (PromptInstance)
 	{
 		const bool bCasino = StationKind == EHavenStationKind::RouletteTable
@@ -172,7 +205,11 @@ bool AHavenStationActor::CanInteract(const APawn* InstigatorPawn) const
 
 FText AHavenStationActor::GetInteractPrompt() const
 {
-	return PromptAction;
+	const bool bCasino = StationKind == EHavenStationKind::RouletteTable
+		|| StationKind == EHavenStationKind::CasinoTable
+		|| StationKind == EHavenStationKind::SlotMachine
+		|| StationKind == EHavenStationKind::CasinoDealer;
+	return bCasino ? FText::GetEmpty() : PromptAction;
 }
 
 void AHavenStationActor::Interact(APawn* InstigatorPawn)
