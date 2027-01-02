@@ -51,6 +51,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
+#include "PhysicsEngine/PhysicsAsset.h"
 #include "Engine/DamageEvents.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
@@ -126,7 +127,7 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 void ASkyburnProtocolCharacter::UpdateLocomotionClip()
 {
 	USkeletalMeshComponent* MeshComp = GetMesh();
-	if (!MeshComp)
+	if (!MeshComp || bDead)
 	{
 		return;
 	}
@@ -279,6 +280,8 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 						Move->StopMovementImmediately();
 						Move->SetMovementMode(MOVE_Walking);
 					}
+				bTrackingFall = false;
+				LastFallSpeed = 0.f;
 					UE_LOG(LogTemp, Warning, TEXT("CHARSAFETY under terrain %.1f ground %.1f"), Loc.Z, GroundHit.ImpactPoint.Z);
 				}
 			}
@@ -300,6 +303,8 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 					Move->StopMovementImmediately();
 					Move->SetMovementMode(MOVE_Walking);
 				}
+				bTrackingFall = false;
+				LastFallSpeed = 0.f;
 				UE_LOG(LogTemp, Warning, TEXT("CHARSAFETY respawn from %.1f to %s"), Loc.Z, *Dest.ToCompactString());
 			}
 		}
@@ -343,6 +348,25 @@ void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 	TickShipEnterHold(DeltaSeconds);
 	TrySprintVault();
 	TickVitals(DeltaSeconds);
+
+	if (GetAttachParentActor() || bDead)
+	{
+		bTrackingFall = false;
+	}
+	else if (GetCharacterMovement() && GetCharacterMovement()->IsFalling())
+	{
+		if (!bTrackingFall)
+		{
+			bTrackingFall = true;
+			FallPeakZ = GetActorLocation().Z;
+		}
+		FallPeakZ = FMath::Max(FallPeakZ, static_cast<float>(GetActorLocation().Z));
+	}
+
+	if (bDead)
+	{
+		UpdateDeathVisual(DeltaSeconds);
+	}
 
 	if (GetCharacterMovement() && GetCharacterMovement()->IsFalling())
 	{
@@ -723,36 +747,85 @@ void ASkyburnProtocolCharacter::UpdateJumpFeel(float DeltaSeconds)
 	}
 }
 
+void ASkyburnProtocolCharacter::OnMovementModeChanged(EMovementMode PrevMovementMode, uint8 PreviousCustomMode)
+{
+	Super::OnMovementModeChanged(PrevMovementMode, PreviousCustomMode);
+	const UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (!Move) return;
+	if (Move->MovementMode == MOVE_Falling)
+	{
+		if (PrevMovementMode != MOVE_Falling || !bTrackingFall)
+		{
+			bTrackingFall = true;
+			FallPeakZ = GetActorLocation().Z;
+		}
+	}
+	else if (Move->MovementMode != MOVE_Walking && Move->MovementMode != MOVE_NavWalking)
+	{
+		bTrackingFall = false;
+	}
+}
+
 void ASkyburnProtocolCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
-	ApplyFallDamage(LastFallSpeed);
+	const float Drop = bTrackingFall ? FMath::Max(0.f, FallPeakZ - static_cast<float>(GetActorLocation().Z)) : 0.f;
+	ApplyFallDamage(Drop);
+	bTrackingFall = false;
 	LastFallSpeed = 0.f;
 }
 
-void ASkyburnProtocolCharacter::ApplyFallDamage(float ImpactSpeed)
+void ASkyburnProtocolCharacter::ApplyFallDamage(float DropHeight)
 {
-	if (!HasAuthority() || bDead)
+	if (!HasAuthority() || bDead || !GetWorld() || GetAttachParentActor())
 	{
 		return;
 	}
 
-	const ASkyburnProtocolGameState* GS = GetWorld() ? GetWorld()->GetGameState<ASkyburnProtocolGameState>() : nullptr;
-	if (GS && !GS->bCombatEnabled)
+	const FString Map = GetWorld()->GetMapName();
+	const ASkyburnProtocolGameState* GS = GetWorld()->GetGameState<ASkyburnProtocolGameState>();
+	if (Map.Contains(TEXT("Haven")))
+	{
+		UE_LOG(LogTemp, Log, TEXT("FALLDAMAGE map=%s height=%.1f damage=0 safe=1"), *Map, DropHeight);
+		return;
+	}
+	if (!Map.Contains(TEXT("Homestead")) && !Map.Contains(TEXT("Ashwake")) && GS && GS->GetCurrentPlanet() == ESkyburnProtocolPlanet::Haven)
 	{
 		return;
 	}
 
-	// Blueprint impact is m/s. Unreal velocity is cm/s.
-	const float Impact = ImpactSpeed / 100.f;
-	if (Impact > 26.f)
+	float Damage = 0.f;
+	if (DropHeight >= FallDamageLethalHeight)
 	{
-		USkyburnProtocolCombatLibrary::ApplyZonedDamage(this, 200.f, ESkyburnProtocolHitZone::Chest, this);
+		Damage = 100.f;
 	}
-	else if (Impact > 16.f)
+	else if (DropHeight > FallDamageMinHeight)
 	{
-		const float Damage = FMath::RoundToFloat((Impact - 14.f) * 6.f);
-		USkyburnProtocolCombatLibrary::ApplyZonedDamage(this, Damage, ESkyburnProtocolHitZone::Chest, this);
+		Damage = 100.f * (DropHeight - FallDamageMinHeight) / FMath::Max(1.f, FallDamageLethalHeight - FallDamageMinHeight);
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("FALLDAMAGE map=%s height=%.1f damage=%.2f"), *Map, DropHeight, Damage);
+	if (Damage <= 0.f)
+	{
+		return;
+	}
+
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		if (USkyburnProtocolAttributeSet* Attr = const_cast<USkyburnProtocolAttributeSet*>(ASC->GetSet<USkyburnProtocolAttributeSet>()))
+		{
+			const float Remaining = FMath::Max(0.f, Attr->GetHealth() - Damage);
+			Attr->SetHealth(Remaining);
+			Attr->LastDamageWorldTime = GetWorld()->GetTimeSeconds();
+			if (Remaining <= 0.f)
+			{
+				HandleDeath(nullptr);
+			}
+			else
+			{
+				NotifyHitReact(Damage);
+			}
+		}
 	}
 }
 
@@ -912,6 +985,10 @@ void ASkyburnProtocolCharacter::OnEndCrouch(float HalfHeightAdjust, float Scaled
 
 void ASkyburnProtocolCharacter::SyncMeshToCapsule()
 {
+	if (bDead && bDeathVisualActive)
+	{
+		return;
+	}
 	if (GetMesh() && GetCapsuleComponent())
 	{
 		GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
@@ -1679,6 +1756,13 @@ void ASkyburnProtocolCharacter::HandleDeath(AController* Killer)
 
 	bDead = true;
 	GetCharacterMovement()->DisableMovement();
+	bTrackingFall = false;
+
+	// Start covering the view before changing the body or dropping loot.
+	if (ASkyburnProtocolPlayerController* DeathPC = Cast<ASkyburnProtocolPlayerController>(GetController()))
+	{
+		DeathPC->PrepareDeathOverlay();
+	}
 
 	if (UInventoryComponent* Inv = GetInventory())
 	{
@@ -1709,11 +1793,106 @@ void ASkyburnProtocolCharacter::HandleDeath(AController* Killer)
 			}
 		}
 	}
+	ApplyDeathVisual();
+}
+
+void ASkyburnProtocolCharacter::ApplyDeathVisual()
+{
+	if (bDeathVisualActive)
+	{
+		return;
+	}
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	if (!MeshComp)
+	{
+		return;
+	}
+	bDeathVisualActive = true;
+	DeathPoseTime = 0.f;
+	DeathMeshTransform = MeshComp->GetRelativeTransform();
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+
+	UPhysicsAsset* Physics = MeshComp->GetPhysicsAsset();
+	if (!Physics && GetNetMode() != NM_DedicatedServer && MeshComp->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)
+	{
+		Physics = LoadObject<UPhysicsAsset>(nullptr, TEXT("/Game/Characters/Mannequins/Rigs/PA_Mannequin.PA_Mannequin"));
+		if (Physics)
+		{
+			MeshComp->SetPhysicsAsset(Physics, true);
+		}
+	}
+	if (GetNetMode() != NM_DedicatedServer && Physics && Physics->SkeletalBodySetups.Num() > 0)
+	{
+		MeshComp->SetCollisionProfileName(TEXT("Ragdoll"));
+		MeshComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		MeshComp->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+		MeshComp->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+		MeshComp->SetAllBodiesSimulatePhysics(true);
+		MeshComp->SetSimulatePhysics(true);
+		MeshComp->WakeAllRigidBodies();
+		MeshComp->bBlendPhysics = true;
+		bDeathRagdoll = MeshComp->IsSimulatingPhysics();
+		if (bDeathRagdoll)
+		{
+			MeshComp->AddImpulse(-GetActorForwardVector() * 90.f + FVector(0.f, 0.f, 20.f), NAME_None, true);
+		}
+	}
+	if (!bDeathRagdoll)
+	{
+		MeshComp->GlobalAnimRateScale = 0.f;
+		MeshComp->bPauseAnims = true;
+	}
+	UE_LOG(LogTemp, Log, TEXT("DEATHVISUAL ragdoll=%d physics=%d"), bDeathRagdoll ? 1 : 0, Physics ? 1 : 0);
+}
+
+void ASkyburnProtocolCharacter::UpdateDeathVisual(float DeltaSeconds)
+{
+	if (!bDeathVisualActive)
+	{
+		ApplyDeathVisual();
+	}
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	if (!MeshComp || bDeathRagdoll)
+	{
+		return;
+	}
+	// Fallback collapse pose for meshes without a usable physics asset.
+	DeathPoseTime = FMath::Min(1.f, DeathPoseTime + DeltaSeconds / 0.45f);
+	const float A = DeathPoseTime * DeathPoseTime;
+	const FQuat Fall(FVector::RightVector, FMath::DegreesToRadians(85.f * A));
+	MeshComp->SetRelativeRotation((Fall * DeathMeshTransform.GetRotation()).Rotator());
+	MeshComp->SetRelativeLocation(DeathMeshTransform.GetLocation() + FVector(0.f, 0.f, 15.f * A));
 }
 
 void ASkyburnProtocolCharacter::ResetForRespawn()
 {
 	bDead = false;
+	bTrackingFall = false;
+	LastFallSpeed = 0.f;
+	if (bDeathVisualActive && GetMesh())
+	{
+		const ASkyburnProtocolCharacter* Defaults = GetClass()->GetDefaultObject<ASkyburnProtocolCharacter>();
+		USkeletalMeshComponent* MeshComp = GetMesh();
+		MeshComp->SetSimulatePhysics(false);
+		MeshComp->SetAllBodiesSimulatePhysics(false);
+		MeshComp->SetPhysicsAsset(nullptr, false);
+		MeshComp->bBlendPhysics = false;
+		MeshComp->bPauseAnims = false;
+		MeshComp->GlobalAnimRateScale = 1.f;
+		MeshComp->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		MeshComp->SetRelativeTransform(DeathMeshTransform);
+		if (Defaults && Defaults->GetMesh())
+		{
+			MeshComp->SetCollisionProfileName(Defaults->GetMesh()->GetCollisionProfileName());
+			MeshComp->SetCollisionEnabled(Defaults->GetMesh()->GetCollisionEnabled());
+		}
+		if (Defaults && Defaults->GetCapsuleComponent())
+		{
+			GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, Defaults->GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Pawn));
+		}
+	}
+	bDeathVisualActive = false;
+	bDeathRagdoll = false;
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	if (ASkyburnProtocolPlayerState* PS = GetPlayerState<ASkyburnProtocolPlayerState>())
 	{
@@ -1735,6 +1914,10 @@ void ASkyburnProtocolCharacter::RefreshAppearance()
 
 void ASkyburnProtocolCharacter::TryLoadMannequin()
 {
+	if (bDead && bDeathVisualActive)
+	{
+		return;
+	}
 	SkyburnProtocolApplyPilotMesh(this, BodyPresentation == 2, FLinearColor(0.30f, 0.34f, 0.26f));
 	SyncMeshToCapsule();
 	BindCrouchPose();

@@ -11,6 +11,7 @@
 #include "SkyburnProtocolShipPawn.generated.h"
 
 class UBoxComponent;
+class UPhysicalMaterial;
 class UStaticMeshComponent;
 class USpringArmComponent;
 class UCameraComponent;
@@ -84,6 +85,52 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
 	float GetBoostCooldownRemaining() const { return BoostCooldownRemaining; }
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Boost", meta = (ClampMin = "0.1"))
+	float BoostDurationSeconds = 5.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Boost", meta = (ClampMin = "0.0"))
+	float BoostRegenDelaySeconds = 1.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Boost", meta = (ClampMin = "0.1"))
+	float BoostRegenSeconds = 6.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Boost", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float BoostRestartFraction = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ChasePositionLagSpeed = 8.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ChaseRotationLagSpeed = 10.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera", meta = (ClampMin = "0.1", ClampMax = "0.5"))
+	float ChaseShipScreenWidth = 0.225f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera", meta = (ClampMin = "0.0", ClampMax = "15.0"))
+	float ChaseBoostFOVPush = 7.f;
+
+	UFUNCTION(BlueprintCallable, Category = "Ship|Boost")
+	float GetBoostFraction() const { return BoostFraction; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship|Boost")
+	bool IsBoostActive() const { return bBoost; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship|Boost")
+	bool IsBoostDepleted() const { return bBoostLocked; }
+
+	/** H in flight toggles position hold. Only a ship left with hover engaged stays in the air. */
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	void ToggleHover();
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	void SetHoverEnabled(bool bEnable);
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool IsHoverEngaged() const { return bHoverEngaged; }
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	bool IsAbandonedFalling() const { return bAbandonedFalling; }
 
 	UFUNCTION(BlueprintCallable, Category = "Ship")
 	bool IsLanded() const { return bLanded; }
@@ -380,6 +427,48 @@ protected:
 	bool bHullBaseCaptured = false;
 	FVector BaseHullRelLoc = FVector::ZeroVector;
 	FRotator BaseHullRelRot = FRotator::ZeroRotator;
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetHoverEnabled(bool bEnable);
+
+	void UpdateBoostPool(float DeltaSeconds);
+	void StartAbandonedFall();
+	void UpdateAbandonedFall(float DeltaSeconds);
+	void StopAbandonedFall(bool bSettle);
+
+	UPROPERTY(Replicated)
+	float BoostFraction = 1.f;
+
+	UPROPERTY(Replicated)
+	bool bBoostLocked = false;
+
+	UPROPERTY(Replicated)
+	bool bHoverEngaged = false;
+
+	bool bBoostInput = false;
+	float BoostTimeSinceUse = 0.f;
+	FVector HoverHoldLocation = FVector::ZeroVector;
+	float HoverHoldYaw = 0.f;
+
+	bool bAbandonedFalling = false;
+	float AbandonedFallTime = 0.f;
+	float AbandonedSettleTime = 0.f;
+	float AbandonedSlowTime = 0.f;
+	float SavedLinearDamping = 0.01f;
+	float SavedAngularDamping = 0.f;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UPhysicalMaterial> AbandonedPhysicalMaterial;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UPhysicalMaterial> SavedPhysicalMaterial;
+
+	bool bChaseInitialized = false;
+	FVector ChasePivotOffset = FVector::ZeroVector;
+	FVector ChaseSmoothedPivot = FVector::ZeroVector;
+	FRotator ChaseSmoothedRotation = FRotator::ZeroRotator;
+	float ChaseLookAheadYaw = 0.f;
+	float ChasePreviousYaw = 0.f;
 
 	bool bTestInputOverride = false;
 	float TestForward = 0.f;

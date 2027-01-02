@@ -66,6 +66,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Skyburn Protocol")
 	bool bShowDevCameraOptions = UE_BUILD_SHIPPING ? false : true;
 
+	/** Carries the opaque death overlay across a respawn level change. */
+	bool bDeathOverlayTravel = false;
+
 protected:
 	UPROPERTY()
 	TObjectPtr<USkyburnProtocolDataCatalog> Catalog;

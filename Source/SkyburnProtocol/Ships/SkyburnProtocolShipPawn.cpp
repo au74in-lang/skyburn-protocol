@@ -38,6 +38,8 @@
 #include "Engine/StaticMesh.h"
 #include "UObject/UObjectGlobals.h"
 #include "Engine/World.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+#include "Components/CapsuleComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Kismet/GameplayStatics.h"
@@ -197,6 +199,13 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 		CameraBoom->SocketOffset = NormalShipCameraOffset;
 		CameraBoom->CameraLagSpeed = NormalShipCameraLagSpeed;
 	}
+	if (CameraBoom && bChaseInitialized)
+	{
+		CameraBoom->SetUsingAbsoluteLocation(false);
+		CameraBoom->SetUsingAbsoluteRotation(false);
+		CameraBoom->SetRelativeLocation(ChasePivotOffset);
+		bChaseInitialized = false;
+	}
 	bShipCameraCaptured = false;
 	ApplyHullVisualsInternal();
 	if (PawnBarrier)
@@ -257,6 +266,9 @@ void ASkyburnProtocolShipPawn::GetLifetimeReplicatedProps(TArray<FLifetimeProper
 	DOREPLIFETIME(ASkyburnProtocolShipPawn, ResearchRanks);
 	DOREPLIFETIME(ASkyburnProtocolShipPawn, StoredPilot);
 	DOREPLIFETIME(ASkyburnProtocolShipPawn, LastCombatWorldTime);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, BoostFraction);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, bBoostLocked);
+	DOREPLIFETIME(ASkyburnProtocolShipPawn, bHoverEngaged);
 }
 
 void ASkyburnProtocolShipPawn::OnRep_ShipId()
@@ -571,6 +583,18 @@ bool ASkyburnProtocolShipPawn::TryEnter(ASkyburnProtocolCharacter* Character)
 		return false;
 	}
 
+	if (bAbandonedFalling)
+	{
+		StopAbandonedFall(false);
+	}
+	bHoverEngaged = false;
+	bBoostInput = false;
+	bBoost = false;
+	bChaseInitialized = false;
+	if (bLanded)
+	{
+		SetActorRotation(FRotator(0.f, GetActorRotation().Yaw, 0.f));
+	}
 	StoredPilot = Character;
 	Character->SetActorHiddenInGame(true);
 	Character->SetActorEnableCollision(false);
@@ -594,6 +618,11 @@ bool ASkyburnProtocolShipPawn::TryEnter(ASkyburnProtocolCharacter* Character)
 void ASkyburnProtocolShipPawn::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
+	// Reinitialize the smoothed camera on the next chase-camera update.
+	if (bChaseInitialized)
+	{
+		ChaseSmoothedPivot = GetActorLocation() + FVector(0.f, 0.f, 100000.f);
+	}
 	OwningController = NewController;
 	EnsureLocalWidgets();
 }
@@ -847,23 +876,103 @@ void ASkyburnProtocolShipPawn::UpdateChaseCamera(float DeltaSeconds)
 		ChaseOrbitYaw = FMath::FInterpTo(ChaseOrbitYaw, 0.f, DeltaSeconds, 3.0f);
 		ChaseOrbitPitch = FMath::FInterpTo(ChaseOrbitPitch, 0.f, DeltaSeconds, 3.0f);
 	}
-	// The fitted hull's tail points along the actor's right vector, so the chase cam sits behind the tail.
-	const FRotator ShipRot = GetActorRotation();
-	const float NormalPitch = FMath::Clamp(-16.f + ChaseOrbitPitch, -60.f, 35.f);
-	const float IndoorPitch = FMath::Clamp(-32.f + ChaseOrbitPitch, -65.f, -12.f);
+	if (!bChaseInitialized)
+	{
+		if (CameraBoom->IsUsingAbsoluteLocation())
+		{
+			CameraBoom->SetUsingAbsoluteLocation(false);
+			CameraBoom->SetRelativeLocation(ChasePivotOffset);
+		}
+		ChasePivotOffset = CameraBoom->GetRelativeLocation();
+		float ShipWidth = Collision ? Collision->GetScaledBoxExtent().Y * 2.f : 600.f;
+		if (HullMesh && HullMesh->GetStaticMesh())
+		{
+			const FBox LocalBox = HullMesh->GetStaticMesh()->GetBoundingBox();
+			FBox ActorBox(ForceInit);
+			for (int32 Corner = 0; Corner < 8; ++Corner)
+			{
+				const FVector P(
+					(Corner & 1) ? LocalBox.Max.X : LocalBox.Min.X,
+					(Corner & 2) ? LocalBox.Max.Y : LocalBox.Min.Y,
+					(Corner & 4) ? LocalBox.Max.Z : LocalBox.Min.Z);
+				ActorBox += GetActorTransform().InverseTransformPosition(HullMesh->GetComponentTransform().TransformPosition(P));
+			}
+			if (ActorBox.IsValid)
+			{
+				ShipWidth = FMath::Max(200.f, static_cast<float>(ActorBox.GetSize().Y));
+				ChasePivotOffset = ActorBox.GetCenter() + FVector(0.f, 0.f, 60.f);
+			}
+		}
+		const float HalfFOV = FMath::DegreesToRadians(SkyburnProtocolConstants::DefaultCameraFOV * 0.5f);
+		NormalShipCameraArm = FMath::Clamp(ShipWidth / (2.f * FMath::Tan(HalfFOV) * FMath::Clamp(ChaseShipScreenWidth, 0.1f, 0.5f)), 900.f, 2600.f);
+		NormalShipCameraOffset = FVector::ZeroVector;
+		NormalShipCameraLagSpeed = ChasePositionLagSpeed;
+		CameraBoom->bUsePawnControlRotation = false;
+		CameraBoom->bInheritPitch = false;
+		CameraBoom->bInheritYaw = true;
+		CameraBoom->bInheritRoll = false;
+		CameraBoom->bEnableCameraLag = false;
+		CameraBoom->bEnableCameraRotationLag = false;
+		CameraBoom->SetUsingAbsoluteLocation(true);
+		CameraBoom->SetUsingAbsoluteRotation(true);
+		ChaseSmoothedPivot = GetActorLocation() + FRotator(0.f, GetActorRotation().Yaw, 0.f).RotateVector(ChasePivotOffset);
+		ChasePreviousYaw = GetActorRotation().Yaw;
+		ChaseLookAheadYaw = 0.f;
+		ChaseSmoothedRotation = FRotator(-16.f, GetActorRotation().Yaw + ChaseOrbitYaw, 0.f);
+		bChaseInitialized = true;
+
+		// Keep the boom updated after the ship has moved this frame.
+		CameraBoom->AddTickPrerequisiteActor(this);
+	}
+
+	const float ShipYaw = GetActorRotation().Yaw;
+	const float ShipPitch = FMath::Clamp(FRotator::NormalizeAxis(GetActorForwardVector().Rotation().Pitch), -40.f, 40.f);
+	const float YawDelta = FMath::FindDeltaAngleDegrees(ChasePreviousYaw, ShipYaw);
+	ChasePreviousYaw = ShipYaw;
+	const float YawRate = DeltaSeconds > KINDA_SMALL_NUMBER ? YawDelta / DeltaSeconds : 0.f;
+	const float TargetLookAhead = FMath::Clamp(YawRate * 0.055f + MoveAxis.X * 2.f, -7.f, 7.f);
+	ChaseLookAheadYaw = FMath::FInterpTo(ChaseLookAheadYaw, TargetLookAhead, DeltaSeconds, 4.f);
+
+	const float NormalPitch = FMath::Clamp(-16.f + ShipPitch * 0.3f + ChaseOrbitPitch * 0.5f, -45.f, 15.f);
+	const float IndoorPitch = FMath::Clamp(-32.f + ShipPitch * 0.2f + ChaseOrbitPitch * 0.5f, -55.f, -12.f);
 	const float Pitch = FMath::Lerp(NormalPitch, IndoorPitch, Alpha);
-	const FRotator Desired(Pitch, ShipRot.Yaw + ChaseOrbitYaw, 0.f);
+	const FRotator Desired(Pitch, ShipYaw + ChaseOrbitYaw + ChaseLookAheadYaw, 0.f);
+
+	const FVector DesiredPivot = GetActorLocation() + FRotator(0.f, ShipYaw, 0.f).RotateVector(ChasePivotOffset);
+	if (FVector::DistSquared(DesiredPivot, ChaseSmoothedPivot) > FMath::Square(5000.f))
+	{
+		ChaseSmoothedPivot = DesiredPivot;
+		ChaseSmoothedRotation = Desired;
+	}
+	const float PositionSpeed = FMath::Lerp(ChasePositionLagSpeed, FMath::Max(ChasePositionLagSpeed, 12.f), Alpha);
+	const float PositionAlpha = 1.f - FMath::Exp(-FMath::Max(0.1f, PositionSpeed) * DeltaSeconds);
+	const float RotationAlpha = 1.f - FMath::Exp(-FMath::Max(0.1f, ChaseRotationLagSpeed) * DeltaSeconds);
+	ChaseSmoothedPivot = FMath::Lerp(ChaseSmoothedPivot, DesiredPivot, PositionAlpha);
+	// Bound the lag at high flight speeds so the ship stays framed.
+	const FVector Lag = ChaseSmoothedPivot - DesiredPivot;
+	const float MaxLag = NormalShipCameraArm * 0.28f;
+	if (Lag.SizeSquared() > FMath::Square(MaxLag))
+	{
+		ChaseSmoothedPivot = DesiredPivot + Lag.GetClampedToMaxSize(MaxLag);
+	}
+	ChaseSmoothedRotation.Pitch += FMath::FindDeltaAngleDegrees(ChaseSmoothedRotation.Pitch, Desired.Pitch) * RotationAlpha;
+	ChaseSmoothedRotation.Yaw = FRotator::NormalizeAxis(ChaseSmoothedRotation.Yaw + FMath::FindDeltaAngleDegrees(ChaseSmoothedRotation.Yaw, Desired.Yaw) * RotationAlpha);
+	ChaseSmoothedRotation.Roll = 0.f;
 
 	const float IndoorArm = FMath::Min(NormalShipCameraArm, FMath::Clamp(NormalShipCameraArm * .55f, 1000.f, 1600.f));
 	CameraBoom->TargetArmLength = FMath::Lerp(NormalShipCameraArm, IndoorArm, Alpha);
 	CameraBoom->SocketOffset = FMath::Lerp(NormalShipCameraOffset, FVector(0.f, 0.f, 100.f), Alpha);
-	CameraBoom->CameraLagSpeed = FMath::Lerp(NormalShipCameraLagSpeed, FMath::Max(NormalShipCameraLagSpeed, 12.f), Alpha);
-	// Outdoor flight keeps the full normal camera distance. Collision probing is active
-	// inside enclosed spaces and while blending out of them.
+	CameraBoom->CameraLagSpeed = PositionSpeed;
+	CameraBoom->CameraRotationLagSpeed = ChaseRotationLagSpeed;
 	CameraBoom->bDoCollisionTest = ShipEnclosure > 0.f || bEnclosed;
 	CameraBoom->ProbeSize = 35.f;
 	CameraBoom->ProbeChannel = ECC_Camera;
-	CameraBoom->SetWorldRotation(Desired);
+	CameraBoom->SetWorldLocationAndRotation(ChaseSmoothedPivot, ChaseSmoothedRotation);
+	if (FollowCamera)
+	{
+		// Keep the horizon perfectly level regardless of hull banking.
+		FollowCamera->SetRelativeRotation(FRotator::ZeroRotator);
+	}
 }
 
 void ASkyburnProtocolShipPawn::Lift(const FInputActionValue& Value)
@@ -873,13 +982,55 @@ void ASkyburnProtocolShipPawn::Lift(const FInputActionValue& Value)
 
 void ASkyburnProtocolShipPawn::StartBoost()
 {
-	if (BoostCooldownRemaining <= 0.f && ActiveSeatIndex == 0)
+	if (ActiveSeatIndex == 0)
 	{
-		bBoost = true;
-		if (BoostBurstRemaining <= 0.f) { BoostBurstRemaining = 2.5f; }
+		bBoostInput = true;
+		bBoost = !bBoostLocked && BoostFraction > 0.f;
 	}
 }
-void ASkyburnProtocolShipPawn::StopBoost() { bBoost = false; }
+void ASkyburnProtocolShipPawn::StopBoost()
+{
+	bBoostInput = false;
+	bBoost = false;
+}
+
+void ASkyburnProtocolShipPawn::UpdateBoostPool(float DeltaSeconds)
+{
+	if (bTestInputOverride)
+	{
+		bBoostInput = bTestBoost;
+	}
+	if (!StoredPilot || ActiveSeatIndex != 0)
+	{
+		bBoostInput = false;
+	}
+
+	if (bBoostInput && !bBoostLocked && BoostFraction > 0.f)
+	{
+		const float Duration = FMath::Max(0.1f, BoostDurationSeconds);
+		const float Used = FMath::Min(DeltaSeconds, BoostFraction * Duration);
+		BoostFraction = FMath::Max(0.f, BoostFraction - Used / Duration);
+		BoostTimeSinceUse = DeltaSeconds - Used;
+		if (BoostFraction <= KINDA_SMALL_NUMBER)
+		{
+			BoostFraction = 0.f;
+			bBoostLocked = true;
+		}
+	}
+	else
+	{
+		const float Previous = BoostTimeSinceUse;
+		BoostTimeSinceUse += DeltaSeconds;
+		const float RegenDelta = FMath::Max(0.f, BoostTimeSinceUse - FMath::Max(Previous, BoostRegenDelaySeconds));
+		BoostFraction = FMath::Min(1.f, BoostFraction + RegenDelta / FMath::Max(0.1f, BoostRegenSeconds));
+		if (bBoostLocked && BoostFraction + KINDA_SMALL_NUMBER >= BoostRestartFraction)
+		{
+			bBoostLocked = false;
+		}
+	}
+	bBoost = bBoostInput && !bBoostLocked && BoostFraction > 0.f && StoredPilot && ActiveSeatIndex == 0;
+	BoostCooldownRemaining = 0.f;
+}
 void ASkyburnProtocolShipPawn::StartPrecision() { bPrecision = true; }
 void ASkyburnProtocolShipPawn::StopPrecision() { bPrecision = false; }
 void ASkyburnProtocolShipPawn::StartEngineHold() { bEngineHold = true; }
@@ -981,7 +1132,8 @@ void ASkyburnProtocolShipPawn::ServerToggleGear_Implementation()
 	{
 		MoveAxis = FVector2D(TestRight, TestForward);
 		LiftAxis = TestLift;
-		bBoost = bTestBoost;
+		bBoostInput = bTestBoost;
+		bBoost = bBoostInput && !bBoostLocked && BoostFraction > 0.f && ActiveSeatIndex == 0 && StoredPilot;
 	}
 
 	if (bLanded)
@@ -1037,6 +1189,7 @@ void ASkyburnProtocolShipPawn::ToggleLandedHold()
 {
 	if (!bLanded)
 	{
+		ToggleHover();
 		return;
 	}
 	bHoldOpen = !bHoldOpen;
@@ -1195,7 +1348,59 @@ void ASkyburnProtocolShipPawn::RequestExit(bool bBail)
 
 	// Exit beside the ship: left side by the cockpit, then the other side, then rear, top only last.
 	const TCHAR* ExitWhere = TEXT("none");
-	const FVector ExitLoc = FindExitSpot(Pilot, ExitWhere);
+	FVector ExitLoc = FVector::ZeroVector;
+	if (!bLanded)
+	{
+		// Bail where the ship is, rather than snapping the pilot onto ground below.
+		const FVector Base = GetActorLocation();
+		FCollisionQueryParams AirParams(SCENE_QUERY_STAT(SkyburnAirExit), false, this);
+		AirParams.AddIgnoredActor(Pilot);
+		const FVector Side = GetActorForwardVector().GetSafeNormal2D();
+		const FVector Tail = GetActorRightVector().GetSafeNormal2D();
+		const float ShipRadius = Collision ? FMath::Max(Collision->GetScaledBoxExtent().X, Collision->GetScaledBoxExtent().Y) : 500.f;
+		const FVector Offsets[] = {
+			-Tail * (ShipRadius + 160.f) + Side * (ShipRadius + 160.f),
+			Side * (ShipRadius + 160.f) - Tail * 150.f,
+			-Side * (ShipRadius + 160.f) - Tail * 150.f,
+			Side * (ShipRadius + 160.f),
+			-Side * (ShipRadius + 160.f),
+			FVector(0.f, 0.f, 450.f)
+		};
+		ExitWhere = TEXT("air-top");
+		ExitLoc = Base + FVector(0.f, 0.f, 450.f);
+		const float HalfHeight = Pilot->GetCapsuleComponent() ? Pilot->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 88.f;
+		for (int32 i = 0; i < UE_ARRAY_COUNT(Offsets); ++i)
+		{
+			FVector Candidate = Base + Offsets[i];
+			float Floor = 0.f;
+			if (HullMesh && HullMesh->GetStaticMesh())
+			{
+				Floor = SkyburnProtocolMeshBounds(this).Min.Z;
+			}
+			else
+			{
+				Floor = Base.Z - (Collision ? Collision->GetScaledBoxExtent().Z : 50.f);
+			}
+			// Put the pilot's feet at the ship's underside so the fall matches the ship's height.
+			Candidate.Z = Floor + HalfHeight + 2.f + (i == UE_ARRAY_COUNT(Offsets) - 1 ? 450.f : 0.f);
+			FHitResult Ground;
+			if (GetWorld()->LineTraceSingleByChannel(Ground, Candidate + FVector(0.f, 0.f, 300.f), Candidate - FVector(0.f, 0.f, HalfHeight), ECC_WorldStatic, AirParams)
+				&& Ground.bBlockingHit && Ground.ImpactPoint.Z > Candidate.Z - HalfHeight)
+			{
+				Candidate.Z = Ground.ImpactPoint.Z + HalfHeight + 2.f;
+			}
+			if (!GetWorld()->OverlapBlockingTestByChannel(Candidate, FQuat::Identity, ECC_Pawn, Pilot->GetCapsuleComponent()->GetCollisionShape(), AirParams))
+			{
+				ExitLoc = Candidate;
+				ExitWhere = i == UE_ARRAY_COUNT(Offsets) - 1 ? TEXT("air-top") : TEXT("air-side");
+				break;
+			}
+		}
+	}
+	else
+	{
+		ExitLoc = FindExitSpot(Pilot, ExitWhere);
+	}
 	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE exit spot=%s bail=%d landed=%d"), ExitWhere, bBail ? 1 : 0, bLanded ? 1 : 0);
 
 	Pilot->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
@@ -1204,11 +1409,13 @@ void ASkyburnProtocolShipPawn::RequestExit(bool bBail)
 	Pilot->SetActorEnableCollision(true);
 	PC->Possess(Pilot);
 	Pilot->EnableInput(Cast<APlayerController>(PC));
-	if (bBail)
+	if (bBail || !bLanded)
 	{
 		if (UCharacterMovementComponent* Move = Pilot->GetCharacterMovement())
 		{
+			Move->StopMovementImmediately();
 			Move->SetMovementMode(MOVE_Falling);
+			Pilot->BeginFallTracking(Pilot->GetActorLocation().Z);
 		}
 		const FRotator Face(0.f, GetActorRotation().Yaw, 0.f);
 		Pilot->SetActorRotation(Face);
@@ -1216,6 +1423,26 @@ void ASkyburnProtocolShipPawn::RequestExit(bool bBail)
 		UE_LOG(LogTemp, Log, TEXT("SHIPSTATE bail falling"));
 	}
 	StoredPilot = nullptr;
+	bBoostInput = false;
+	bBoost = false;
+	bTestInputOverride = false;
+	bTestBoost = false;
+	MoveAxis = FVector2D::ZeroVector;
+	LiftAxis = 0.f;
+	DiveAxis = 0.f;
+
+	if (!bLanded)
+	{
+		if (bHoverEngaged)
+		{
+			FlightVelocity = FVector::ZeroVector;
+			UE_LOG(LogTemp, Log, TEXT("SHIPSTATE abandoned hover %s"), *GetActorLocation().ToCompactString());
+		}
+		else
+		{
+			StartAbandonedFall();
+		}
+	}
 
 	bEnginesReady = false;
 	bEngineStarting = false;
@@ -1229,7 +1456,8 @@ void ASkyburnProtocolShipPawn::ServerSetFlightInput_Implementation(FVector2D InM
 {
 	MoveAxis = InMove;
 	LiftAxis = InLift;
-	bBoost = bInBoost;
+	bBoostInput = bInBoost;
+	bBoost = bInBoost && !bBoostLocked && BoostFraction > 0.f;
 	bPrecision = bInPrecision;
 	bEngineHold = bInEngineHold;
 }
@@ -1244,7 +1472,7 @@ void ASkyburnProtocolShipPawn::SendLocalInput()
 	const float CombinedLift = FMath::Clamp(LiftAxis + DiveAxis, -1.f, 1.f);
 	if (!HasAuthority())
 	{
-		ServerSetFlightInput(MoveAxis, CombinedLift, bBoost, bPrecision, bEngineHold);
+		ServerSetFlightInput(MoveAxis, CombinedLift, bBoostInput, bPrecision, bEngineHold);
 	}
 	else
 	{
@@ -1334,6 +1562,14 @@ bool ASkyburnProtocolShipPawn::CanLandNow(const FHitResult& GroundHit) const
 void ASkyburnProtocolShipPawn::EnterLandedState(const FHitResult& GroundHit)
 {
 	bLanded = true;
+	bHoverEngaged = false;
+	if (HullMesh && bHullBaseCaptured)
+	{
+		VisualPitchTilt = 0.f;
+		VisualBankRoll = 0.f;
+		HullMesh->SetRelativeLocation(BaseHullRelLoc);
+		HullMesh->SetRelativeRotation(BaseHullRelRot);
+	}
 	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE landed"));
 	bGearDown = true;
 	FlightVelocity = FVector::ZeroVector;
@@ -1368,8 +1604,9 @@ void ASkyburnProtocolShipPawn::UpdateLandingAndTakeoff(float DeltaSeconds)
 		TakeoffGraceRemaining -= DeltaSeconds;
 	}
 
-	if (bLanded)
+	if (bLanded || bAbandonedFalling)
 	{
+		if (bAbandonedFalling) return;
 		FlightVelocity = FVector::ZeroVector;
 		const bool bWantTakeoff = bEnginesReady && (MoveAxis.Y > 0.2f || LiftAxis > 0.2f || bBoost);
 		if (bWantTakeoff && HasAuthority())
@@ -1379,7 +1616,7 @@ void ASkyburnProtocolShipPawn::UpdateLandingAndTakeoff(float DeltaSeconds)
 		return;
 	}
 
-	if (!HasAuthority() || TakeoffGraceRemaining > 0.f)
+	if (!HasAuthority() || TakeoffGraceRemaining > 0.f || bHoverEngaged)
 	{
 		return;
 	}
@@ -1428,7 +1665,18 @@ void ASkyburnProtocolShipPawn::SimulateFlight(float DeltaSeconds)
 		return;
 	}
 
-	const FRotator ControlRot = GetControlRotation();
+	FRotator ControlRot = GetControlRotation();
+	ControlRot.Pitch = FRotator::NormalizeAxis(ControlRot.Pitch);
+	// Small steering offsets should not leave the ship nose-down in level flight.
+	// Explicit lift remains available with Space and Ctrl/C.
+	if (FMath::Abs(ControlRot.Pitch) <= 12.f)
+	{
+		ControlRot.Pitch = 0.f;
+	}
+	else
+	{
+		ControlRot.Pitch -= FMath::Sign(ControlRot.Pitch) * 12.f;
+	}
 	const FRotator TargetRot(ControlRot.Pitch, ControlRot.Yaw, 0.f);
 	const float TurnRate = 4.5f * RuntimeStats.Handling * (bPrecision ? 0.45f : 1.f);
 	SetActorRotation(FMath::RInterpTo(GetActorRotation(), TargetRot, DeltaSeconds, TurnRate));
@@ -1437,7 +1685,8 @@ void ASkyburnProtocolShipPawn::SimulateFlight(float DeltaSeconds)
 	{
 		MoveAxis = FVector2D(TestRight, TestForward);
 		LiftAxis = TestLift;
-		bBoost = bTestBoost;
+		bBoostInput = bTestBoost;
+		bBoost = bBoostInput && !bBoostLocked && BoostFraction > 0.f && ActiveSeatIndex == 0 && StoredPilot;
 	}
 
 	const FVector Forward = GetActorForwardVector();
@@ -1478,10 +1727,20 @@ void ASkyburnProtocolShipPawn::SimulateFlight(float DeltaSeconds)
 		const float YawRate = (DeltaSeconds > KINDA_SMALL_NUMBER) ? FMath::FindDeltaAngleDegrees(PrevActorYaw, CurYaw) / DeltaSeconds : 0.f;
 		PrevActorYaw = CurYaw;
 		const float TargetBank = FMath::Clamp(MoveAxis.X * 15.f + YawRate * 0.28f, -22.f, 22.f);
-		const float TargetTilt = FMath::Clamp(-MoveAxis.Y * 7.f - (bBoost ? 4.5f : 0.f), -14.f, 10.f);
+		const float TargetTilt = 0.f; // Level flight: forward thrust does not dip the nose.
 		VisualBankRoll = FMath::FInterpTo(VisualBankRoll, TargetBank, DeltaSeconds, 5.f);
 		VisualPitchTilt = FMath::FInterpTo(VisualPitchTilt, TargetTilt, DeltaSeconds, 5.f);
-		HullMesh->SetRelativeRotation(BaseHullRelRot + FRotator(VisualPitchTilt, 0.f, VisualBankRoll));
+		// Bank around the flight axis, independent of the imported mesh's own yaw.
+		const FQuat BankQuat(FVector::ForwardVector, FMath::DegreesToRadians(VisualBankRoll));
+		HullMesh->SetRelativeRotation((BankQuat * BaseHullRelRot.Quaternion()).Rotator());
+	}
+
+	if (bHoverEngaged)
+	{
+		FlightVelocity = FVector::ZeroVector;
+		SetActorLocation(HoverHoldLocation, false);
+		SetActorRotation(FRotator(0.f, HoverHoldYaw, 0.f));
+		return;
 	}
 
 	const FVector Delta = FlightVelocity * DeltaSeconds;
@@ -1817,7 +2076,7 @@ void ASkyburnProtocolShipPawn::UpdatePresentation(float DeltaSeconds)
 		}
 	}
 
-	const float TargetFOV = bPrecision ? 78.f : (bBoost ? (SkyburnProtocolConstants::DefaultCameraFOV + 9.f) : SkyburnProtocolConstants::DefaultCameraFOV);
+	const float TargetFOV = bPrecision ? 78.f : (bBoost ? (SkyburnProtocolConstants::DefaultCameraFOV + ChaseBoostFOVPush) : SkyburnProtocolConstants::DefaultCameraFOV);
 		FollowCamera->SetFieldOfView(FMath::FInterpTo(FollowCamera->FieldOfView, TargetFOV, DeltaSeconds, 8.f));
 		CockpitCamera->SetFieldOfView(FollowCamera->FieldOfView);
 	}
@@ -1901,7 +2160,11 @@ FText ASkyburnProtocolShipPawn::GetFlightPrompt() const
 	{
 		return FText::FromString(TEXT("W takeoff   G gear   H hold   Hold E exit"));
 	}
-	return FText::FromString(bGearDown ? TEXT("G raise gear   Hold E bail") : TEXT("G gear   Hold E bail"));
+	if (bHoverEngaged)
+	{
+		return FText::FromString(bGearDown ? TEXT("Hover on   H release   G raise gear   Hold E bail") : TEXT("Hover on   H release   G gear   Hold E bail"));
+	}
+	return FText::FromString(bGearDown ? TEXT("H hover   G raise gear   Hold E bail") : TEXT("H hover   G gear   Hold E bail"));
 }
 
 void ASkyburnProtocolShipPawn::MulticastPlayShipFeel_Implementation(uint8 AudioEvent, uint8 FX, FVector_NetQuantize Location)
@@ -2021,6 +2284,10 @@ void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 		if (!bUnderTerrain && Loc.Z < -4000.f)
 		{
 			const FVector Dest = SkyburnSafeRespawnLocation(GetWorld(), FVector(0.f, 0.f, 400.f));
+			if (bAbandonedFalling)
+			{
+				StopAbandonedFall(false);
+			}
 			SetActorLocation(Dest, false);
 			FlightVelocity = FVector::ZeroVector;
 			bLanded = true;
@@ -2035,17 +2302,7 @@ void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 
 	PollFallbackKeys();
 	UpdateFlipRecovery(DeltaSeconds);
-	if (BoostCooldownRemaining > 0.f) { BoostCooldownRemaining = FMath::Max(0.f, BoostCooldownRemaining - DeltaSeconds); }
-	if (bBoost)
-	{
-		BoostBurstRemaining -= DeltaSeconds;
-		if (BoostBurstRemaining <= 0.f)
-		{
-			bBoost = false;
-			BoostBurstRemaining = 0.f;
-			BoostCooldownRemaining = 4.0f;
-		}
-	}
+	UpdateBoostPool(DeltaSeconds);
 	if (IsLocallyControlled() && bSeatSwitchHolding)
 	{
 		SeatSwitchHoldTime += DeltaSeconds;
@@ -2056,7 +2313,10 @@ void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 			SwitchSeat();
 		}
 	}
-	UpdateChaseCamera(DeltaSeconds);
+	if (bAbandonedFalling && HasAuthority())
+	{
+		UpdateAbandonedFall(DeltaSeconds);
+	}
 	SendLocalInput();
 	UpdateEngineStartup(DeltaSeconds);
 	UpdateLandingAndTakeoff(DeltaSeconds);
@@ -2065,6 +2325,7 @@ void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 	{
 		SimulateFlight(DeltaSeconds);
 	}
+	UpdateChaseCamera(DeltaSeconds);
 
 	if (IsLocallyControlled() && bExitHolding && !(LocalStarMap && LocalStarMap->IsOpen()))
 	{
@@ -2128,6 +2389,8 @@ void ASkyburnProtocolShipPawn::SetFlightTestInputs(bool bEnable, float InForward
 	TestRight = InRight;
 	TestLift = InLift;
 	bTestBoost = bInBoost;
+	bBoostInput = bEnable && bInBoost;
+	bBoost = bBoostInput && !bBoostLocked && BoostFraction > 0.f;
 	if (!bEnable)
 	{
 		MoveAxis = FVector2D::ZeroVector;
@@ -2146,4 +2409,299 @@ void ASkyburnProtocolShipPawn::ForceEnginesReadyForTest()
 	{
 		BeginTakeoff();
 	}
+}
+
+void ASkyburnProtocolShipPawn::ToggleHover()
+{
+	if (ActiveSeatIndex != 0 || bTabletOpen)
+	{
+		return;
+	}
+	SetHoverEnabled(!bHoverEngaged);
+}
+
+void ASkyburnProtocolShipPawn::SetHoverEnabled(bool bEnable)
+{
+	if (!HasAuthority())
+	{
+		ServerSetHoverEnabled(bEnable);
+		return;
+	}
+	bHoverEngaged = bEnable && !bLanded && !bAbandonedFalling;
+	if (bHoverEngaged)
+	{
+		HoverHoldLocation = GetActorLocation();
+		HoverHoldYaw = GetActorRotation().Yaw;
+		FlightVelocity = FVector::ZeroVector;
+	}
+	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE hover=%d"), bHoverEngaged ? 1 : 0);
+}
+
+void ASkyburnProtocolShipPawn::ServerSetHoverEnabled_Implementation(bool bEnable)
+{
+	SetHoverEnabled(bEnable);
+}
+
+void ASkyburnProtocolShipPawn::StartAbandonedFall()
+{
+	if (!HasAuthority() || !Collision || bAbandonedFalling)
+	{
+		return;
+	}
+	bAbandonedFalling = true;
+	AbandonedFallTime = 0.f;
+	AbandonedSettleTime = 0.f;
+	AbandonedSlowTime = 0.f;
+	bHoverEngaged = false;
+
+	SavedLinearDamping = Collision->GetLinearDamping();
+	SavedAngularDamping = Collision->GetAngularDamping();
+	SavedPhysicalMaterial = Collision->BodyInstance.GetPhysMaterialOverride();
+
+	AbandonedPhysicalMaterial = NewObject<UPhysicalMaterial>(this);
+	AbandonedPhysicalMaterial->Friction = 0.65f;
+	AbandonedPhysicalMaterial->StaticFriction = 0.8f;
+	AbandonedPhysicalMaterial->Restitution = 0.25f;
+	AbandonedPhysicalMaterial->bOverrideRestitutionCombineMode = true;
+	AbandonedPhysicalMaterial->RestitutionCombineMode = EFrictionCombineMode::Max;
+
+	Collision->SetMobility(EComponentMobility::Movable);
+	Collision->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Collision->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	Collision->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+	Collision->SetUseCCD(true);
+	Collision->SetPhysMaterialOverride(AbandonedPhysicalMaterial);
+	Collision->SetLinearDamping(0.05f);
+	Collision->SetAngularDamping(1.2f);
+	Collision->SetSimulatePhysics(true);
+	Collision->SetEnableGravity(true);
+	Collision->SetPhysicsLinearVelocity(FlightVelocity);
+	Collision->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+	Collision->WakeAllRigidBodies();
+	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE abandoned falling loc=%s physics=%d"), *GetActorLocation().ToCompactString(), Collision->IsSimulatingPhysics() ? 1 : 0);
+}
+
+void ASkyburnProtocolShipPawn::UpdateAbandonedFall(float DeltaSeconds)
+{
+	if (!Collision || !GetWorld())
+	{
+		return;
+	}
+
+	AbandonedFallTime += DeltaSeconds;
+	const FVector Loc = GetActorLocation();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnAbandonedShip), false, this);
+	const FVector Extent = Collision->GetScaledBoxExtent();
+	FHitResult Ground;
+	const float Down = FMath::Max(static_cast<float>(Extent.Size()), 300.f) + 100.f;
+	bool bNearGround = GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0.f, 0.f, 50.f), Loc - FVector(0.f, 0.f, Down), ECC_WorldStatic, Params);
+	if (!bNearGround)
+	{
+		bNearGround = GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0.f, 0.f, 50.f), Loc - FVector(0.f, 0.f, Down), ECC_WorldDynamic, Params);
+	}
+
+	const float CollisionBottom = Loc.Z - static_cast<float>(Extent.Z);
+	bool bContact = bNearGround && (CollisionBottom - Ground.ImpactPoint.Z < 120.f || Loc.Z - Ground.ImpactPoint.Z < Extent.X * 0.65f && GetActorUpVector().Z < 0.7f);
+	// The ship may come to rest on a rock or ledge under one edge.
+	const FBox CurrentBounds = SkyburnProtocolMeshBounds(this);
+	if (!bContact && CurrentBounds.IsValid)
+	{
+		const FVector Center = CurrentBounds.GetCenter();
+		const FVector Half = CurrentBounds.GetExtent();
+		for (int32 X = -1; X <= 1 && !bContact; ++X)
+		{
+			for (int32 Y = -1; Y <= 1 && !bContact; ++Y)
+			{
+				const FVector Start(Center.X + X * Half.X * 0.75f, Center.Y + Y * Half.Y * 0.75f, CurrentBounds.Max.Z);
+				const FVector End(Start.X, Start.Y, CurrentBounds.Min.Z - 80.f);
+				FHitResult EdgeHit;
+				if (GetWorld()->LineTraceSingleByChannel(EdgeHit, Start, End, ECC_WorldStatic, Params) && EdgeHit.bBlockingHit)
+				{
+					bContact = FlightVelocity.Z > -350.f || Collision->GetPhysicsLinearVelocity().Z > -350.f;
+				}
+			}
+		}
+		if (!bContact && AbandonedFallTime > 1.f && Collision->IsSimulatingPhysics()
+			&& Collision->GetPhysicsLinearVelocity().Size() < 30.f)
+		{
+			bContact = true;
+		}
+	}
+
+	if (!Collision->IsSimulatingPhysics())
+	{
+		// Fallback if a platform cannot create a rigid body: integrate gravity with a sweep.
+		FlightVelocity.Z += GetWorld()->GetGravityZ() * DeltaSeconds;
+		FHitResult Hit;
+		AddActorWorldOffset(FlightVelocity * DeltaSeconds, true, &Hit);
+		if (Hit.bBlockingHit)
+		{
+			if (Hit.ImpactNormal.Z > 0.4f && FlightVelocity.Z < -250.f)
+			{
+				FlightVelocity.Z = -FlightVelocity.Z * 0.25f;
+				FlightVelocity.X *= 0.6f;
+				FlightVelocity.Y *= 0.6f;
+				AddActorWorldOffset(Hit.ImpactNormal * 2.f, false);
+			}
+			else
+			{
+				FlightVelocity = FVector::VectorPlaneProject(FlightVelocity, Hit.ImpactNormal) * 0.8f;
+				if (Hit.ImpactNormal.Z > 0.4f)
+				{
+					StopAbandonedFall(true);
+				}
+			}
+		}
+		return;
+	}
+
+	FlightVelocity = Collision->GetPhysicsLinearVelocity();
+	if (bContact && AbandonedFallTime > 0.8f && FlightVelocity.Size() < 100.f)
+	{
+		AbandonedSlowTime += DeltaSeconds;
+		if (AbandonedSlowTime >= 2.0f)
+		{
+			// Obstacles can prevent the physics body from righting itself.
+			StopAbandonedFall(true);
+			return;
+		}
+	}
+	else
+	{
+		AbandonedSlowTime = 0.f;
+	}
+	if (bContact)
+	{
+		// Let the first impact bounce; then gently right the ship.
+		if (AbandonedFallTime > 0.15f)
+		{
+			const FVector Up = GetActorUpVector();
+			FVector Axis = FVector::CrossProduct(Up, FVector::UpVector);
+			if (Up.Z < -0.95f)
+			{
+				Axis = GetActorRightVector();
+			}
+			const FVector Angular = Collision->GetPhysicsAngularVelocityInRadians();
+			const FVector DesiredAngular(Axis.X * 2.2f, Axis.Y * 2.2f, Angular.Z * 0.8f);
+			Collision->SetPhysicsAngularVelocityInRadians(FMath::Lerp(Angular, DesiredAngular, 1.f - FMath::Exp(-3.f * DeltaSeconds)));
+		}
+
+		const bool bSlow = FlightVelocity.Size() < 140.f;
+		if (bSlow && GetActorUpVector().Z > 0.9f)
+		{
+			AbandonedSettleTime += DeltaSeconds;
+		}
+		else
+		{
+			AbandonedSettleTime = FMath::Max(0.f, AbandonedSettleTime - DeltaSeconds * 0.5f);
+		}
+		if (AbandonedSettleTime >= 0.45f || (AbandonedFallTime > 12.f && FlightVelocity.Size() < 400.f))
+		{
+			StopAbandonedFall(true);
+		}
+	}
+	else
+	{
+		AbandonedSettleTime = 0.f;
+	}
+}
+
+void ASkyburnProtocolShipPawn::StopAbandonedFall(bool bSettle)
+{
+	if (!bAbandonedFalling)
+	{
+		return;
+	}
+	bAbandonedFalling = false;
+	if (Collision)
+	{
+		Collision->SetSimulatePhysics(false);
+		Collision->SetEnableGravity(false);
+		Collision->SetLinearDamping(SavedLinearDamping);
+		Collision->SetAngularDamping(SavedAngularDamping);
+		Collision->SetPhysMaterialOverride(SavedPhysicalMaterial);
+	}
+	AbandonedPhysicalMaterial = nullptr;
+	FlightVelocity = FVector::ZeroVector;
+
+	if (!bSettle)
+	{
+		return;
+	}
+
+	SetActorRotation(FRotator(0.f, GetActorRotation().Yaw, 0.f));
+	if (HullMesh && bHullBaseCaptured)
+	{
+		HullMesh->SetRelativeLocation(BaseHullRelLoc);
+		HullMesh->SetRelativeRotation(BaseHullRelRot);
+		VisualBankRoll = 0.f;
+		VisualPitchTilt = 0.f;
+	}
+	UpdateComponentTransforms();
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnAbandonedSettle), false, this);
+	const FVector Loc = GetActorLocation();
+	FHitResult Ground;
+	bool bHit = GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0.f, 0.f, 300.f), Loc - FVector(0.f, 0.f, 3000.f), ECC_WorldStatic, Params);
+	if (!bHit)
+	{
+		bHit = GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0.f, 0.f, 300.f), Loc - FVector(0.f, 0.f, 3000.f), ECC_WorldDynamic, Params);
+	}
+	if (bHit)
+	{
+		const FBox Bounds = SkyburnProtocolMeshBounds(this);
+		const float Bottom = Bounds.IsValid ? static_cast<float>(Bounds.Min.Z) : static_cast<float>(Loc.Z - (Collision ? Collision->GetScaledBoxExtent().Z : 50.f));
+		const FVector Initial = Loc + FVector(0.f, 0.f, Ground.ImpactPoint.Z + 2.f - Bottom);
+		SetActorLocation(Initial, false);
+
+		if (Bounds.IsValid)
+		{
+			const FVector Half = Bounds.GetExtent();
+			const FQuat YawQuat = GetActorRotation().Quaternion();
+			auto FindFloor = [&](const FVector& Offset, FVector& OutLocation) -> bool
+			{
+				FHitResult Floor;
+				const FVector Base = Loc + Offset;
+				if (!GetWorld()->LineTraceSingleByChannel(Floor, Base + FVector(0.f, 0.f, 600.f), Base - FVector(0.f, 0.f, 3000.f), ECC_WorldStatic, Params))
+				{
+					return false;
+				}
+				OutLocation = Base + FVector(0.f, 0.f, Floor.ImpactPoint.Z + 2.f - Bottom);
+				const FVector BoxExtent(
+					Collision ? FMath::Max(20.f, static_cast<float>(Collision->GetScaledBoxExtent().X) - 20.f) : Half.X,
+					Collision ? FMath::Max(20.f, static_cast<float>(Collision->GetScaledBoxExtent().Y) - 20.f) : Half.Y,
+					FMath::Max(20.f, static_cast<float>(Half.Z) - 20.f));
+				const FVector BoxCenter(OutLocation.X + Bounds.GetCenter().X - Loc.X,
+					OutLocation.Y + Bounds.GetCenter().Y - Loc.Y,
+					Floor.ImpactPoint.Z + 2.f + 20.f + BoxExtent.Z - 10.f);
+				return !GetWorld()->OverlapBlockingTestByChannel(BoxCenter, YawQuat, ECC_WorldStatic, FCollisionShape::MakeBox(BoxExtent), Params);
+			};
+
+			FVector Candidate;
+			if (!FindFloor(FVector::ZeroVector, Candidate))
+			{
+				bool bFound = false;
+				for (int32 Ring = 1; Ring <= 4 && !bFound; ++Ring)
+				{
+					for (int32 Direction = 0; Direction < 8 && !bFound; ++Direction)
+					{
+						const float Angle = Direction * PI / 4.f;
+						const FVector Offset(FMath::Cos(Angle) * 300.f * Ring, FMath::Sin(Angle) * 300.f * Ring, 0.f);
+						if (FindFloor(Offset, Candidate))
+						{
+							SetActorLocation(Candidate, false);
+							bFound = true;
+						}
+					}
+				}
+			}
+		}
+	}
+	bLanded = true;
+	bGearDown = true;
+	if (Collision)
+	{
+		Collision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	}
+	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE abandoned settled loc=%s up=%.2f"), *GetActorLocation().ToCompactString(), GetActorUpVector().Z);
 }

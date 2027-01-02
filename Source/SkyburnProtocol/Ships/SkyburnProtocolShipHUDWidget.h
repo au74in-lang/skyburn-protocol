@@ -29,6 +29,7 @@ protected:
 
 	UPROPERTY() TObjectPtr<UCanvasPanel> RootCanvas;
 	UPROPERTY() TObjectPtr<UProgressBar> HullBar;
+	UPROPERTY() TObjectPtr<UProgressBar> BoostBar;
 	UPROPERTY() TObjectPtr<UProgressBar> ShieldBar;
 	UPROPERTY() TObjectPtr<UProgressBar> StartupBar;
 	UPROPERTY() TObjectPtr<UProgressBar> ExitBar;

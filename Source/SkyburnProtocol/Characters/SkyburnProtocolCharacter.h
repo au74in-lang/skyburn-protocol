@@ -43,6 +43,20 @@ public:
 	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 	virtual bool CanJumpInternal_Implementation() const override;
 	virtual void Landed(const FHitResult& Hit) override;
+	virtual void OnMovementModeChanged(EMovementMode PrevMovementMode, uint8 PreviousCustomMode = 0) override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fall Damage", meta = (ClampMin = "0.0"))
+	float FallDamageMinHeight = 400.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fall Damage", meta = (ClampMin = "1.0"))
+	float FallDamageLethalHeight = 1500.f;
+
+	void BeginFallTracking(float StartZ)
+	{
+		bTrackingFall = true;
+		FallPeakZ = StartZ;
+		LastFallSpeed = 0.f;
+	}
 
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	void ResetForRespawn();
@@ -181,7 +195,7 @@ protected:
 	bool IsSprintForward() const;
 	void UpdateInteractPrompt();
 	void TrySprintVault();
-	void ApplyFallDamage(float ImpactSpeed);
+	void ApplyFallDamage(float DropHeight);
 	void TickVitals(float DeltaSeconds);
 	void TickPlateUse(float DeltaSeconds);
 	void TickCrouchPose(float DeltaSeconds);
@@ -296,6 +310,14 @@ protected:
 	float FireAnticipationRemaining = 0.f;
 	float FootstepDistance = 0.f;
 	float LastFallSpeed = 0.f;
+	float FallPeakZ = 0.f;
+	bool bTrackingFall = false;
+	bool bDeathVisualActive = false;
+	bool bDeathRagdoll = false;
+	float DeathPoseTime = 0.f;
+	FTransform DeathMeshTransform;
+	void ApplyDeathVisual();
+	void UpdateDeathVisual(float DeltaSeconds);
 	bool bWasInAir = false;
 	bool bAbilitiesGranted = false;
 	bool bInteractHeld = false;

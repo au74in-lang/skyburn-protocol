@@ -9,6 +9,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "GameFramework/PlayerController.h"
 
 void USkyburnProtocolShipHUDWidget::NativeOnInitialized()
 {
@@ -50,9 +51,27 @@ void USkyburnProtocolShipHUDWidget::BuildLayout()
 	const FVector2D Viewport = UWidgetLayoutLibrary::GetViewportSize(this);
 	const float Scale = Viewport.Y > 1.f ? FMath::Clamp(Viewport.Y / 1080.f, 0.65f, 2.f) : 1.f;
 	Place(Compass, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 10.f), FVector2D(600.f * Scale, 46.f * Scale));
-	Place(ShipLabel, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -92.f), FVector2D(280.f, 24.f));
-	Place(HullBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -68.f), FVector2D(260.f, 14.f));
-	Place(ShieldBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f, -48.f), FVector2D(260.f, 12.f));
+	// Leave the area directly above the on-foot health and plate bars free for boost.
+	Place(ShipLabel, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f * Scale, -122.f * Scale), FVector2D(280.f * Scale, 24.f * Scale));
+	Place(HullBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f * Scale, -98.f * Scale), FVector2D(260.f * Scale, 14.f * Scale));
+	Place(ShieldBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f * Scale, -82.f * Scale), FVector2D(260.f * Scale, 12.f * Scale));
+
+	BoostBar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass(), TEXT("BoostBar"));
+	FProgressBarStyle BoostStyle = BoostBar->GetWidgetStyle();
+	FSlateBrush EmptyBrush;
+	EmptyBrush.DrawAs = ESlateBrushDrawType::NoDrawType;
+	BoostStyle.BackgroundImage = EmptyBrush;
+	FSlateBrush FillBrush;
+	FillBrush.DrawAs = ESlateBrushDrawType::Image;
+	FillBrush.TintColor = FSlateColor(FLinearColor::White);
+	BoostStyle.FillImage = FillBrush;
+	BoostStyle.MarqueeImage = EmptyBrush;
+	BoostBar->SetWidgetStyle(BoostStyle);
+	BoostBar->SetFillColorAndOpacity(FLinearColor::White);
+	BoostBar->SetPercent(1.f);
+	BoostBar->SetVisibility(ESlateVisibility::Collapsed);
+	// Health and plates occupy the area up to 52 px above the bottom.
+	Place(BoostBar, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(28.f * Scale, -66.f * Scale), FVector2D(340.f * Scale, 5.f * Scale));
 	Place(StartupLabel, FAnchors(0.5f, 0.78f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(360.f, 22.f));
 	Place(StartupBar, FAnchors(0.5f, 0.82f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(320.f, 14.f));
 	Place(ExitLabel, FAnchors(0.5f, 0.86f), FVector2D(0.5f, 0.5f), FVector2D(0.f, 0.f), FVector2D(280.f, 22.f));
@@ -88,7 +107,17 @@ void USkyburnProtocolShipHUDWidget::RefreshFromShip(const ASkyburnProtocolShipPa
 {
 	if (!Ship)
 	{
+		if (BoostBar) { BoostBar->SetVisibility(ESlateVisibility::Collapsed); }
 		return;
+	}
+	if (BoostBar)
+	{
+		const APlayerController* PC = GetOwningPlayer();
+		const bool bPiloting = PC && PC->GetPawn() == Ship && Ship->HasPilot() && Ship->GetActiveSeatIndex() == 0;
+		BoostBar->SetVisibility(bPiloting ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		const float Fraction = Ship->GetBoostFraction();
+		BoostBar->SetPercent(Fraction);
+		BoostBar->SetRenderOpacity(Ship->IsBoostDepleted() ? 0.65f : 1.f);
 	}
 
 	if (Compass)
