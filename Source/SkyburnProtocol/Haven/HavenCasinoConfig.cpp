@@ -59,6 +59,9 @@ static void HavenCasinoApplyDefaults(FHavenCasinoConfigData& Config)
 	Config.RouletteSpinSeconds = 15;
 	Config.RouletteResultSeconds = 5;
 	Config.RoulettePayoutSeconds = 3;
+	Config.BlackjackAutoDealSeconds = 3.f;
+	Config.SlotsSpinSeconds = 2.2f;
+	Config.DiceRollSeconds = 1.4f;
 }
 
 static void HavenCasinoReadIntArray(const TSharedPtr<FJsonObject>& Root, const TCHAR* Field, TArray<int32>& OutValues)
@@ -150,6 +153,18 @@ void FHavenCasinoConfig::EnsureLoaded()
 	if (Root->HasField(TEXT("roulettePayoutSeconds")))
 	{
 		Cached.RoulettePayoutSeconds = FMath::Max(1, static_cast<int32>(Root->GetNumberField(TEXT("roulettePayoutSeconds"))));
+	}
+	if (Root->HasField(TEXT("blackjackAutoDealSeconds")))
+	{
+		Cached.BlackjackAutoDealSeconds = FMath::Max(0.5f, static_cast<float>(Root->GetNumberField(TEXT("blackjackAutoDealSeconds"))));
+	}
+	if (Root->HasField(TEXT("slotsSpinSeconds")))
+	{
+		Cached.SlotsSpinSeconds = FMath::Max(0.4f, static_cast<float>(Root->GetNumberField(TEXT("slotsSpinSeconds"))));
+	}
+	if (Root->HasField(TEXT("diceRollSeconds")))
+	{
+		Cached.DiceRollSeconds = FMath::Max(0.3f, static_cast<float>(Root->GetNumberField(TEXT("diceRollSeconds"))));
 	}
 	if (Root->HasField(TEXT("maxSplitHands")))
 	{

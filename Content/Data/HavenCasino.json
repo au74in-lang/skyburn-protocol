@@ -38,6 +38,9 @@
       { "id": "insurance", "name": "Insurance", "enabled": true, "payTable": { "dealerBlackjack": 2 } }
     ]
   },
+  "blackjackAutoDealSeconds": 3,
+  "slotsSpinSeconds": 2.2,
+  "diceRollSeconds": 1.4,
   "rouletteBetSeconds": 20,
   "rouletteSpinSeconds": 15,
   "rouletteResultSeconds": 5,

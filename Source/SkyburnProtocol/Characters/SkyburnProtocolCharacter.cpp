@@ -1430,10 +1430,8 @@ void ASkyburnProtocolCharacter::ServerInteract_Implementation()
 	}
 	if (AHavenCasinoActor* Casino = Cast<AHavenCasinoActor>(Actor))
 	{
-		if (PC)
-		{
-			PC->ShowCasinoMenu(Casino->Game);
-		}
+		// Legacy menu tables stay inert. Haven stations own in-world casino play.
+		(void)Casino;
 		return;
 	}
 	if (ASkyburnProtocolQuestNPC* QuestNPC = Cast<ASkyburnProtocolQuestNPC>(Actor))

@@ -20,7 +20,7 @@ void UHavenContextPromptWidget::NativeOnInitialized()
 	HavenUi::StylePanel(Frame);
 	Label = HavenUi::MakeLabel(WidgetTree, TEXT("PromptLabel"), TEXT("E  Use"), 13, HavenUi::White());
 	Frame->SetContent(Label);
-	HavenUi::Place(Root, Frame, FVector2D::ZeroVector, FVector2D(220.f, 32.f));
+	HavenUi::Place(Root, Frame, FVector2D::ZeroVector, FVector2D(140.f, 48.f));
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 
@@ -37,6 +37,15 @@ void UHavenContextPromptWidget::SetRawPrompt(const FText& Text)
 	if (Label)
 	{
 		Label->SetText(Text);
+	}
+}
+
+void UHavenContextPromptWidget::SetVerticalCasinoPrompt()
+{
+	if (Label)
+	{
+		Label->SetText(FText::FromString(TEXT("[E] Play\n[F] Exchange")));
+		Label->SetJustification(ETextJustify::Center);
 	}
 }
 

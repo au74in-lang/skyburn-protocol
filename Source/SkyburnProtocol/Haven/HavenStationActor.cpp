@@ -8,6 +8,7 @@
 #include "Components/WidgetComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
 AHavenStationActor::AHavenStationActor()
@@ -19,7 +20,8 @@ AHavenStationActor::AHavenStationActor()
 	PromptWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("PromptWidget"));
 	PromptWidget->SetupAttachment(Mesh);
 	PromptWidget->SetRelativeLocation(FVector(0.f, 0.f, 90.f));
-	PromptWidget->SetWidgetSpace(EWidgetSpace::Screen);
+	PromptWidget->SetWidgetSpace(EWidgetSpace::World);
+	PromptWidget->SetWorldScale3D(FVector(0.45f));
 	PromptWidget->SetDrawAtDesiredSize(true);
 	PromptWidget->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	DisplayName = FText::FromString(TEXT("Haven station"));
@@ -81,7 +83,17 @@ float AHavenStationActor::GetPromptAlphaFor(const APawn* Viewer) const
 void AHavenStationActor::RefreshPromptFade()
 {
 	APawn* LocalPawn = UGameplayStatics::GetPlayerPawn(this, 0);
-	const float Alpha = GetPromptAlphaFor(LocalPawn);
+	float Alpha = GetPromptAlphaFor(LocalPawn);
+	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
+	{
+		if (UHavenPlayerComponent* Haven = PC->FindComponentByClass<UHavenPlayerComponent>())
+		{
+			if (Haven->IsBlockingUi())
+			{
+				Alpha = 0.f;
+			}
+		}
+	}
 	if (PromptInstance)
 	{
 		const bool bCasino = StationKind == EHavenStationKind::RouletteTable
@@ -90,7 +102,7 @@ void AHavenStationActor::RefreshPromptFade()
 			|| StationKind == EHavenStationKind::CasinoDealer;
 		if (bCasino)
 		{
-			PromptInstance->SetRawPrompt(FText::FromString(TEXT("[E] Play    [F] Exchange")));
+			PromptInstance->SetVerticalCasinoPrompt();
 		}
 		else
 		{
@@ -111,7 +123,11 @@ bool AHavenStationActor::CanInteract(const APawn* InstigatorPawn) const
 
 FText AHavenStationActor::GetInteractPrompt() const
 {
-	return PromptAction;
+	const bool bCasino = StationKind == EHavenStationKind::RouletteTable
+		|| StationKind == EHavenStationKind::CasinoTable
+		|| StationKind == EHavenStationKind::SlotMachine
+		|| StationKind == EHavenStationKind::CasinoDealer;
+	return bCasino ? FText::GetEmpty() : PromptAction;
 }
 
 void AHavenStationActor::Interact(APawn* InstigatorPawn)

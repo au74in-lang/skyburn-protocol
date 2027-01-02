@@ -1,10 +1,19 @@
-# Haven interactive stations v1
+# Haven interactive stations
 
 Skyburn Protocol. Haven Interactables team.
 
 Stations spawn automatically on Haven Play through `UHavenWorldSubsystem` and `AHavenStationSpawner`. Place an `AHavenStationSpawner` in `L_Haven` if you want editor buttons. The World team can reuse `Content/Data/DT_HavenStations.csv` (`IslandX/Y/Z`) on `L_Haven_Island`.
 
-Floating prompts fade in near each station. Casino tables and machines show `[E] Play` and `[F] Exchange`. The cursor appears only while a Haven panel, exchange, or the roulette table is open. Panels never stack. **Esc** closes the open Haven panel and does not open the pause menu on top.
+Casino games have no screen-space play menus. Approaching a table or machine shows only a vertical world prompt:
+
+```
+[E] Play
+[F] Exchange
+```
+
+**E** seats the player, blends the camera to the seat or machine, and turns the cursor on. **Esc** leaves. Leaving never cancels a live hand, spin, or placed roulette bet. The cursor appears only while a Haven panel, exchange, or casino seat is open. Panels never stack. **Esc** closes the open Haven UI and does not open the pause menu on top.
+
+Legacy `AHavenCasinoActor` tables are hidden and non-interactive on Haven so they cannot open the old casino menu.
 
 ## Shared casino rules
 
@@ -19,40 +28,45 @@ All values live in `Content/Data/HavenCasino.json`.
 | Roulette max | 100,000 **per spot**. Chips may stack across many spots. |
 | Blackjack max | 100,000 per hand |
 | Slots / drift dice max | 50,000 per spin or bet |
+| Side bets | 50,000 per circle |
 | Slots extra per-spin field | `slotsMaxBetPerSpin`: 0 = disabled |
 | Chip colors | 1K green, 5K blue, 10K red, 25K pink, 50K gold, 100K black |
 | Roulette / blackjack chips | 1,000 / 5,000 / 10,000 / 25,000 / 50,000 / 100,000 |
 | Slots / dice / side-bet chips | 1,000 / 5,000 / 10,000 / 25,000 / 50,000 |
 
-Winnings pay out as chips. A refused bet shows a clear message: not enough chips, wrong chip step, per-play or per-spot max, or daily wager cap.
+Winnings pay out as chips.
 
 ## Chip exchange
 
-Every casino table or machine has no cashier NPC. **F** opens a full-screen dark two-panel exchange:
+Every casino table or machine has no cashier NPC. **F** opens the dark two-panel exchange:
 
 - Left: **CHIPS** buys chips with scrip. **MONEY** cashes chips back to scrip at 1:1.
 - Right: bag contents. Each denomination stack takes a bag slot.
 - Bottom-left: scrip balance.
 
+**Esc** closes exchange and returns to the seat if the player was already playing.
+
 ## Neon Wake casino
 
 ### Roulette (no dealer)
 
-Automated shared table. **E** Play switches to a fixed top-down camera over the layout and shows a cursor. **Esc** leaves.
+Automated shared table. **E** Play seats the player and switches to a fixed top-down camera over the layout. **Esc** leaves. Placed bets stay on the layout and resolve with the shared spin.
 
-- Chip selector lists denominations the player owns.
-- Left-click drops a 3D chip. Right-click removes one.
+- Click a chip stack on the table to select a denomination.
+- Left-click a layout spot to drop a 3D chip. Right-click removes one.
 - Inside bets come from clicking numbers and intersections: straight, split, street, corner, six line.
 - Outside bets: 1st / 2nd / 3rd 12, 1-18, 19-36, Even, Odd, Red, Black, and the 2:1 columns.
 - Hovering a bet highlights every number it covers.
-- Top-right HUD shows Total Bet.
 
-Shared round:
+Shared round, shown on the table only for a seated player:
 
-1. Betting, 20 s, timer at top center
-2. `ALL BETS SET`, camera cuts to the wheel, ball rolls the opposite way (~15 s)
-3. Layout returns, **WINNERS** banner drops with the number, color, and payouts
-4. Layout clears and the next timer starts
+1. Betting, 20 s, timer on the table
+2. When the timer ends, `ALL BETS SET` appears on the table, then the wheel spins
+3. After the ball lands, the table shows `WINNERS` and the winning number
+4. `ALL BETS SET` and `WINNERS` never show at the same time
+5. Layout clears and the next timer starts
+
+Players who are not seated do not see those table banners.
 
 European single-zero wheel, 0–36. Standard payouts:
 
@@ -66,24 +80,32 @@ European single-zero wheel, 0–36. Standard payouts:
 | Dozen / column | 2:1 |
 | Red/black, odd/even, high/low | 1:1 |
 
-Everyone at the table shares one timer, layout, and spin. Other players' bets do not change your payout. Look: green felt, wooden rim, leather armrests, polished wood wheel. Minimal HUD.
+Everyone at the table shares one timer, layout, and spin. Other players' bets do not change your payout.
 
 ### Slots (no dealer)
 
-Standalone machines. A bank of four sits on the casino floor. **E** Play, **F** Exchange. The machine panel uses bag chips, the same denominations, reels, a center payline, Spin, and a drop-down result banner. Winnings pay as chips.
+Standalone machines. **E** seats the player at the machine. Bet, credit, and payout render on the machine screen. Click the on-machine buttons `Btn_BetMinus`, `Btn_BetPlus`, `Btn_Max`, and `Btn_Spin`, or pull `Btn_Lever`. Reels `ReelA`, `ReelB`, and `ReelC` spin as separate meshes. If the player leaves mid-spin, the server finishes the spin and credits the wallet.
 
-Three of a kind pays 8:1. Three relics pay 16:1. A pair pays 1:2. There is no slots NPC and no slots dialogue.
+Three of a kind pays 8:1. Three relics pay 16:1. A pair pays 1:2.
 
-### Blackjack and drift dice
+### Blackjack (no dealer)
 
-Each table has a dealer NPC with short branching dialogue: greeting, rules, banter, then Play. Both use `[E] Play` / `[F] Exchange`, bag chips, and the same result banner style.
+`AHavenBlackjackTableActor` is fully automated. There is no Ivo Marsh dealer and no dialogue. An auto-shoe deals a few seconds after a main bet is placed (`blackjackAutoDealSeconds`).
 
-| Game | Dealer | Controls |
-| --- | --- | --- |
-| Blackjack | Ivo Marsh | Pick a main chip, place side bets on the rail before Deal, then Hit, Stand, Double, or Split. Hands show side by side; the active hand is highlighted. Dealer stands on 17. Natural pays 3:2. A 21 after a split pays 1:1. Push returns the bet. |
-| Drift dice | Pell Orin | Pick a chip, Low / High / Seven, Roll. Low or high pays even. Seven pays 4:1. |
+- Seat 0 circles: `BetCircle_0_main` and `BetCircle_0_<BetId>` for every enabled side bet in the JSON.
+- Click a chip stack to select a denomination, click a circle to place, click again to remove.
+- Lit buttons: `Btn_Hit`, `Btn_Stand`, `Btn_Double`, `Btn_Split`, `Btn_Insurance`.
+- Hand values, dealer upcard, bet, and chip balance render on the table.
+- Split up to 4 hands, double after split, split aces get one card. A 21 after a split pays 1:1.
+- Leaving mid-hand auto-stands every undecided hand, finishes the dealer, and applies the payout or loss.
 
-Blackjack rules and side bets live in `HavenCasino.json`. Split and double stakes still obey the 100,000 per-hand cap and the 1,000,000 daily wager cap.
+If a named socket is missing, the table spawns a clickable box at a fallback offset.
+
+### Drift dice
+
+No dealer dialogue. **E** seats the player. Click a chip stack, then `Btn_Low`, `Btn_High`, or `Btn_Seven`. Leaving mid-roll finishes the roll and applies the result. Low or high pays even. Seven pays 4:1.
+
+Blackjack rules and side bets live in `HavenCasino.json`.
 
 | Rule | Value |
 | --- | --- |
@@ -91,10 +113,9 @@ Blackjack rules and side bets live in `HavenCasino.json`. Split and double stake
 | `doubleAfterSplit` | true |
 | `resplitAces` | false |
 | `hitSplitAces` | false |
-
-Any pair can split, including two 10-value cards such as K/Q. Each split hand carries a bet equal to the original. Split aces get one card each.
-
-Each side-bet circle is capped at 50,000, separate from the main hand, and counts toward the daily cap. Each bet has an `enabled` flag and a pay table. Side chips: 1,000 / 5,000 / 10,000 / 25,000 / 50,000. Wins pop in the status line and pay automatically.
+| `blackjackAutoDealSeconds` | 3 |
+| `slotsSpinSeconds` | 2.2 |
+| `diceRollSeconds` | 1.4 |
 
 | Side bet | When it wins | Pays |
 | --- | --- | --- |
@@ -119,6 +140,43 @@ Each side-bet circle is capped at 50,000, separate from the main hand, and count
 | Hot 3 | 19, 20, suited 20, 21, suited 21, 7-7-7 | 1 / 2 / 4 / 10 / 20 / 100 |
 | Insurance | Dealer shows an Ace and has blackjack | 2:1 |
 
+## Level and art integration
+
+Art meshes may replace the greybox. Keep these socket names on the mesh, or leave them off and the C++ fallback boxes are used.
+
+Blackjack (`SM_Haven_BlackjackTable` or a child Blueprint of `AHavenBlackjackTableActor`):
+
+- `BetCircle_0_main`
+- `BetCircle_0_perfectPairs`
+- `BetCircle_0_twentyOnePlusThree`
+- `BetCircle_0_luckyLadies`
+- `BetCircle_0_busterBlackjack`
+- `BetCircle_0_royalMatch`
+- `BetCircle_0_matchTheDealer`
+- `BetCircle_0_luckyLucky`
+- `BetCircle_0_hot3`
+- `Btn_Hit`, `Btn_Stand`, `Btn_Double`, `Btn_Split`, `Btn_Insurance`
+- `ChipStack_1000`, `ChipStack_5000`, `ChipStack_10000`, `ChipStack_25000`, `ChipStack_50000`, `ChipStack_100000`
+
+Slots (`SM_Haven_SlotMachine` or a child Blueprint of `AHavenSlotMachineActor`):
+
+- `Btn_BetMinus`, `Btn_BetPlus`, `Btn_Max`, `Btn_Spin`, `Btn_Lever`
+- Separate reel components `ReelA`, `ReelB`, `ReelC`
+- Screen text is created by C++ if the Blueprint does not replace it
+
+Roulette:
+
+- Existing layout spots stay on the table actor
+- `ChipStack_1000` through `ChipStack_100000`
+- Wheel socket `SOCKET_WheelMount` if the art table provides it
+
+Dice:
+
+- `Btn_Low`, `Btn_High`, `Btn_Seven`
+- `ChipStack_1000` through `ChipStack_50000`
+
+Do not place dealer NPCs for blackjack, roulette, slots, or dice. Remove any placed `AHavenCasinoDealerActor` or Ivo Marsh / Pell Orin from the level. `bSpawnDealers` no longer spawns casino dealers.
+
 ## Cosmetics shop
 
 Kiosk prompt: `E  Browse cosmetics`. Storefront lists outfits, ship paint, and decals with placeholder real-money prices such as `$4.99`. **Preview** shows the item. **Buy** shows `Store coming soon` and never charges. No payment code. Cosmetic only.
@@ -126,8 +184,6 @@ Kiosk prompt: `E  Browse cosmetics`. Storefront lists outfits, ship paint, and d
 ## Quest area
 
 `Haven Relay` is an AI computer terminal, not a chatty NPC. The panel uses a terminal voice in text, lists story / daily / weekly quests from `Content/Data/HavenQuests.json`, and offers **Accept**, **Track**, and **Abandon**. A tracked quest shows in a small HUD tracker.
-
-Daily slips unlock after **Arm up**. One daily and one weekly at a time.
 
 ## Plaza Market
 
@@ -148,17 +204,15 @@ On `AHavenStationSpawner`:
 | `bAutoSpawnOnPlay` | true | Spawn stations when Play starts |
 | `bUseIslandLocations` | false | Use `IslandX/Y/Z` instead of Player Start offsets |
 | `bSpawnCasino` | true | Roulette table, slot machine bank, blackjack, drift dice |
-| `bSpawnDealers` | true | Blackjack and drift dice dealers only. Roulette and slots never get a dealer. |
+| `bSpawnDealers` | true | Ignored for casino dealers. Blackjack, roulette, slots, and dice spawn with no dealer. |
 | `bSpawnCosmetics` | true | Cosmetics kiosk |
 | `bSpawnQuestTerminal` | true | Haven Relay |
 | `bSpawnQuestGiver` | true | Sera Holt. Set false to remove the NPC. |
 | `bSpawnMarketStalls` | true | Plaza stalls |
 | `bSpawnSeats` | true | Plaza benches |
 
-Editor buttons: **SpawnStations**, **ClearStations**. If an older Play session already spawned stations, run **ClearStations** then **SpawnStations** so the slots bank replaces the old dealer table.
+Editor buttons: **SpawnStations**, **ClearStations**.
 
-Per-row `Enabled` in `DT_HavenStations.csv` can drop a single station. Set the quest-giver row to `false` to remove Sera Holt without touching the terminal.
+## Tests
 
-## Test placement
-
-Default spawn uses offsets from Player Start so the owner can walk to every station immediately. Island coordinates in the same CSV are the `L_Haven_Island` reuse table.
+`Skyburn.Haven.Casino.Limits` and `Skyburn.Haven.Casino.WalkAway` cover the daily cap, per-game maxima, blackjack walk-away stand, slots spin credit, and dice roll credit. `Tools/HavenCasinoRuleTests.cpp` runs the same pure checks with g++ when the editor is not available.

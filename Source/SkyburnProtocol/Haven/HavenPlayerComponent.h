@@ -44,6 +44,7 @@ public:
 	UHavenPlayerComponent();
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	static UHavenPlayerComponent* FindOrAdd(APlayerController* PC);
 
@@ -60,6 +61,9 @@ public:
 	void OpenMarketStall(const FString& StallName);
 	UFUNCTION(BlueprintCallable)
 	void BeginRoulettePlay(AHavenRouletteTableActor* Table);
+	void EngageCasino(AHavenStationActor* Station);
+	bool IsEngagedWith(const AHavenStationActor* Station) const;
+	int32 GetSelectedChip() const { return SelectedChip; }
 	UFUNCTION(BlueprintCallable)
 	void CloseOpenUi();
 
@@ -124,6 +128,12 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSetSeated(AHavenSeatActor* Seat, bool bSit);
 
+	UFUNCTION(Server, Reliable)
+	void ServerCasinoWorldClick(AHavenStationActor* Station, FName HitId, int32 Chip, bool bRemove);
+
+	UFUNCTION(Server, Reliable)
+	void ServerLeaveCasino(AHavenStationActor* Station);
+
 protected:
 	void EnsureWidgets();
 	void ShowPanel(UHavenPanelWidget* Panel, EHavenPanelKind Kind);
@@ -145,6 +155,12 @@ protected:
 
 	EHavenPanelKind OpenKind = EHavenPanelKind::None;
 	TWeakObjectPtr<AHavenRouletteTableActor> ActiveRoulette;
+	TWeakObjectPtr<AHavenStationActor> ActiveCasino;
+	int32 SelectedChip = 1000;
+	bool bCasinoMouseDown = false;
+	bool bCasinoRightDown = false;
+	FTransform SavedCasinoPawn;
+	bool bCasinoSeated = false;
 	TWeakObjectPtr<AHavenSeatActor> ActiveSeat;
 	bool bRouletteMouseDown = false;
 	bool bRouletteRightDown = false;
@@ -153,6 +169,10 @@ protected:
 	void EnterRouletteCamera(AHavenRouletteTableActor* Table);
 	void LeaveRouletteCamera();
 	void TickExchangeKey();
+	void TickCasinoClick();
+	void EnterCasinoSeat(AHavenStationActor* Station);
+	void LeaveCasinoSeat();
+	void WalkAwayFromCasino();
 	void TickRouletteHover();
 	AHavenStationActor* FindNearbyCasinoStation() const;
 
