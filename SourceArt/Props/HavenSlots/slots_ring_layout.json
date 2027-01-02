@@ -1,0 +1,3081 @@
+{
+  "description": "Proposed replacement layout for Haven casino slots: freestanding back-to-back pods on the main floor just inside the raised blackjack terrace, aligned with the gaps between blackjack tables.",
+  "status": "preview asset; not imported into the game",
+  "units": "cm",
+  "axes": "Blender/UE: +X east, +Y north, +Z up. FBX exported axis_forward -Y, axis_up Z, scale cm.",
+  "coordinate_space": "casino-local; origin at casino center. Machine front is local -Y. Positive yaw rotates from +X toward +Y.",
+  "casino_world_placement": {
+    "id": "Casino",
+    "asset": "SM_HavenRound_Casino",
+    "diameter_cm": 8000,
+    "location": [
+      -13029,
+      -2200
+    ],
+    "yaw": 0,
+    "neon": "#FFB23F",
+    "color_name": "warm amber",
+    "neon_roof": "SM_HavenRound_NeonRing_Casino",
+    "neon_ground": "SM_HavenRound_NeonGround_Casino",
+    "contains": [
+      "gambling floor: sunken roulette pit, blackjack terrace, slots",
+      "exchange counter",
+      "bar and lounges",
+      "cosmetics boutique arc",
+      "Relay AI quest pillar",
+      "market promenade: curved arc of small vendor stalls (old plaza market kiosks moved indoors)"
+    ],
+    "entrance_facing": "east (+X), toward the hangar west side",
+    "entrance_outer_x": -8860
+  },
+  "asset": {
+    "name": "SM_HavenRound_SlotCabinet_Freestanding",
+    "fbx": "fbx/SM_HavenRound_SlotCabinet_Freestanding.fbx",
+    "bounds_min": [
+      -46.3,
+      -60.55,
+      0.0
+    ],
+    "bounds_max": [
+      57.4,
+      35.75,
+      204.8
+    ],
+    "sockets": {
+      "Btn_BetDown": [
+        -30.0,
+        -45.0,
+        77.65
+      ],
+      "Btn_BetUp": [
+        -11.0,
+        -45.0,
+        77.65
+      ],
+      "Btn_Max": [
+        8.0,
+        -45.0,
+        77.65
+      ],
+      "Btn_Spin": [
+        28.0,
+        -45.0,
+        77.65
+      ],
+      "Lever_Pivot": [
+        45.6,
+        -4.0,
+        112.0
+      ],
+      "Reel_1": [
+        -21.0,
+        -12.0,
+        113.0
+      ],
+      "Reel_2": [
+        0.0,
+        -12.0,
+        113.0
+      ],
+      "Reel_3": [
+        21.0,
+        -12.0,
+        113.0
+      ],
+      "Screen_Widget": [
+        0.0,
+        -29.5,
+        147.5
+      ],
+      "SOCKET_CrownDisplay": [
+        0.0,
+        -11.3,
+        180.75
+      ],
+      "SOCKET_FloorGlow": [
+        0.0,
+        0.0,
+        18.0
+      ],
+      "SOCKET_Seat": [
+        0.0,
+        -100.0,
+        0.0
+      ]
+    },
+    "collision": [
+      "UCX_SM_HavenRound_SlotCabinet_Freestanding_01"
+    ]
+  },
+  "ring": {
+    "center_radius_cm": 1390.0,
+    "pod_count": 3,
+    "angles_deg": [
+      168.0,
+      204.0,
+      276.0
+    ],
+    "floor_z_cm": 54.0,
+    "machine_count": 12,
+    "stool_count": 12
+  },
+  "replace_existing_casino_assets": {
+    "SM_HavenRound_SlotWallBank_15deg": 9,
+    "SM_HavenRound_SlotCabinet": 36,
+    "SM_HavenRound_SlotTopper_Haven": 9,
+    "SM_HavenRound_SlotReel_01": 36,
+    "SM_HavenRound_SlotReel_02": 36,
+    "SM_HavenRound_SlotReel_03": 36,
+    "SM_HavenRound_SlotButton_BetMinus": 36,
+    "SM_HavenRound_SlotButton_BetPlus": 36,
+    "SM_HavenRound_SlotButton_MaxBet": 36,
+    "SM_HavenRound_SlotButton_Spin": 36,
+    "SM_HavenRound_SlotLever": 36,
+    "SM_HavenRound_SlotStool": 36,
+    "SM_HavenRound_SlotTopper_Homestead": 9,
+    "SM_HavenRound_SlotTopper_Ashwake": 9,
+    "SM_HavenRound_SlotTopper_Skyburn": 9
+  },
+  "pods": [
+    {
+      "id": "slot_pod_01",
+      "type": "curved back-to-back 2+2 island",
+      "location": [
+        -1359.625,
+        288.997,
+        54.0
+      ],
+      "angle_deg": 168.0,
+      "yaw": -102.0,
+      "topper": "Amber",
+      "machines": [
+        "slot_free_01",
+        "slot_free_02",
+        "slot_free_03",
+        "slot_free_04"
+      ],
+      "floor_glow": {
+        "location": [
+          -1359.625,
+          288.997,
+          54.8
+        ],
+        "yaw": 168.0,
+        "radius_tangential_cm": 230,
+        "radius_radial_cm": 245,
+        "color_linear": [
+          1.0,
+          0.45,
+          0.1
+        ],
+        "collision": false,
+        "texture": "textures/T_HavenRound_SlotFree_FloorGlow.png"
+      }
+    },
+    {
+      "id": "slot_pod_02",
+      "type": "curved back-to-back 2+2 island",
+      "location": [
+        -1269.828,
+        -565.364,
+        54.0
+      ],
+      "angle_deg": 204.0,
+      "yaw": -66.0,
+      "topper": "Gold",
+      "machines": [
+        "slot_free_05",
+        "slot_free_06",
+        "slot_free_07",
+        "slot_free_08"
+      ],
+      "floor_glow": {
+        "location": [
+          -1269.828,
+          -565.364,
+          54.8
+        ],
+        "yaw": -156.0,
+        "radius_tangential_cm": 230,
+        "radius_radial_cm": 245,
+        "color_linear": [
+          1.0,
+          0.63,
+          0.2
+        ],
+        "collision": false,
+        "texture": "textures/T_HavenRound_SlotFree_FloorGlow.png"
+      }
+    },
+    {
+      "id": "slot_pod_03",
+      "type": "curved back-to-back 2+2 island",
+      "location": [
+        145.295,
+        -1382.385,
+        54.0
+      ],
+      "angle_deg": 276.0,
+      "yaw": 6.0,
+      "topper": "Coral",
+      "machines": [
+        "slot_free_09",
+        "slot_free_10",
+        "slot_free_11",
+        "slot_free_12"
+      ],
+      "floor_glow": {
+        "location": [
+          145.295,
+          -1382.385,
+          54.8
+        ],
+        "yaw": -84.0,
+        "radius_tangential_cm": 230,
+        "radius_radial_cm": 245,
+        "color_linear": [
+          1.0,
+          0.29,
+          0.1
+        ],
+        "collision": false,
+        "texture": "textures/T_HavenRound_SlotFree_FloorGlow.png"
+      }
+    }
+  ],
+  "machines": [
+    {
+      "id": "slot_free_01",
+      "pod_id": "slot_pod_01",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        -1308.122,
+        339.659,
+        54.0
+      ],
+      "yaw": 75.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "inward",
+      "forward": [
+        0.968,
+        -0.251,
+        0.0
+      ],
+      "topper": "Amber",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Amber",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Amber_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            -1272.106,
+            299.313,
+            132.25
+          ],
+          "yaw": 75.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            -1267.331,
+            317.703,
+            132.25
+          ],
+          "yaw": 75.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            -1262.556,
+            336.093,
+            132.25
+          ],
+          "yaw": 75.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            -1257.53,
+            355.451,
+            132.25
+          ],
+          "yaw": 75.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            -1308.122,
+            339.659,
+            54.0
+          ],
+          "yaw": 75.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            -1301.785,
+            316.317,
+            167.0
+          ],
+          "yaw": 75.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            -1296.507,
+            336.643,
+            167.0
+          ],
+          "yaw": 75.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            -1291.23,
+            356.969,
+            167.0
+          ],
+          "yaw": 75.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.5
+      ]
+    },
+    {
+      "id": "slot_free_02",
+      "pod_id": "slot_pod_01",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        -1333.181,
+        221.767,
+        54.0
+      ],
+      "yaw": 80.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "inward",
+      "forward": [
+        0.986,
+        -0.164,
+        0.0
+      ],
+      "topper": "Gold",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Gold",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Gold_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            -1293.714,
+            184.79,
+            132.25
+          ],
+          "yaw": 80.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            -1290.596,
+            203.532,
+            132.25
+          ],
+          "yaw": 80.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            -1287.478,
+            222.275,
+            132.25
+          ],
+          "yaw": 80.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            -1284.196,
+            242.004,
+            132.25
+          ],
+          "yaw": 80.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            -1333.181,
+            221.767,
+            54.0
+          ],
+          "yaw": 80.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            -1324.79,
+            199.083,
+            167.0
+          ],
+          "yaw": 80.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            -1321.344,
+            219.798,
+            167.0
+          ],
+          "yaw": 80.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            -1317.898,
+            240.514,
+            167.0
+          ],
+          "yaw": 80.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1231.58,
+        "overhead_z_cm": 1490.38,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_03",
+      "pod_id": "slot_pod_01",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        -1382.651,
+        359.011,
+        54.0
+      ],
+      "yaw": -104.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "outward",
+      "forward": [
+        -0.968,
+        0.251,
+        0.0
+      ],
+      "topper": "Coral",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Coral",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Coral_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            -1418.667,
+            399.357,
+            132.25
+          ],
+          "yaw": -104.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            -1423.442,
+            380.967,
+            132.25
+          ],
+          "yaw": -104.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            -1428.217,
+            362.577,
+            132.25
+          ],
+          "yaw": -104.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            -1433.244,
+            343.219,
+            132.25
+          ],
+          "yaw": -104.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            -1382.651,
+            359.011,
+            54.0
+          ],
+          "yaw": -104.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            -1388.988,
+            382.353,
+            167.0
+          ],
+          "yaw": -104.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            -1394.266,
+            362.027,
+            167.0
+          ],
+          "yaw": -104.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            -1399.543,
+            341.701,
+            167.0
+          ],
+          "yaw": -104.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.5
+      ]
+    },
+    {
+      "id": "slot_free_04",
+      "pod_id": "slot_pod_01",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        -1409.137,
+        234.402,
+        54.0
+      ],
+      "yaw": -99.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "outward",
+      "forward": [
+        -0.986,
+        0.164,
+        0.0
+      ],
+      "topper": "Honey",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Honey",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Honey_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            -1448.605,
+            271.38,
+            132.25
+          ],
+          "yaw": -99.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            -1451.722,
+            252.637,
+            132.25
+          ],
+          "yaw": -99.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            -1454.84,
+            233.895,
+            132.25
+          ],
+          "yaw": -99.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            -1458.122,
+            214.166,
+            132.25
+          ],
+          "yaw": -99.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            -1409.137,
+            234.402,
+            54.0
+          ],
+          "yaw": -99.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            -1417.529,
+            257.087,
+            167.0
+          ],
+          "yaw": -99.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            -1420.975,
+            236.371,
+            167.0
+          ],
+          "yaw": -99.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            -1424.421,
+            215.656,
+            167.0
+          ],
+          "yaw": -99.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_05",
+      "pod_id": "slot_pod_02",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        -1257.94,
+        -494.105,
+        54.0
+      ],
+      "yaw": 111.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "inward",
+      "forward": [
+        0.931,
+        0.366,
+        0.0
+      ],
+      "topper": "Amber",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Amber",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Amber_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            -1205.087,
+            -505.576,
+            132.25
+          ],
+          "yaw": 111.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            -1212.033,
+            -487.892,
+            132.25
+          ],
+          "yaw": 111.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            -1218.98,
+            -470.207,
+            132.25
+          ],
+          "yaw": 111.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            -1226.292,
+            -451.592,
+            132.25
+          ],
+          "yaw": 111.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            -1257.94,
+            -494.105,
+            54.0
+          ],
+          "yaw": 111.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            -1239.093,
+            -509.264,
+            167.0
+          ],
+          "yaw": 111.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            -1246.77,
+            -489.718,
+            167.0
+          ],
+          "yaw": 111.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            -1254.448,
+            -470.172,
+            167.0
+          ],
+          "yaw": 111.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_06",
+      "pod_id": "slot_pod_02",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        -1208.918,
+        -604.211,
+        54.0
+      ],
+      "yaw": 116.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "inward",
+      "forward": [
+        0.895,
+        0.447,
+        0.0
+      ],
+      "topper": "Gold",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Gold",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Gold_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            -1155.253,
+            -610.928,
+            132.25
+          ],
+          "yaw": 116.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            -1163.747,
+            -593.932,
+            132.25
+          ],
+          "yaw": 116.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            -1172.242,
+            -576.937,
+            132.25
+          ],
+          "yaw": 116.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            -1181.183,
+            -559.047,
+            132.25
+          ],
+          "yaw": 116.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            -1208.918,
+            -604.211,
+            54.0
+          ],
+          "yaw": 116.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            -1188.795,
+            -617.63,
+            167.0
+          ],
+          "yaw": 116.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            -1198.184,
+            -598.846,
+            167.0
+          ],
+          "yaw": 116.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            -1207.572,
+            -580.061,
+            167.0
+          ],
+          "yaw": 116.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1231.58,
+        "overhead_z_cm": 1490.38,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_07",
+      "pod_id": "slot_pod_02",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        -1329.609,
+        -522.256,
+        54.0
+      ],
+      "yaw": -68.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "outward",
+      "forward": [
+        -0.931,
+        -0.366,
+        0.0
+      ],
+      "topper": "Coral",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Coral",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Coral_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            -1382.462,
+            -510.785,
+            132.25
+          ],
+          "yaw": -68.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            -1375.516,
+            -528.47,
+            132.25
+          ],
+          "yaw": -68.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            -1368.569,
+            -546.154,
+            132.25
+          ],
+          "yaw": -68.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            -1361.257,
+            -564.77,
+            132.25
+          ],
+          "yaw": -68.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            -1329.609,
+            -522.256,
+            54.0
+          ],
+          "yaw": -68.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            -1348.456,
+            -507.097,
+            167.0
+          ],
+          "yaw": -68.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            -1340.779,
+            -526.643,
+            167.0
+          ],
+          "yaw": -68.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            -1333.101,
+            -546.19,
+            167.0
+          ],
+          "yaw": -68.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_08",
+      "pod_id": "slot_pod_02",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        -1277.794,
+        -638.635,
+        54.0
+      ],
+      "yaw": -63.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "outward",
+      "forward": [
+        -0.895,
+        -0.447,
+        0.0
+      ],
+      "topper": "Honey",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Honey",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Honey_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            -1331.459,
+            -631.918,
+            132.25
+          ],
+          "yaw": -63.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            -1322.964,
+            -648.913,
+            132.25
+          ],
+          "yaw": -63.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            -1314.47,
+            -665.909,
+            132.25
+          ],
+          "yaw": -63.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            -1305.529,
+            -683.799,
+            132.25
+          ],
+          "yaw": -63.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            -1277.794,
+            -638.635,
+            54.0
+          ],
+          "yaw": -63.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            -1297.917,
+            -625.215,
+            167.0
+          ],
+          "yaw": -63.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            -1288.528,
+            -644.0,
+            167.0
+          ],
+          "yaw": -63.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            -1279.14,
+            -662.784,
+            167.0
+          ],
+          "yaw": -63.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_09",
+      "pod_id": "slot_pod_03",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        81.197,
+        -1349.059,
+        54.0
+      ],
+      "yaw": -176.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "inward",
+      "forward": [
+        -0.06,
+        0.998,
+        0.0
+      ],
+      "topper": "Amber",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Amber",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Amber_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            108.439,
+            -1302.338,
+            132.25
+          ],
+          "yaw": -176.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            89.474,
+            -1303.479,
+            132.25
+          ],
+          "yaw": -176.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            70.508,
+            -1304.621,
+            132.25
+          ],
+          "yaw": -176.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            50.544,
+            -1305.822,
+            132.25
+          ],
+          "yaw": -176.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            81.197,
+            -1349.059,
+            54.0
+          ],
+          "yaw": -176.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            101.438,
+            -1335.819,
+            167.0
+          ],
+          "yaw": -176.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            80.476,
+            -1337.08,
+            167.0
+          ],
+          "yaw": -176.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            59.514,
+            -1338.342,
+            167.0
+          ],
+          "yaw": -176.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_10",
+      "pod_id": "slot_pod_03",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        201.062,
+        -1336.46,
+        54.0
+      ],
+      "yaw": -171.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "inward",
+      "forward": [
+        -0.149,
+        0.989,
+        0.0
+      ],
+      "topper": "Gold",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Gold",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Gold_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            224.034,
+            -1287.498,
+            132.25
+          ],
+          "yaw": -171.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            205.245,
+            -1290.325,
+            132.25
+          ],
+          "yaw": -171.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            186.457,
+            -1293.151,
+            132.25
+          ],
+          "yaw": -171.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            166.679,
+            -1296.127,
+            132.25
+          ],
+          "yaw": -171.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            201.062,
+            -1336.46,
+            54.0
+          ],
+          "yaw": -171.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            220.043,
+            -1321.47,
+            167.0
+          ],
+          "yaw": -171.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            199.277,
+            -1324.594,
+            167.0
+          ],
+          "yaw": -171.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            178.511,
+            -1327.718,
+            167.0
+          ],
+          "yaw": -171.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1231.58,
+        "overhead_z_cm": 1490.38,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_11",
+      "pod_id": "slot_pod_03",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        85.823,
+        -1425.92,
+        54.0
+      ],
+      "yaw": 3.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "outward",
+      "forward": [
+        0.06,
+        -0.998,
+        0.0
+      ],
+      "topper": "Coral",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Coral",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Coral_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            58.581,
+            -1472.641,
+            132.25
+          ],
+          "yaw": 3.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            77.547,
+            -1471.499,
+            132.25
+          ],
+          "yaw": 3.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            96.512,
+            -1470.358,
+            132.25
+          ],
+          "yaw": 3.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            116.476,
+            -1469.156,
+            132.25
+          ],
+          "yaw": 3.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            85.823,
+            -1425.92,
+            54.0
+          ],
+          "yaw": 3.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            65.582,
+            -1439.16,
+            167.0
+          ],
+          "yaw": 3.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            86.544,
+            -1437.898,
+            167.0
+          ],
+          "yaw": 3.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            107.506,
+            -1436.636,
+            167.0
+          ],
+          "yaw": 3.4444,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_12",
+      "pod_id": "slot_pod_03",
+      "asset": "SM_HavenRound_SlotCabinet_Freestanding",
+      "location": [
+        212.518,
+        -1412.603,
+        54.0
+      ],
+      "yaw": 8.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "facing": "outward",
+      "forward": [
+        0.149,
+        -0.989,
+        0.0
+      ],
+      "topper": "Honey",
+      "topper_material": "MI_HavenRound_SlotFree_Topper_Honey",
+      "topper_texture": "textures/T_HavenRound_SlotV3_Topper_Honey_Emissive.png",
+      "components": [
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetDown",
+          "location": [
+            189.546,
+            -1461.566,
+            132.25
+          ],
+          "yaw": 8.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_BetUp",
+          "location": [
+            208.335,
+            -1458.739,
+            132.25
+          ],
+          "yaw": 8.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Max",
+          "location": [
+            227.123,
+            -1455.912,
+            132.25
+          ],
+          "yaw": 8.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Button_Spin",
+          "location": [
+            246.901,
+            -1452.937,
+            132.25
+          ],
+          "yaw": 8.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Lever",
+          "location": [
+            212.518,
+            -1412.603,
+            54.0
+          ],
+          "yaw": 8.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_01",
+          "location": [
+            193.537,
+            -1427.594,
+            167.0
+          ],
+          "yaw": 8.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_02",
+          "location": [
+            214.303,
+            -1424.47,
+            167.0
+          ],
+          "yaw": 8.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "asset": "SM_HavenRound_SlotFree_Reel_03",
+          "location": [
+            235.069,
+            -1421.346,
+            167.0
+          ],
+          "yaw": 8.5556,
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "clearance": {
+        "minimum_cm": 1176.32,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    }
+  ],
+  "stools": [
+    {
+      "id": "slot_free_01_stool",
+      "machine_id": "slot_free_01",
+      "pod_id": "slot_pod_01",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        -1206.492,
+        313.27,
+        54.0
+      ],
+      "yaw": 75.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1364.76,
+        "overhead_z_cm": 1504.76,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.5
+      ]
+    },
+    {
+      "id": "slot_free_02_stool",
+      "machine_id": "slot_free_02",
+      "pod_id": "slot_pod_01",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        -1229.604,
+        204.538,
+        54.0
+      ],
+      "yaw": 80.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1364.76,
+        "overhead_z_cm": 1504.76,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_03_stool",
+      "machine_id": "slot_free_03",
+      "pod_id": "slot_pod_01",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        -1484.281,
+        385.399,
+        54.0
+      ],
+      "yaw": -104.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1295.12,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.5
+      ]
+    },
+    {
+      "id": "slot_free_04_stool",
+      "machine_id": "slot_free_04",
+      "pod_id": "slot_pod_01",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        -1512.714,
+        251.632,
+        54.0
+      ],
+      "yaw": -99.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1329.48,
+        "overhead_z_cm": 1469.48,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_05_stool",
+      "machine_id": "slot_free_05",
+      "pod_id": "slot_pod_02",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        -1160.208,
+        -455.717,
+        54.0
+      ],
+      "yaw": 111.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1364.78,
+        "overhead_z_cm": 1504.78,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_06_stool",
+      "machine_id": "slot_free_06",
+      "pod_id": "slot_pod_02",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        -1114.995,
+        -557.269,
+        54.0
+      ],
+      "yaw": 116.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1364.77,
+        "overhead_z_cm": 1504.77,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_07_stool",
+      "machine_id": "slot_free_07",
+      "pod_id": "slot_pod_02",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        -1427.34,
+        -560.644,
+        54.0
+      ],
+      "yaw": -68.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1295.12,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_08_stool",
+      "machine_id": "slot_free_08",
+      "pod_id": "slot_pod_02",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        -1371.717,
+        -685.577,
+        54.0
+      ],
+      "yaw": -63.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1329.5,
+        "overhead_z_cm": 1469.5,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_09_stool",
+      "machine_id": "slot_free_09",
+      "pod_id": "slot_pod_03",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        74.889,
+        -1244.248,
+        54.0
+      ],
+      "yaw": -176.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1364.77,
+        "overhead_z_cm": 1504.77,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_10_stool",
+      "machine_id": "slot_free_10",
+      "pod_id": "slot_pod_03",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        185.442,
+        -1232.629,
+        54.0
+      ],
+      "yaw": -171.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1364.78,
+        "overhead_z_cm": 1504.78,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_11_stool",
+      "machine_id": "slot_free_11",
+      "pod_id": "slot_pod_03",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        92.132,
+        -1530.73,
+        54.0
+      ],
+      "yaw": 3.4444,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1295.12,
+        "overhead_z_cm": 1435.12,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    },
+    {
+      "id": "slot_free_12_stool",
+      "machine_id": "slot_free_12",
+      "pod_id": "slot_pod_03",
+      "asset": "SM_HavenRound_SlotStool",
+      "location": [
+        228.138,
+        -1516.435,
+        54.0
+      ],
+      "yaw": 8.5556,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "clearance": {
+        "minimum_cm": 1329.5,
+        "overhead_z_cm": 1469.5,
+        "overhead_asset": "SM_HavenRound_Casino"
+      },
+      "floor_range_cm": [
+        54.0,
+        54.0
+      ]
+    }
+  ],
+  "topper_variants": [
+    {
+      "name": "Amber",
+      "hex": "#FFB23F",
+      "linear": [
+        1.0,
+        0.45,
+        0.1
+      ],
+      "texture": "textures/T_HavenRound_SlotV3_Topper_Amber_Emissive.png",
+      "material": "MI_HavenRound_SlotFree_Topper_Amber"
+    },
+    {
+      "name": "Gold",
+      "hex": "#FFD06A",
+      "linear": [
+        1.0,
+        0.63,
+        0.2
+      ],
+      "texture": "textures/T_HavenRound_SlotV3_Topper_Gold_Emissive.png",
+      "material": "MI_HavenRound_SlotFree_Topper_Gold"
+    },
+    {
+      "name": "Coral",
+      "hex": "#FF914D",
+      "linear": [
+        1.0,
+        0.29,
+        0.1
+      ],
+      "texture": "textures/T_HavenRound_SlotV3_Topper_Coral_Emissive.png",
+      "material": "MI_HavenRound_SlotFree_Topper_Coral"
+    },
+    {
+      "name": "Honey",
+      "hex": "#FFC252",
+      "linear": [
+        1.0,
+        0.54,
+        0.14
+      ],
+      "texture": "textures/T_HavenRound_SlotV3_Topper_Honey_Emissive.png",
+      "material": "MI_HavenRound_SlotFree_Topper_Honey"
+    }
+  ],
+  "emissive_materials": {
+    "M_HavenRound_SlotFree_AmberLight": {
+      "EmissiveColor_linear": [
+        1.0,
+        0.3916,
+        0.0612
+      ],
+      "EmissiveStrength": 2.6,
+      "texture": null,
+      "animation": null
+    },
+    "M_HavenRound_SlotFree_AmberSoft": {
+      "EmissiveColor_linear": [
+        1.0,
+        0.4793,
+        0.117
+      ],
+      "EmissiveStrength": 2.0,
+      "texture": null,
+      "animation": null
+    },
+    "M_HavenRound_SlotFree_Belly": {
+      "EmissiveColor_linear": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "EmissiveStrength": 1.5,
+      "texture": "textures/T_HavenRound_SlotV2_Belly_BaseColor.png",
+      "animation": null
+    },
+    "M_HavenRound_SlotFree_Buttons": {
+      "EmissiveColor_linear": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "EmissiveStrength": 1.8,
+      "texture": "textures/T_HavenRound_SlotV2_Buttons_BaseColor.png",
+      "animation": null
+    },
+    "M_HavenRound_SlotFree_Crown": {
+      "EmissiveColor_linear": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "EmissiveStrength": 1.25,
+      "texture": "textures/T_HavenRound_SlotV3_Topper_Amber_Emissive.png",
+      "animation": null
+    },
+    "M_HavenRound_SlotFree_Meter": {
+      "EmissiveColor_linear": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "EmissiveStrength": 1.8,
+      "texture": "textures/T_HavenRound_SlotV2_Meter_Emissive.png",
+      "animation": null
+    },
+    "M_HavenRound_SlotFree_Reel": {
+      "EmissiveColor_linear": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "EmissiveStrength": 1.15,
+      "texture": "textures/T_HavenRound_SlotReel_BaseColor.png",
+      "animation": null
+    },
+    "M_HavenRound_SlotV3_Chase_1": {
+      "EmissiveColor_linear": [
+        1.0,
+        0.4233,
+        0.0648
+      ],
+      "EmissiveStrength": 3.2,
+      "texture": null,
+      "animation": {
+        "type": "panner or phase flicker",
+        "phase": 0.0,
+        "cycles_per_second": 1.0,
+        "minimum": 0.8,
+        "maximum": 3.0,
+        "formula": "1.9 + 1.1*sin(2*pi*(Time*ChaseSpeed - ChasePhase))"
+      }
+    },
+    "M_HavenRound_SlotV3_Chase_2": {
+      "EmissiveColor_linear": [
+        1.0,
+        0.4233,
+        0.0648
+      ],
+      "EmissiveStrength": 2.1,
+      "texture": null,
+      "animation": {
+        "type": "panner or phase flicker",
+        "phase": 0.25,
+        "cycles_per_second": 1.0,
+        "minimum": 0.8,
+        "maximum": 3.0,
+        "formula": "1.9 + 1.1*sin(2*pi*(Time*ChaseSpeed - ChasePhase))"
+      }
+    },
+    "M_HavenRound_SlotV3_Chase_3": {
+      "EmissiveColor_linear": [
+        1.0,
+        0.4233,
+        0.0648
+      ],
+      "EmissiveStrength": 1.1,
+      "texture": null,
+      "animation": {
+        "type": "panner or phase flicker",
+        "phase": 0.5,
+        "cycles_per_second": 1.0,
+        "minimum": 0.8,
+        "maximum": 3.0,
+        "formula": "1.9 + 1.1*sin(2*pi*(Time*ChaseSpeed - ChasePhase))"
+      }
+    },
+    "M_HavenRound_SlotV3_Chase_4": {
+      "EmissiveColor_linear": [
+        1.0,
+        0.4233,
+        0.0648
+      ],
+      "EmissiveStrength": 1.8,
+      "texture": null,
+      "animation": {
+        "type": "panner or phase flicker",
+        "phase": 0.75,
+        "cycles_per_second": 1.0,
+        "minimum": 0.8,
+        "maximum": 3.0,
+        "formula": "1.9 + 1.1*sin(2*pi*(Time*ChaseSpeed - ChasePhase))"
+      }
+    }
+  },
+  "aisles": {
+    "radial_cross_aisles_angles_deg": [
+      0,
+      150,
+      186,
+      222,
+      258,
+      294
+    ],
+    "entrance_cross_aisle_angle_deg": 0,
+    "minimum_clear_distance_between_pod_collision_footprints_cm": 587.62,
+    "adjacent_pod_gaps_cm": [
+      587.62,
+      1306.13
+    ],
+    "inner_main_floor_edge_cm": 975,
+    "outer_main_floor_edge_cm": 1775,
+    "inner_footprint_radius_cm": 1221.54,
+    "outer_footprint_radius_cm": 1558.89,
+    "inner_circular_aisle_cm": 246.54,
+    "outer_circular_aisle_to_terrace_cm": 216.11,
+    "entrance_axis_distance_to_nearest_slot_or_stool_cm": 1390.1
+  },
+  "verification": {
+    "required_ceiling_clearance_cm": 30,
+    "minimum_overhead_clearance_cm": 1176.32,
+    "overlaps_between_new_machines_and_stools": [],
+    "intersections_with_existing_geometry": [],
+    "intersection_count": 0,
+    "sightlines": [
+      {
+        "target": "orrery",
+        "viewer_angle_deg": 0,
+        "start": [
+          3600.0,
+          0.0
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 1204.14,
+        "clear": true
+      },
+      {
+        "target": "orrery",
+        "viewer_angle_deg": 150,
+        "start": [
+          -3117.691453623979,
+          1799.9999999999998
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 288.46,
+        "clear": true
+      },
+      {
+        "target": "orrery",
+        "viewer_angle_deg": 186,
+        "start": [
+          -3580.278823325784,
+          -376.3024677635526
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 288.46,
+        "clear": true
+      },
+      {
+        "target": "orrery",
+        "viewer_angle_deg": 222,
+        "start": [
+          -2675.3213717186195,
+          -2408.8701828918897
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 299.15,
+        "clear": true
+      },
+      {
+        "target": "orrery",
+        "viewer_angle_deg": 258,
+        "start": [
+          -748.4820869439352,
+          -3521.3313626417003
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 288.46,
+        "clear": true
+      },
+      {
+        "target": "orrery",
+        "viewer_angle_deg": 294,
+        "start": [
+          1464.2519150728792,
+          -3288.763647513364
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 299.16,
+        "clear": true
+      },
+      {
+        "target": "blackjack 1",
+        "viewer": "central pit, radial outward",
+        "start": [
+          -519.6184083603691,
+          299.9945161049393
+        ],
+        "end": [
+          -1862.0,
+          1075.0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 288.44,
+        "clear": true
+      },
+      {
+        "target": "blackjack 2",
+        "viewer": "central pit, radial outward",
+        "start": [
+          -596.7141199293588,
+          -62.70772741003031
+        ],
+        "end": [
+          -2138.2,
+          -224.7
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 288.48,
+        "clear": true
+      },
+      {
+        "target": "blackjack 3",
+        "viewer": "central pit, radial outward",
+        "start": [
+          -445.8959959814542,
+          -401.46825623915396
+        ],
+        "end": [
+          -1597.8,
+          -1438.6
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 299.13,
+        "clear": true
+      },
+      {
+        "target": "blackjack 4",
+        "viewer": "central pit, radial outward",
+        "start": [
+          -124.74529249965921,
+          -586.8889264581285
+        ],
+        "end": [
+          -447.0,
+          -2103.0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 288.45,
+        "clear": true
+      },
+      {
+        "target": "blackjack 5",
+        "viewer": "central pit, radial outward",
+        "start": [
+          244.04812031816869,
+          -548.1245433012178
+        ],
+        "end": [
+          874.5,
+          -1964.1
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 299.17,
+        "clear": true
+      },
+      {
+        "target": "blackjack 1",
+        "viewer": "entrance",
+        "start": [
+          3700,
+          0
+        ],
+        "end": [
+          -1862.0,
+          1075.0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 557.33,
+        "clear": true
+      },
+      {
+        "target": "blackjack 2",
+        "viewer": "entrance",
+        "start": [
+          3700,
+          0
+        ],
+        "end": [
+          -2138.2,
+          -224.7
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 228.91,
+        "clear": true
+      },
+      {
+        "target": "blackjack 3",
+        "viewer": "entrance",
+        "start": [
+          3700,
+          0
+        ],
+        "end": [
+          -1597.8,
+          -1438.6
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 221.22,
+        "clear": true
+      },
+      {
+        "target": "blackjack 4",
+        "viewer": "entrance",
+        "start": [
+          3700,
+          0
+        ],
+        "end": [
+          -447.0,
+          -2103.0
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 186.32,
+        "clear": true
+      },
+      {
+        "target": "blackjack 5",
+        "viewer": "entrance",
+        "start": [
+          3700,
+          0
+        ],
+        "end": [
+          874.5,
+          -1964.1
+        ],
+        "minimum_distance_to_slot_and_stool_collision_cm": 751.5,
+        "clear": true
+      }
+    ],
+    "blackjack_tables": [
+      {
+        "blackjack": 1,
+        "distance_to_nearest_slot_or_stool_cm": 489.83
+      },
+      {
+        "blackjack": 2,
+        "distance_to_nearest_slot_or_stool_cm": 489.77
+      },
+      {
+        "blackjack": 3,
+        "distance_to_nearest_slot_or_stool_cm": 489.79
+      },
+      {
+        "blackjack": 4,
+        "distance_to_nearest_slot_or_stool_cm": 489.78
+      },
+      {
+        "blackjack": 5,
+        "distance_to_nearest_slot_or_stool_cm": 489.79
+      }
+    ],
+    "blackjack_seats": [
+      {
+        "blackjack": 1,
+        "seat": "SOCKET_Seat_S1.001",
+        "location": [
+          -1765.005,
+          1325.0,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 947.1
+      },
+      {
+        "blackjack": 1,
+        "seat": "SOCKET_Seat_S2.001",
+        "location": [
+          -1924.345,
+          1287.664,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 969.25
+      },
+      {
+        "blackjack": 1,
+        "seat": "SOCKET_Seat_S3.001",
+        "location": [
+          -2038.669,
+          1177.0,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 931.68
+      },
+      {
+        "blackjack": 1,
+        "seat": "SOCKET_Seat_S4.001",
+        "location": [
+          -2077.345,
+          1022.66,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 836.41
+      },
+      {
+        "blackjack": 1,
+        "seat": "SOCKET_Seat_S5.001",
+        "location": [
+          -2030.009,
+          866.0,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 693.94
+      },
+      {
+        "blackjack": 2,
+        "seat": "SOCKET_Seat_S1.001",
+        "location": [
+          -2206.676,
+          34.567,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 693.87
+      },
+      {
+        "blackjack": 2,
+        "seat": "SOCKET_Seat_S2.001",
+        "location": [
+          -2313.638,
+          -89.296,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 836.34
+      },
+      {
+        "blackjack": 2,
+        "seat": "SOCKET_Seat_S3.001",
+        "location": [
+          -2341.083,
+          -246.024,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 931.62
+      },
+      {
+        "blackjack": 2,
+        "seat": "SOCKET_Seat_S4.001",
+        "location": [
+          -2281.653,
+          -393.62,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 836.36
+      },
+      {
+        "blackjack": 2,
+        "seat": "SOCKET_Seat_S5.001",
+        "location": [
+          -2151.275,
+          -492.538,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 693.89
+      },
+      {
+        "blackjack": 3,
+        "seat": "SOCKET_Seat_S1.001",
+        "location": [
+          -1805.591,
+          -1269.098,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 693.9
+      },
+      {
+        "blackjack": 3,
+        "seat": "SOCKET_Seat_S2.001",
+        "location": [
+          -1819.321,
+          -1432.177,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 836.37
+      },
+      {
+        "blackjack": 3,
+        "seat": "SOCKET_Seat_S3.001",
+        "location": [
+          -1749.402,
+          -1575.103,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 931.64
+      },
+      {
+        "blackjack": 3,
+        "seat": "SOCKET_Seat_S4.001",
+        "location": [
+          -1614.567,
+          -1659.579,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 969.21
+      },
+      {
+        "blackjack": 3,
+        "seat": "SOCKET_Seat_S5.001",
+        "location": [
+          -1450.947,
+          -1662.971,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 947.06
+      },
+      {
+        "blackjack": 4,
+        "seat": "SOCKET_Seat_S1.001",
+        "location": [
+          -714.737,
+          -2088.007,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 947.07
+      },
+      {
+        "blackjack": 4,
+        "seat": "SOCKET_Seat_S2.001",
+        "location": [
+          -629.99,
+          -2228.01,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 969.21
+      },
+      {
+        "blackjack": 4,
+        "seat": "SOCKET_Seat_S3.001",
+        "location": [
+          -489.414,
+          -2302.542,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 931.63
+      },
+      {
+        "blackjack": 4,
+        "seat": "SOCKET_Seat_S4.001",
+        "location": [
+          -330.677,
+          -2291.631,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 836.36
+      },
+      {
+        "blackjack": 4,
+        "seat": "SOCKET_Seat_S5.001",
+        "location": [
+          -196.311,
+          -2198.201,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 693.89
+      },
+      {
+        "blackjack": 5,
+        "seat": "SOCKET_Seat_S1.001",
+        "location": [
+          649.083,
+          -2109.342,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 693.9
+      },
+      {
+        "blackjack": 5,
+        "seat": "SOCKET_Seat_S2.001",
+        "location": [
+          799.937,
+          -2172.794,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 836.37
+      },
+      {
+        "blackjack": 5,
+        "seat": "SOCKET_Seat_S3.001",
+        "location": [
+          957.474,
+          -2150.463,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 931.65
+      },
+      {
+        "blackjack": 5,
+        "seat": "SOCKET_Seat_S4.001",
+        "location": [
+          1079.482,
+          -2048.333,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 969.23
+      },
+      {
+        "blackjack": 5,
+        "seat": "SOCKET_Seat_S5.001",
+        "location": [
+          1133.269,
+          -1893.768,
+          90.0
+        ],
+        "distance_to_nearest_slot_or_stool_cm": 947.1
+      }
+    ],
+    "minimum_distance_to_blackjack_table_cm": 489.77,
+    "minimum_distance_to_blackjack_seat_cm": 693.87,
+    "minimum_distance_inside_blackjack_half_cm": 653.07
+  },
+  "rendering_only": {
+    "stool_offset_local_cm": [
+      0,
+      -105,
+      0
+    ],
+    "note": "Floor glow pools are translucent decals and must remain non-colliding. All cabinets and stools are solid.",
+    "stool_clearance": "Existing stool asset SM_HavenRound_SlotStool requires its own collision."
+  },
+  "previous_layout": "slots_ring_layout_12pairs.json",
+  "zones": {
+    "blackjack_and_slots": {
+      "start_angle_deg": 132,
+      "end_angle_deg": 312,
+      "center_angle_deg": 222
+    },
+    "cosmetics": {
+      "label": "Cosmetics area (reserved)",
+      "start_angle_deg": 312,
+      "end_angle_deg": 492,
+      "center_angle_deg": 42,
+      "new_slot_machines": 0
+    }
+  }
+}

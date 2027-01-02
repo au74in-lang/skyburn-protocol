@@ -1,0 +1,7788 @@
+{
+  "version": "C2 retractable landing gear, 0.88 scale",
+  "hull": "SM_LoanSkiff_C2_Retractable",
+  "source_blend": "/workspace/sp_art/skiff_model/SM_LoanSkiff_C2.blend",
+  "coordinates": {
+    "blender": "meters; +X forward, +Y left, +Z up. Hull origin is (0,0,0).",
+    "unreal": "centimeters; +X forward, +Y right, +Z up. Conversion: UE (X,Y,Z) = Blender (X,-Y,Z) * 100.",
+    "rotation": "Right-handed rotation in Blender about hinge_axis, applied around the part pivot. Unreal angles about the corresponding converted axis have the opposite sign because Y is mirrored.",
+    "transform": "Place each exported part at its location_m and rotate it about hinge_axis by angle_deg. Its FBX origin is the part pivot. Locations are relative to the hull origin.",
+    "unreal_quaternion": "FQuat components are [X,Y,Z,W]. Unreal rotation axis is the converted Blender axis; the mathematical angle is reversed because the Y axis is mirrored."
+  },
+  "fbx": {
+    "same_export_settings_as_original_c2": true,
+    "axis_forward": "-Y",
+    "axis_up": "Z",
+    "apply_scale_options": "FBX_SCALE_ALL",
+    "hull_length_m": 9.1177,
+    "moving_parts": "Each moving-part FBX has its origin at its hinge, in the deployed/closed orientation. Place it at the matching hull socket.",
+    "hull": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_Retractable.fbx"
+  },
+  "sequence": [
+    "Frame 1: gear deployed, doors open. In game, keep doors open while landed.",
+    "Frames 1-10: hold deployed pose with doors open.",
+    "Frames 10-18: lower the legs below the hull.",
+    "Frames 18-36: rotate each leg 180 degrees about its long axis.",
+    "Frames 36-48: lift the legs straight into their bays.",
+    "Frames 48-60: close the doors. Frame 60: gear fully retracted.",
+    "Play the same path in reverse to deploy the gear: open doors before lowering the legs."
+  ],
+  "parts": {
+    "SM_LoanSkiff_C2_Gear_FL": {
+      "type": "gear",
+      "leg": "FL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_Gear_FL.fbx",
+      "socket": "SOCKET_Gear_FL",
+      "offset_m": [
+        0.264,
+        1.5752,
+        0.4664
+      ],
+      "offset_ue_cm": [
+        26.4,
+        -157.52,
+        46.64
+      ],
+      "hinge_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "deployed_angle_deg": 0.0,
+      "retracted_angle_deg": 180.0,
+      "deployed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        -0.0,
+        180.0,
+        -0.0
+      ],
+      "deployed_location_m": [
+        0.264,
+        1.5752,
+        0.4664
+      ],
+      "retracted_location_m": [
+        0.22176,
+        1.5752,
+        0.55717
+      ],
+      "retracted_translation_m": [
+        -0.04224,
+        0.0,
+        0.09077
+      ],
+      "retracted_location_ue_cm": [
+        22.176,
+        -157.52,
+        55.7172
+      ],
+      "retracted_translation_ue_cm": [
+        -4.224,
+        -0.0,
+        9.0772
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            0.264,
+            1.5752,
+            0.4664
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            26.4,
+            -157.52,
+            46.64
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            0.264,
+            1.5752,
+            0.4664
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            26.4,
+            -157.52,
+            46.64
+          ]
+        },
+        {
+          "frame": 18,
+          "location_m": [
+            0.264,
+            1.5752,
+            -0.03739
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            26.4,
+            -157.52,
+            -3.739
+          ]
+        },
+        {
+          "frame": 19,
+          "location_m": [
+            0.30116,
+            1.5752,
+            -0.04434
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            30.116,
+            -157.52,
+            -4.434
+          ]
+        },
+        {
+          "frame": 20,
+          "location_m": [
+            0.33655,
+            1.5752,
+            -0.05763
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            33.655,
+            -157.52,
+            -5.763
+          ]
+        },
+        {
+          "frame": 21,
+          "location_m": [
+            0.36909,
+            1.5752,
+            -0.07687
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            36.909,
+            -157.52,
+            -7.687
+          ]
+        },
+        {
+          "frame": 22,
+          "location_m": [
+            0.3978,
+            1.5752,
+            -0.10146
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            39.78,
+            -157.52,
+            -10.146
+          ]
+        },
+        {
+          "frame": 23,
+          "location_m": [
+            0.4218,
+            1.5752,
+            -0.13067
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            42.18,
+            -157.52,
+            -13.067
+          ]
+        },
+        {
+          "frame": 24,
+          "location_m": [
+            0.44036,
+            1.5752,
+            -0.1636
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            44.036,
+            -157.52,
+            -16.36
+          ]
+        },
+        {
+          "frame": 25,
+          "location_m": [
+            0.45293,
+            1.5752,
+            -0.19926
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            45.293,
+            -157.52,
+            -19.926
+          ]
+        },
+        {
+          "frame": 26,
+          "location_m": [
+            0.45911,
+            1.5752,
+            -0.23655
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            45.911,
+            -157.52,
+            -23.655
+          ]
+        },
+        {
+          "frame": 27,
+          "location_m": [
+            0.45872,
+            1.5752,
+            -0.27436
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            45.872,
+            -157.52,
+            -27.436
+          ]
+        },
+        {
+          "frame": 28,
+          "location_m": [
+            0.45177,
+            1.5752,
+            -0.31151
+          ],
+          "angle_deg": 100.0,
+          "location_ue_cm": [
+            45.177,
+            -157.52,
+            -31.151
+          ]
+        },
+        {
+          "frame": 29,
+          "location_m": [
+            0.43848,
+            1.5752,
+            -0.3469
+          ],
+          "angle_deg": 110.0,
+          "location_ue_cm": [
+            43.848,
+            -157.52,
+            -34.69
+          ]
+        },
+        {
+          "frame": 30,
+          "location_m": [
+            0.41924,
+            1.5752,
+            -0.37945
+          ],
+          "angle_deg": 120.0,
+          "location_ue_cm": [
+            41.924,
+            -157.52,
+            -37.945
+          ]
+        },
+        {
+          "frame": 31,
+          "location_m": [
+            0.39464,
+            1.5752,
+            -0.40815
+          ],
+          "angle_deg": 130.0,
+          "location_ue_cm": [
+            39.464,
+            -157.52,
+            -40.815
+          ]
+        },
+        {
+          "frame": 32,
+          "location_m": [
+            0.36544,
+            1.5752,
+            -0.43215
+          ],
+          "angle_deg": 140.0,
+          "location_ue_cm": [
+            36.544,
+            -157.52,
+            -43.215
+          ]
+        },
+        {
+          "frame": 33,
+          "location_m": [
+            0.33251,
+            1.5752,
+            -0.45072
+          ],
+          "angle_deg": 150.0,
+          "location_ue_cm": [
+            33.251,
+            -157.52,
+            -45.072
+          ]
+        },
+        {
+          "frame": 34,
+          "location_m": [
+            0.29686,
+            1.5752,
+            -0.46328
+          ],
+          "angle_deg": 160.0,
+          "location_ue_cm": [
+            29.686,
+            -157.52,
+            -46.328
+          ]
+        },
+        {
+          "frame": 35,
+          "location_m": [
+            0.25956,
+            1.5752,
+            -0.46946
+          ],
+          "angle_deg": 170.0,
+          "location_ue_cm": [
+            25.956,
+            -157.52,
+            -46.946
+          ]
+        },
+        {
+          "frame": 36,
+          "location_m": [
+            0.22176,
+            1.5752,
+            -0.46908
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            22.176,
+            -157.52,
+            -46.908
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            0.22176,
+            1.5752,
+            0.55717
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            22.176,
+            -157.52,
+            55.717
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            0.22176,
+            1.5752,
+            0.55717
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            22.176,
+            -157.52,
+            55.717
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        -0.0,
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        1.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_FL_Aft": {
+      "type": "door",
+      "leg": "FL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_FL_Aft.fbx",
+      "socket": "SOCKET_GearDoor_FL_Aft",
+      "offset_m": [
+        -0.17864,
+        1.5752,
+        0.396
+      ],
+      "offset_ue_cm": [
+        -17.864,
+        -157.52,
+        39.6
+      ],
+      "hinge_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "deployed_rotation_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -0.17864,
+        1.5752,
+        0.396
+      ],
+      "open_location_m": [
+        -0.20064,
+        1.5752,
+        0.3476
+      ],
+      "deployed_location_m": [
+        -0.20064,
+        1.5752,
+        0.3476
+      ],
+      "retracted_location_m": [
+        -0.17864,
+        1.5752,
+        0.396
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        -0.022,
+        0.0,
+        -0.0484
+      ],
+      "open_translation_ue_cm": [
+        -2.2,
+        -0.0,
+        -4.84
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -0.20064,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -0.20064,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -0.20064,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -0.20064,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -0.20064,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -0.20064,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -0.20064,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -0.19819,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            -19.819,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -0.19331,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            -19.331,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -0.18842,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            -18.842,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -0.18353,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            -18.353,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -0.17864,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -17.864,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -0.17864,
+            1.5752,
+            0.36373
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -17.864,
+            -157.52,
+            36.373
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -0.17864,
+            1.5752,
+            0.37987
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -17.864,
+            -157.52,
+            37.987
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -0.17864,
+            1.5752,
+            0.396
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -17.864,
+            -157.52,
+            39.6
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.707107,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.0,
+        0.707107,
+        -0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        -0.0,
+        0.707107,
+        -0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_FL_Aft_B": {
+      "type": "door",
+      "leg": "FL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_FL_Aft_B.fbx",
+      "socket": "SOCKET_GearDoor_FL_Aft_B",
+      "offset_m": [
+        0.03212,
+        1.5752,
+        0.396
+      ],
+      "offset_ue_cm": [
+        3.212,
+        -157.52,
+        39.6
+      ],
+      "hinge_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "deployed_rotation_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        0.03212,
+        1.5752,
+        0.396
+      ],
+      "open_location_m": [
+        -0.23144,
+        1.5752,
+        0.3256
+      ],
+      "deployed_location_m": [
+        -0.23144,
+        1.5752,
+        0.3256
+      ],
+      "retracted_location_m": [
+        0.03212,
+        1.5752,
+        0.396
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        -0.26356,
+        0.0,
+        -0.0704
+      ],
+      "open_translation_ue_cm": [
+        -26.356,
+        -0.0,
+        -7.04
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -0.23144,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -23.144,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -0.23144,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -23.144,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -0.23144,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -23.144,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -0.17287,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            -17.287,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -0.1143,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            -11.43,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -0.05573,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            -5.573,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            0.00283,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            0.283,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            0.03212,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            0.03212,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            0.03212,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            0.03212,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            0.03212,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            0.03212,
+            1.5752,
+            0.34907
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            -157.52,
+            34.907
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            0.03212,
+            1.5752,
+            0.37253
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            -157.52,
+            37.253
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            0.03212,
+            1.5752,
+            0.396
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            -157.52,
+            39.6
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.707107,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.0,
+        0.707107,
+        -0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        -0.0,
+        0.707107,
+        -0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_FL_Fore": {
+      "type": "door",
+      "leg": "FL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_FL_Fore.fbx",
+      "socket": "SOCKET_GearDoor_FL_Fore",
+      "offset_m": [
+        0.6644,
+        1.5752,
+        0.396
+      ],
+      "offset_ue_cm": [
+        66.44,
+        -157.52,
+        39.6
+      ],
+      "hinge_axis": [
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        -0.0,
+        -90.0,
+        -0.0
+      ],
+      "deployed_rotation_deg": [
+        -0.0,
+        -90.0,
+        -0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        0.6644,
+        1.5752,
+        0.396
+      ],
+      "open_location_m": [
+        0.6864,
+        1.5752,
+        0.3476
+      ],
+      "deployed_location_m": [
+        0.6864,
+        1.5752,
+        0.3476
+      ],
+      "retracted_location_m": [
+        0.6644,
+        1.5752,
+        0.396
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.022,
+        0.0,
+        -0.0484
+      ],
+      "open_translation_ue_cm": [
+        2.2,
+        -0.0,
+        -4.84
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            0.6864,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            0.6864,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            0.6864,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            0.6864,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            0.6864,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            0.6864,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            0.6864,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            0.68395,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            68.395,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            0.67907,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            67.907,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            0.67418,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            67.418,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            0.66929,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            66.929,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            0.6644,
+            1.5752,
+            0.3476
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            66.44,
+            -157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            0.6644,
+            1.5752,
+            0.36373
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            66.44,
+            -157.52,
+            36.373
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            0.6644,
+            1.5752,
+            0.37987
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            66.44,
+            -157.52,
+            37.987
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            0.6644,
+            1.5752,
+            0.396
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            66.44,
+            -157.52,
+            39.6
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        -0.0,
+        -0.707107,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.0,
+        -0.707107,
+        0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        0.0,
+        -0.707107,
+        0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_FL_Fore_B": {
+      "type": "door",
+      "leg": "FL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_FL_Fore_B.fbx",
+      "socket": "SOCKET_GearDoor_FL_Fore_B",
+      "offset_m": [
+        0.45364,
+        1.5752,
+        0.396
+      ],
+      "offset_ue_cm": [
+        45.364,
+        -157.52,
+        39.6
+      ],
+      "hinge_axis": [
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        -0.0,
+        -90.0,
+        -0.0
+      ],
+      "deployed_rotation_deg": [
+        -0.0,
+        -90.0,
+        -0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        0.45364,
+        1.5752,
+        0.396
+      ],
+      "open_location_m": [
+        0.7172,
+        1.5752,
+        0.3256
+      ],
+      "deployed_location_m": [
+        0.7172,
+        1.5752,
+        0.3256
+      ],
+      "retracted_location_m": [
+        0.45364,
+        1.5752,
+        0.396
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.26356,
+        0.0,
+        -0.0704
+      ],
+      "open_translation_ue_cm": [
+        26.356,
+        -0.0,
+        -7.04
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            0.7172,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            71.72,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            0.7172,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            71.72,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            0.7172,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            71.72,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            0.65863,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            65.863,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            0.60006,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            60.006,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            0.54149,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            54.149,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            0.48293,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            48.293,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            0.45364,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            0.45364,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            0.45364,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            0.45364,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            0.45364,
+            1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            -157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            0.45364,
+            1.5752,
+            0.34907
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            -157.52,
+            34.907
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            0.45364,
+            1.5752,
+            0.37253
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            -157.52,
+            37.253
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            0.45364,
+            1.5752,
+            0.396
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            -157.52,
+            39.6
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        -0.0,
+        -0.707107,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.0,
+        -0.707107,
+        0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        0.0,
+        -0.707107,
+        0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_Gear_FR": {
+      "type": "gear",
+      "leg": "FR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_Gear_FR.fbx",
+      "socket": "SOCKET_Gear_FR",
+      "offset_m": [
+        0.264,
+        -1.5752,
+        0.4664
+      ],
+      "offset_ue_cm": [
+        26.4,
+        157.52,
+        46.64
+      ],
+      "hinge_axis": [
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "deployed_angle_deg": 0.0,
+      "retracted_angle_deg": 180.0,
+      "deployed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        -0.0,
+        -180.0,
+        -0.0
+      ],
+      "deployed_location_m": [
+        0.264,
+        -1.5752,
+        0.4664
+      ],
+      "retracted_location_m": [
+        0.22176,
+        -1.5752,
+        0.55717
+      ],
+      "retracted_translation_m": [
+        -0.04224,
+        0.0,
+        0.09077
+      ],
+      "retracted_location_ue_cm": [
+        22.176,
+        157.52,
+        55.7172
+      ],
+      "retracted_translation_ue_cm": [
+        -4.224,
+        -0.0,
+        9.0772
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            0.264,
+            -1.5752,
+            0.4664
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            26.4,
+            157.52,
+            46.64
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            0.264,
+            -1.5752,
+            0.4664
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            26.4,
+            157.52,
+            46.64
+          ]
+        },
+        {
+          "frame": 18,
+          "location_m": [
+            0.264,
+            -1.5752,
+            -0.07199
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            26.4,
+            157.52,
+            -7.199
+          ]
+        },
+        {
+          "frame": 19,
+          "location_m": [
+            0.2262,
+            -1.5752,
+            -0.07161
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            22.62,
+            157.52,
+            -7.161
+          ]
+        },
+        {
+          "frame": 20,
+          "location_m": [
+            0.1889,
+            -1.5752,
+            -0.07779
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            18.89,
+            157.52,
+            -7.779
+          ]
+        },
+        {
+          "frame": 21,
+          "location_m": [
+            0.15325,
+            -1.5752,
+            -0.09035
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            15.325,
+            157.52,
+            -9.035
+          ]
+        },
+        {
+          "frame": 22,
+          "location_m": [
+            0.12032,
+            -1.5752,
+            -0.10892
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            12.032,
+            157.52,
+            -10.892
+          ]
+        },
+        {
+          "frame": 23,
+          "location_m": [
+            0.09112,
+            -1.5752,
+            -0.13292
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            9.112,
+            157.52,
+            -13.292
+          ]
+        },
+        {
+          "frame": 24,
+          "location_m": [
+            0.06652,
+            -1.5752,
+            -0.16162
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            6.652,
+            157.52,
+            -16.162
+          ]
+        },
+        {
+          "frame": 25,
+          "location_m": [
+            0.04728,
+            -1.5752,
+            -0.19416
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            4.728,
+            157.52,
+            -19.416
+          ]
+        },
+        {
+          "frame": 26,
+          "location_m": [
+            0.03399,
+            -1.5752,
+            -0.22956
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            3.399,
+            157.52,
+            -22.956
+          ]
+        },
+        {
+          "frame": 27,
+          "location_m": [
+            0.02704,
+            -1.5752,
+            -0.26672
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            2.704,
+            157.52,
+            -26.672
+          ]
+        },
+        {
+          "frame": 28,
+          "location_m": [
+            0.02665,
+            -1.5752,
+            -0.30452
+          ],
+          "angle_deg": 100.0,
+          "location_ue_cm": [
+            2.665,
+            157.52,
+            -30.452
+          ]
+        },
+        {
+          "frame": 29,
+          "location_m": [
+            0.03283,
+            -1.5752,
+            -0.34181
+          ],
+          "angle_deg": 110.0,
+          "location_ue_cm": [
+            3.283,
+            157.52,
+            -34.181
+          ]
+        },
+        {
+          "frame": 30,
+          "location_m": [
+            0.0454,
+            -1.5752,
+            -0.37747
+          ],
+          "angle_deg": 120.0,
+          "location_ue_cm": [
+            4.54,
+            157.52,
+            -37.747
+          ]
+        },
+        {
+          "frame": 31,
+          "location_m": [
+            0.06396,
+            -1.5752,
+            -0.4104
+          ],
+          "angle_deg": 130.0,
+          "location_ue_cm": [
+            6.396,
+            157.52,
+            -41.04
+          ]
+        },
+        {
+          "frame": 32,
+          "location_m": [
+            0.08796,
+            -1.5752,
+            -0.4396
+          ],
+          "angle_deg": 140.0,
+          "location_ue_cm": [
+            8.796,
+            157.52,
+            -43.96
+          ]
+        },
+        {
+          "frame": 33,
+          "location_m": [
+            0.11667,
+            -1.5752,
+            -0.4642
+          ],
+          "angle_deg": 150.0,
+          "location_ue_cm": [
+            11.667,
+            157.52,
+            -46.42
+          ]
+        },
+        {
+          "frame": 34,
+          "location_m": [
+            0.14921,
+            -1.5752,
+            -0.48344
+          ],
+          "angle_deg": 160.0,
+          "location_ue_cm": [
+            14.921,
+            157.52,
+            -48.344
+          ]
+        },
+        {
+          "frame": 35,
+          "location_m": [
+            0.1846,
+            -1.5752,
+            -0.49673
+          ],
+          "angle_deg": 170.0,
+          "location_ue_cm": [
+            18.46,
+            157.52,
+            -49.673
+          ]
+        },
+        {
+          "frame": 36,
+          "location_m": [
+            0.22176,
+            -1.5752,
+            -0.50368
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            22.176,
+            157.52,
+            -50.368
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            0.22176,
+            -1.5752,
+            0.55717
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            22.176,
+            157.52,
+            55.717
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            0.22176,
+            -1.5752,
+            0.55717
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            22.176,
+            157.52,
+            55.717
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        -0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -1.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_FR_Aft": {
+      "type": "door",
+      "leg": "FR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_FR_Aft.fbx",
+      "socket": "SOCKET_GearDoor_FR_Aft",
+      "offset_m": [
+        -0.17864,
+        -1.5752,
+        0.396
+      ],
+      "offset_ue_cm": [
+        -17.864,
+        157.52,
+        39.6
+      ],
+      "hinge_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "deployed_rotation_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -0.17864,
+        -1.5752,
+        0.396
+      ],
+      "open_location_m": [
+        -0.20064,
+        -1.5752,
+        0.3476
+      ],
+      "deployed_location_m": [
+        -0.20064,
+        -1.5752,
+        0.3476
+      ],
+      "retracted_location_m": [
+        -0.17864,
+        -1.5752,
+        0.396
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        -0.022,
+        0.0,
+        -0.0484
+      ],
+      "open_translation_ue_cm": [
+        -2.2,
+        -0.0,
+        -4.84
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -0.20064,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -0.20064,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -0.20064,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -0.20064,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -0.20064,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -0.20064,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -0.20064,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -20.064,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -0.19819,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            -19.819,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -0.19331,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            -19.331,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -0.18842,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            -18.842,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -0.18353,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            -18.353,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -0.17864,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -17.864,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -0.17864,
+            -1.5752,
+            0.36373
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -17.864,
+            157.52,
+            36.373
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -0.17864,
+            -1.5752,
+            0.37987
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -17.864,
+            157.52,
+            37.987
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -0.17864,
+            -1.5752,
+            0.396
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -17.864,
+            157.52,
+            39.6
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.707107,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.0,
+        0.707107,
+        -0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        -0.0,
+        0.707107,
+        -0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_FR_Aft_B": {
+      "type": "door",
+      "leg": "FR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_FR_Aft_B.fbx",
+      "socket": "SOCKET_GearDoor_FR_Aft_B",
+      "offset_m": [
+        0.03212,
+        -1.5752,
+        0.396
+      ],
+      "offset_ue_cm": [
+        3.212,
+        157.52,
+        39.6
+      ],
+      "hinge_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "deployed_rotation_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        0.03212,
+        -1.5752,
+        0.396
+      ],
+      "open_location_m": [
+        -0.23144,
+        -1.5752,
+        0.3256
+      ],
+      "deployed_location_m": [
+        -0.23144,
+        -1.5752,
+        0.3256
+      ],
+      "retracted_location_m": [
+        0.03212,
+        -1.5752,
+        0.396
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        -0.26356,
+        0.0,
+        -0.0704
+      ],
+      "open_translation_ue_cm": [
+        -26.356,
+        -0.0,
+        -7.04
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -0.23144,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -23.144,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -0.23144,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -23.144,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -0.23144,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -23.144,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -0.17287,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            -17.287,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -0.1143,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            -11.43,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -0.05573,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            -5.573,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            0.00283,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            0.283,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            0.03212,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            0.03212,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            0.03212,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            0.03212,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            0.03212,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            0.03212,
+            -1.5752,
+            0.34907
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            157.52,
+            34.907
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            0.03212,
+            -1.5752,
+            0.37253
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            157.52,
+            37.253
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            0.03212,
+            -1.5752,
+            0.396
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            3.212,
+            157.52,
+            39.6
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.707107,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.0,
+        0.707107,
+        -0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        -0.0,
+        0.707107,
+        -0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_FR_Fore": {
+      "type": "door",
+      "leg": "FR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_FR_Fore.fbx",
+      "socket": "SOCKET_GearDoor_FR_Fore",
+      "offset_m": [
+        0.6644,
+        -1.5752,
+        0.396
+      ],
+      "offset_ue_cm": [
+        66.44,
+        157.52,
+        39.6
+      ],
+      "hinge_axis": [
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        -0.0,
+        -90.0,
+        -0.0
+      ],
+      "deployed_rotation_deg": [
+        -0.0,
+        -90.0,
+        -0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        0.6644,
+        -1.5752,
+        0.396
+      ],
+      "open_location_m": [
+        0.6864,
+        -1.5752,
+        0.3476
+      ],
+      "deployed_location_m": [
+        0.6864,
+        -1.5752,
+        0.3476
+      ],
+      "retracted_location_m": [
+        0.6644,
+        -1.5752,
+        0.396
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.022,
+        0.0,
+        -0.0484
+      ],
+      "open_translation_ue_cm": [
+        2.2,
+        -0.0,
+        -4.84
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            0.6864,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            0.6864,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            0.6864,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            0.6864,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            0.6864,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            0.6864,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            0.6864,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            68.64,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            0.68395,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            68.395,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            0.67907,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            67.907,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            0.67418,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            67.418,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            0.66929,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            66.929,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            0.6644,
+            -1.5752,
+            0.3476
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            66.44,
+            157.52,
+            34.76
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            0.6644,
+            -1.5752,
+            0.36373
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            66.44,
+            157.52,
+            36.373
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            0.6644,
+            -1.5752,
+            0.37987
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            66.44,
+            157.52,
+            37.987
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            0.6644,
+            -1.5752,
+            0.396
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            66.44,
+            157.52,
+            39.6
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        -0.0,
+        -0.707107,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.0,
+        -0.707107,
+        0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        0.0,
+        -0.707107,
+        0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_FR_Fore_B": {
+      "type": "door",
+      "leg": "FR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_FR_Fore_B.fbx",
+      "socket": "SOCKET_GearDoor_FR_Fore_B",
+      "offset_m": [
+        0.45364,
+        -1.5752,
+        0.396
+      ],
+      "offset_ue_cm": [
+        45.364,
+        157.52,
+        39.6
+      ],
+      "hinge_axis": [
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        -0.0,
+        -90.0,
+        -0.0
+      ],
+      "deployed_rotation_deg": [
+        -0.0,
+        -90.0,
+        -0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        0.45364,
+        -1.5752,
+        0.396
+      ],
+      "open_location_m": [
+        0.7172,
+        -1.5752,
+        0.3256
+      ],
+      "deployed_location_m": [
+        0.7172,
+        -1.5752,
+        0.3256
+      ],
+      "retracted_location_m": [
+        0.45364,
+        -1.5752,
+        0.396
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.26356,
+        0.0,
+        -0.0704
+      ],
+      "open_translation_ue_cm": [
+        26.356,
+        -0.0,
+        -7.04
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            0.7172,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            71.72,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            0.7172,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            71.72,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            0.7172,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            71.72,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            0.65863,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            65.863,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            0.60006,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            60.006,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            0.54149,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            54.149,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            0.48293,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            48.293,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            0.45364,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            0.45364,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            0.45364,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            0.45364,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            0.45364,
+            -1.5752,
+            0.3256
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            157.52,
+            32.56
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            0.45364,
+            -1.5752,
+            0.34907
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            157.52,
+            34.907
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            0.45364,
+            -1.5752,
+            0.37253
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            157.52,
+            37.253
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            0.45364,
+            -1.5752,
+            0.396
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            45.364,
+            157.52,
+            39.6
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        -0.0,
+        -0.707107,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.0,
+        -0.707107,
+        0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        0.0,
+        -0.707107,
+        0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_Gear_RL": {
+      "type": "gear",
+      "leg": "RL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_Gear_RL.fbx",
+      "socket": "SOCKET_Gear_RL",
+      "offset_m": [
+        -2.024,
+        1.5136,
+        0.52108
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        -151.36,
+        52.10832
+      ],
+      "hinge_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "deployed_angle_deg": 0.0,
+      "retracted_angle_deg": 180.0,
+      "deployed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        180.0,
+        -0.0,
+        0.0
+      ],
+      "deployed_location_m": [
+        -2.024,
+        1.5136,
+        0.52108
+      ],
+      "retracted_location_m": [
+        -2.024,
+        1.55584,
+        0.55469
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.04224,
+        0.03361
+      ],
+      "retracted_location_ue_cm": [
+        -202.4,
+        -155.584,
+        55.46904
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        -4.224,
+        3.36072
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            1.5136,
+            0.52108
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -151.36,
+            52.108
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            1.5136,
+            0.52108
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -151.36,
+            52.108
+          ]
+        },
+        {
+          "frame": 18,
+          "location_m": [
+            -2.024,
+            1.5136,
+            -0.02698
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -151.36,
+            -2.698
+          ]
+        },
+        {
+          "frame": 19,
+          "location_m": [
+            -2.024,
+            1.47173,
+            -0.03434
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            -202.4,
+            -147.173,
+            -3.434
+          ]
+        },
+        {
+          "frame": 20,
+          "location_m": [
+            -2.024,
+            1.43178,
+            -0.04886
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            -202.4,
+            -143.178,
+            -4.886
+          ]
+        },
+        {
+          "frame": 21,
+          "location_m": [
+            -2.024,
+            1.39495,
+            -0.07009
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            -202.4,
+            -139.495,
+            -7.009
+          ]
+        },
+        {
+          "frame": 22,
+          "location_m": [
+            -2.024,
+            1.36236,
+            -0.0974
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            -202.4,
+            -136.236,
+            -9.74
+          ]
+        },
+        {
+          "frame": 23,
+          "location_m": [
+            -2.024,
+            1.33502,
+            -0.12995
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            -202.4,
+            -133.502,
+            -12.995
+          ]
+        },
+        {
+          "frame": 24,
+          "location_m": [
+            -2.024,
+            1.31375,
+            -0.16675
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            -202.4,
+            -131.375,
+            -16.675
+          ]
+        },
+        {
+          "frame": 25,
+          "location_m": [
+            -2.024,
+            1.29919,
+            -0.20669
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            -202.4,
+            -129.919,
+            -20.669
+          ]
+        },
+        {
+          "frame": 26,
+          "location_m": [
+            -2.024,
+            1.29178,
+            -0.24856
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            -202.4,
+            -129.178,
+            -24.856
+          ]
+        },
+        {
+          "frame": 27,
+          "location_m": [
+            -2.024,
+            1.29176,
+            -0.29107
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -129.176,
+            -29.107
+          ]
+        },
+        {
+          "frame": 28,
+          "location_m": [
+            -2.024,
+            1.29912,
+            -0.33294
+          ],
+          "angle_deg": 100.0,
+          "location_ue_cm": [
+            -202.4,
+            -129.912,
+            -33.294
+          ]
+        },
+        {
+          "frame": 29,
+          "location_m": [
+            -2.024,
+            1.31363,
+            -0.37289
+          ],
+          "angle_deg": 110.0,
+          "location_ue_cm": [
+            -202.4,
+            -131.363,
+            -37.289
+          ]
+        },
+        {
+          "frame": 30,
+          "location_m": [
+            -2.024,
+            1.33487,
+            -0.40972
+          ],
+          "angle_deg": 120.0,
+          "location_ue_cm": [
+            -202.4,
+            -133.487,
+            -40.972
+          ]
+        },
+        {
+          "frame": 31,
+          "location_m": [
+            -2.024,
+            1.36218,
+            -0.4423
+          ],
+          "angle_deg": 130.0,
+          "location_ue_cm": [
+            -202.4,
+            -136.218,
+            -44.23
+          ]
+        },
+        {
+          "frame": 32,
+          "location_m": [
+            -2.024,
+            1.39472,
+            -0.46964
+          ],
+          "angle_deg": 140.0,
+          "location_ue_cm": [
+            -202.4,
+            -139.472,
+            -46.964
+          ]
+        },
+        {
+          "frame": 33,
+          "location_m": [
+            -2.024,
+            1.43153,
+            -0.49092
+          ],
+          "angle_deg": 150.0,
+          "location_ue_cm": [
+            -202.4,
+            -143.153,
+            -49.092
+          ]
+        },
+        {
+          "frame": 34,
+          "location_m": [
+            -2.024,
+            1.47147,
+            -0.50548
+          ],
+          "angle_deg": 160.0,
+          "location_ue_cm": [
+            -202.4,
+            -147.147,
+            -50.548
+          ]
+        },
+        {
+          "frame": 35,
+          "location_m": [
+            -2.024,
+            1.51333,
+            -0.51288
+          ],
+          "angle_deg": 170.0,
+          "location_ue_cm": [
+            -202.4,
+            -151.333,
+            -51.288
+          ]
+        },
+        {
+          "frame": 36,
+          "location_m": [
+            -2.024,
+            1.55584,
+            -0.51291
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            -202.4,
+            -155.584,
+            -51.291
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            1.55584,
+            0.55469
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            -202.4,
+            -155.584,
+            55.469
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            1.55584,
+            0.55469
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            -202.4,
+            -155.584,
+            55.469
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        -0.0,
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -1.0,
+        0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_RL_Inner": {
+      "type": "door",
+      "leg": "RL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_RL_Inner.fbx",
+      "socket": "SOCKET_GearDoor_RL_Inner",
+      "offset_m": [
+        -2.024,
+        1.1132,
+        0.42868
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        -111.32,
+        42.86832
+      ],
+      "hinge_axis": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -1.0,
+        0.0,
+        -0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        -90.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_rotation_deg": [
+        -90.0,
+        -0.0,
+        -0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -2.024,
+        1.1132,
+        0.42868
+      ],
+      "open_location_m": [
+        -2.024,
+        1.0912,
+        0.38028
+      ],
+      "deployed_location_m": [
+        -2.024,
+        1.0912,
+        0.38028
+      ],
+      "retracted_location_m": [
+        -2.024,
+        1.1132,
+        0.42868
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.0,
+        -0.022,
+        -0.0484
+      ],
+      "open_translation_ue_cm": [
+        0.0,
+        2.2,
+        -4.84
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -2.024,
+            1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -2.024,
+            1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -2.024,
+            1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -2.024,
+            1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -2.024,
+            1.09365,
+            0.38028
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.365,
+            38.028
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -2.024,
+            1.09853,
+            0.38028
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            -202.4,
+            -109.853,
+            38.028
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -2.024,
+            1.10342,
+            0.38028
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            -202.4,
+            -110.342,
+            38.028
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -2.024,
+            1.10831,
+            0.38028
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            -202.4,
+            -110.831,
+            38.028
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -2.024,
+            1.1132,
+            0.38028
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -111.32,
+            38.028
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -2.024,
+            1.1132,
+            0.39642
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -111.32,
+            39.642
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -2.024,
+            1.1132,
+            0.41255
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -111.32,
+            41.255
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            1.1132,
+            0.42868
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -111.32,
+            42.868
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        -0.707107,
+        -0.0,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.707107,
+        -0.0,
+        0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        0.707107,
+        -0.0,
+        0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_RL_Inner_B": {
+      "type": "door",
+      "leg": "RL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_RL_Inner_B.fbx",
+      "socket": "SOCKET_GearDoor_RL_Inner_B",
+      "offset_m": [
+        -2.024,
+        1.32396,
+        0.42868
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        -132.396,
+        42.86832
+      ],
+      "hinge_axis": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -1.0,
+        0.0,
+        -0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        -90.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_rotation_deg": [
+        -90.0,
+        -0.0,
+        -0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -2.024,
+        1.32396,
+        0.42868
+      ],
+      "open_location_m": [
+        -2.024,
+        1.0604,
+        0.35828
+      ],
+      "deployed_location_m": [
+        -2.024,
+        1.0604,
+        0.35828
+      ],
+      "retracted_location_m": [
+        -2.024,
+        1.32396,
+        0.42868
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.0,
+        -0.26356,
+        -0.0704
+      ],
+      "open_translation_ue_cm": [
+        0.0,
+        26.356,
+        -7.04
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            1.0604,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -106.04,
+            35.828
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            1.0604,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -106.04,
+            35.828
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            1.0604,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -106.04,
+            35.828
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -2.024,
+            1.11897,
+            0.35828
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            -202.4,
+            -111.897,
+            35.828
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -2.024,
+            1.17754,
+            0.35828
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            -202.4,
+            -117.754,
+            35.828
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -2.024,
+            1.23611,
+            0.35828
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            -202.4,
+            -123.611,
+            35.828
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -2.024,
+            1.29467,
+            0.35828
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            -202.4,
+            -129.467,
+            35.828
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -2.024,
+            1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -2.024,
+            1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -2.024,
+            1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -2.024,
+            1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -2.024,
+            1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -2.024,
+            1.32396,
+            0.38175
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -132.396,
+            38.175
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -2.024,
+            1.32396,
+            0.40522
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -132.396,
+            40.522
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            1.32396,
+            0.42868
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -132.396,
+            42.868
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        -0.707107,
+        -0.0,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.707107,
+        -0.0,
+        0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        0.707107,
+        -0.0,
+        0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_RL_Outer": {
+      "type": "door",
+      "leg": "RL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_RL_Outer.fbx",
+      "socket": "SOCKET_GearDoor_RL_Outer",
+      "offset_m": [
+        -2.024,
+        1.95624,
+        0.42868
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        -195.624,
+        42.86832
+      ],
+      "hinge_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "deployed_rotation_deg": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -2.024,
+        1.95624,
+        0.42868
+      ],
+      "open_location_m": [
+        -2.024,
+        1.97824,
+        0.38028
+      ],
+      "deployed_location_m": [
+        -2.024,
+        1.97824,
+        0.38028
+      ],
+      "retracted_location_m": [
+        -2.024,
+        1.95624,
+        0.42868
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.0,
+        0.022,
+        -0.0484
+      ],
+      "open_translation_ue_cm": [
+        0.0,
+        -2.2,
+        -4.84
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -2.024,
+            1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -2.024,
+            1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -2.024,
+            1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -2.024,
+            1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -2.024,
+            1.97579,
+            0.38028
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.579,
+            38.028
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -2.024,
+            1.97091,
+            0.38028
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            -202.4,
+            -197.091,
+            38.028
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -2.024,
+            1.96602,
+            0.38028
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            -202.4,
+            -196.602,
+            38.028
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -2.024,
+            1.96113,
+            0.38028
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            -202.4,
+            -196.113,
+            38.028
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -2.024,
+            1.95624,
+            0.38028
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -195.624,
+            38.028
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -2.024,
+            1.95624,
+            0.39642
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -195.624,
+            39.642
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -2.024,
+            1.95624,
+            0.41255
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -195.624,
+            41.255
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            1.95624,
+            0.42868
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -195.624,
+            42.868
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        0.707107,
+        0.0,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.707107,
+        0.0,
+        -0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        -0.707107,
+        0.0,
+        -0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_RL_Outer_B": {
+      "type": "door",
+      "leg": "RL",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_RL_Outer_B.fbx",
+      "socket": "SOCKET_GearDoor_RL_Outer_B",
+      "offset_m": [
+        -2.024,
+        1.74548,
+        0.42868
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        -174.548,
+        42.86832
+      ],
+      "hinge_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "deployed_rotation_deg": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -2.024,
+        1.74548,
+        0.42868
+      ],
+      "open_location_m": [
+        -2.024,
+        2.00904,
+        0.35828
+      ],
+      "deployed_location_m": [
+        -2.024,
+        2.00904,
+        0.35828
+      ],
+      "retracted_location_m": [
+        -2.024,
+        1.74548,
+        0.42868
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.0,
+        0.26356,
+        -0.0704
+      ],
+      "open_translation_ue_cm": [
+        0.0,
+        -26.356,
+        -7.04
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            2.00904,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -200.904,
+            35.828
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            2.00904,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -200.904,
+            35.828
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            2.00904,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            -200.904,
+            35.828
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -2.024,
+            1.95047,
+            0.35828
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            -202.4,
+            -195.047,
+            35.828
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -2.024,
+            1.8919,
+            0.35828
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            -202.4,
+            -189.19,
+            35.828
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -2.024,
+            1.83333,
+            0.35828
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            -202.4,
+            -183.333,
+            35.828
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -2.024,
+            1.77477,
+            0.35828
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            -202.4,
+            -177.477,
+            35.828
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -2.024,
+            1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -2.024,
+            1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -2.024,
+            1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -2.024,
+            1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -2.024,
+            1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -2.024,
+            1.74548,
+            0.38175
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -174.548,
+            38.175
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -2.024,
+            1.74548,
+            0.40522
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -174.548,
+            40.522
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            1.74548,
+            0.42868
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            -174.548,
+            42.868
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        0.707107,
+        0.0,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.707107,
+        0.0,
+        -0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        -0.707107,
+        0.0,
+        -0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_Gear_RR": {
+      "type": "gear",
+      "leg": "RR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_Gear_RR.fbx",
+      "socket": "SOCKET_Gear_RR",
+      "offset_m": [
+        -2.024,
+        -1.5136,
+        0.52108
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        151.36,
+        52.10832
+      ],
+      "hinge_axis": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -1.0,
+        0.0,
+        -0.0
+      ],
+      "deployed_angle_deg": 0.0,
+      "retracted_angle_deg": 180.0,
+      "deployed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        -180.0,
+        -0.0,
+        0.0
+      ],
+      "deployed_location_m": [
+        -2.024,
+        -1.5136,
+        0.52108
+      ],
+      "retracted_location_m": [
+        -2.024,
+        -1.55584,
+        0.55469
+      ],
+      "retracted_translation_m": [
+        0.0,
+        -0.04224,
+        0.03361
+      ],
+      "retracted_location_ue_cm": [
+        -202.4,
+        155.584,
+        55.46904
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        4.224,
+        3.36072
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            -1.5136,
+            0.52108
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            151.36,
+            52.108
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            -1.5136,
+            0.52108
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            151.36,
+            52.108
+          ]
+        },
+        {
+          "frame": 18,
+          "location_m": [
+            -2.024,
+            -1.5136,
+            -0.02698
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            151.36,
+            -2.698
+          ]
+        },
+        {
+          "frame": 19,
+          "location_m": [
+            -2.024,
+            -1.47173,
+            -0.03434
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            -202.4,
+            147.173,
+            -3.434
+          ]
+        },
+        {
+          "frame": 20,
+          "location_m": [
+            -2.024,
+            -1.43178,
+            -0.04886
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            -202.4,
+            143.178,
+            -4.886
+          ]
+        },
+        {
+          "frame": 21,
+          "location_m": [
+            -2.024,
+            -1.39495,
+            -0.07009
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            -202.4,
+            139.495,
+            -7.009
+          ]
+        },
+        {
+          "frame": 22,
+          "location_m": [
+            -2.024,
+            -1.36236,
+            -0.0974
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            -202.4,
+            136.236,
+            -9.74
+          ]
+        },
+        {
+          "frame": 23,
+          "location_m": [
+            -2.024,
+            -1.33502,
+            -0.12995
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            -202.4,
+            133.502,
+            -12.995
+          ]
+        },
+        {
+          "frame": 24,
+          "location_m": [
+            -2.024,
+            -1.31375,
+            -0.16675
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            -202.4,
+            131.375,
+            -16.675
+          ]
+        },
+        {
+          "frame": 25,
+          "location_m": [
+            -2.024,
+            -1.29919,
+            -0.20669
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            -202.4,
+            129.919,
+            -20.669
+          ]
+        },
+        {
+          "frame": 26,
+          "location_m": [
+            -2.024,
+            -1.29178,
+            -0.24856
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            -202.4,
+            129.178,
+            -24.856
+          ]
+        },
+        {
+          "frame": 27,
+          "location_m": [
+            -2.024,
+            -1.29176,
+            -0.29107
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            129.176,
+            -29.107
+          ]
+        },
+        {
+          "frame": 28,
+          "location_m": [
+            -2.024,
+            -1.29912,
+            -0.33294
+          ],
+          "angle_deg": 100.0,
+          "location_ue_cm": [
+            -202.4,
+            129.912,
+            -33.294
+          ]
+        },
+        {
+          "frame": 29,
+          "location_m": [
+            -2.024,
+            -1.31363,
+            -0.37289
+          ],
+          "angle_deg": 110.0,
+          "location_ue_cm": [
+            -202.4,
+            131.363,
+            -37.289
+          ]
+        },
+        {
+          "frame": 30,
+          "location_m": [
+            -2.024,
+            -1.33487,
+            -0.40972
+          ],
+          "angle_deg": 120.0,
+          "location_ue_cm": [
+            -202.4,
+            133.487,
+            -40.972
+          ]
+        },
+        {
+          "frame": 31,
+          "location_m": [
+            -2.024,
+            -1.36218,
+            -0.4423
+          ],
+          "angle_deg": 130.0,
+          "location_ue_cm": [
+            -202.4,
+            136.218,
+            -44.23
+          ]
+        },
+        {
+          "frame": 32,
+          "location_m": [
+            -2.024,
+            -1.39472,
+            -0.46964
+          ],
+          "angle_deg": 140.0,
+          "location_ue_cm": [
+            -202.4,
+            139.472,
+            -46.964
+          ]
+        },
+        {
+          "frame": 33,
+          "location_m": [
+            -2.024,
+            -1.43153,
+            -0.49092
+          ],
+          "angle_deg": 150.0,
+          "location_ue_cm": [
+            -202.4,
+            143.153,
+            -49.092
+          ]
+        },
+        {
+          "frame": 34,
+          "location_m": [
+            -2.024,
+            -1.47147,
+            -0.50548
+          ],
+          "angle_deg": 160.0,
+          "location_ue_cm": [
+            -202.4,
+            147.147,
+            -50.548
+          ]
+        },
+        {
+          "frame": 35,
+          "location_m": [
+            -2.024,
+            -1.51333,
+            -0.51288
+          ],
+          "angle_deg": 170.0,
+          "location_ue_cm": [
+            -202.4,
+            151.333,
+            -51.288
+          ]
+        },
+        {
+          "frame": 36,
+          "location_m": [
+            -2.024,
+            -1.55584,
+            -0.51291
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            -202.4,
+            155.584,
+            -51.291
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            -1.55584,
+            0.55469
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            -202.4,
+            155.584,
+            55.469
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            -1.55584,
+            0.55469
+          ],
+          "angle_deg": 180.0,
+          "location_ue_cm": [
+            -202.4,
+            155.584,
+            55.469
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        -0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        1.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_RR_Outer": {
+      "type": "door",
+      "leg": "RR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_RR_Outer.fbx",
+      "socket": "SOCKET_GearDoor_RR_Outer",
+      "offset_m": [
+        -2.024,
+        -1.95624,
+        0.42868
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        195.624,
+        42.86832
+      ],
+      "hinge_axis": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -1.0,
+        0.0,
+        -0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        -90.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_rotation_deg": [
+        -90.0,
+        -0.0,
+        -0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -2.024,
+        -1.95624,
+        0.42868
+      ],
+      "open_location_m": [
+        -2.024,
+        -1.97824,
+        0.38028
+      ],
+      "deployed_location_m": [
+        -2.024,
+        -1.97824,
+        0.38028
+      ],
+      "retracted_location_m": [
+        -2.024,
+        -1.95624,
+        0.42868
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.0,
+        -0.022,
+        -0.0484
+      ],
+      "open_translation_ue_cm": [
+        0.0,
+        2.2,
+        -4.84
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            -1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            -1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            -1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -2.024,
+            -1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -2.024,
+            -1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -2.024,
+            -1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -2.024,
+            -1.97824,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            197.824,
+            38.028
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -2.024,
+            -1.97579,
+            0.38028
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            -202.4,
+            197.579,
+            38.028
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -2.024,
+            -1.97091,
+            0.38028
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            -202.4,
+            197.091,
+            38.028
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -2.024,
+            -1.96602,
+            0.38028
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            -202.4,
+            196.602,
+            38.028
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -2.024,
+            -1.96113,
+            0.38028
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            -202.4,
+            196.113,
+            38.028
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -2.024,
+            -1.95624,
+            0.38028
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            195.624,
+            38.028
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -2.024,
+            -1.95624,
+            0.39642
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            195.624,
+            39.642
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -2.024,
+            -1.95624,
+            0.41255
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            195.624,
+            41.255
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            -1.95624,
+            0.42868
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            195.624,
+            42.868
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        -0.707107,
+        -0.0,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.707107,
+        -0.0,
+        0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        0.707107,
+        -0.0,
+        0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_RR_Outer_B": {
+      "type": "door",
+      "leg": "RR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_RR_Outer_B.fbx",
+      "socket": "SOCKET_GearDoor_RR_Outer_B",
+      "offset_m": [
+        -2.024,
+        -1.74548,
+        0.42868
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        174.548,
+        42.86832
+      ],
+      "hinge_axis": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "hinge_axis_ue": [
+        -1.0,
+        0.0,
+        -0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        -90.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_rotation_deg": [
+        -90.0,
+        -0.0,
+        -0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -2.024,
+        -1.74548,
+        0.42868
+      ],
+      "open_location_m": [
+        -2.024,
+        -2.00904,
+        0.35828
+      ],
+      "deployed_location_m": [
+        -2.024,
+        -2.00904,
+        0.35828
+      ],
+      "retracted_location_m": [
+        -2.024,
+        -1.74548,
+        0.42868
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.0,
+        -0.26356,
+        -0.0704
+      ],
+      "open_translation_ue_cm": [
+        0.0,
+        26.356,
+        -7.04
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            -2.00904,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            200.904,
+            35.828
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            -2.00904,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            200.904,
+            35.828
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            -2.00904,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            200.904,
+            35.828
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -2.024,
+            -1.95047,
+            0.35828
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            -202.4,
+            195.047,
+            35.828
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -2.024,
+            -1.8919,
+            0.35828
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            -202.4,
+            189.19,
+            35.828
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -2.024,
+            -1.83333,
+            0.35828
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            -202.4,
+            183.333,
+            35.828
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -2.024,
+            -1.77477,
+            0.35828
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            -202.4,
+            177.477,
+            35.828
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -2.024,
+            -1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -2.024,
+            -1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -2.024,
+            -1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -2.024,
+            -1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -2.024,
+            -1.74548,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            174.548,
+            35.828
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -2.024,
+            -1.74548,
+            0.38175
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            174.548,
+            38.175
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -2.024,
+            -1.74548,
+            0.40522
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            174.548,
+            40.522
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            -1.74548,
+            0.42868
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            174.548,
+            42.868
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        -0.707107,
+        -0.0,
+        -0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        0.707107,
+        -0.0,
+        0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        0.707107,
+        -0.0,
+        0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_RR_Inner": {
+      "type": "door",
+      "leg": "RR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_RR_Inner.fbx",
+      "socket": "SOCKET_GearDoor_RR_Inner",
+      "offset_m": [
+        -2.024,
+        -1.1132,
+        0.42868
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        111.32,
+        42.86832
+      ],
+      "hinge_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "deployed_rotation_deg": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -2.024,
+        -1.1132,
+        0.42868
+      ],
+      "open_location_m": [
+        -2.024,
+        -1.0912,
+        0.38028
+      ],
+      "deployed_location_m": [
+        -2.024,
+        -1.0912,
+        0.38028
+      ],
+      "retracted_location_m": [
+        -2.024,
+        -1.1132,
+        0.42868
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.0,
+        0.022,
+        -0.0484
+      ],
+      "open_translation_ue_cm": [
+        0.0,
+        -2.2,
+        -4.84
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            -1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            -1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            -1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -2.024,
+            -1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -2.024,
+            -1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -2.024,
+            -1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -2.024,
+            -1.0912,
+            0.38028
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            109.12,
+            38.028
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -2.024,
+            -1.09365,
+            0.38028
+          ],
+          "angle_deg": 80.0,
+          "location_ue_cm": [
+            -202.4,
+            109.365,
+            38.028
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -2.024,
+            -1.09853,
+            0.38028
+          ],
+          "angle_deg": 60.0,
+          "location_ue_cm": [
+            -202.4,
+            109.853,
+            38.028
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -2.024,
+            -1.10342,
+            0.38028
+          ],
+          "angle_deg": 40.0,
+          "location_ue_cm": [
+            -202.4,
+            110.342,
+            38.028
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -2.024,
+            -1.10831,
+            0.38028
+          ],
+          "angle_deg": 20.0,
+          "location_ue_cm": [
+            -202.4,
+            110.831,
+            38.028
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -2.024,
+            -1.1132,
+            0.38028
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            111.32,
+            38.028
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -2.024,
+            -1.1132,
+            0.39642
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            111.32,
+            39.642
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -2.024,
+            -1.1132,
+            0.41255
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            111.32,
+            41.255
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            -1.1132,
+            0.42868
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            111.32,
+            42.868
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        0.707107,
+        0.0,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.707107,
+        0.0,
+        -0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        -0.707107,
+        0.0,
+        -0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "SM_LoanSkiff_C2_GearDoor_RR_Inner_B": {
+      "type": "door",
+      "leg": "RR",
+      "fbx": "/workspace/sp_art/skiff_model/retractable_c2/SM_LoanSkiff_C2_GearDoor_RR_Inner_B.fbx",
+      "socket": "SOCKET_GearDoor_RR_Inner_B",
+      "offset_m": [
+        -2.024,
+        -1.32396,
+        0.42868
+      ],
+      "offset_ue_cm": [
+        -202.4,
+        132.396,
+        42.86832
+      ],
+      "hinge_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "hinge_axis_ue": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "door_closed_angle_deg": 0.0,
+      "door_open_angle_deg": 90.0,
+      "door_closed_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "door_open_rotation_deg": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "deployed_rotation_deg": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "retracted_rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "closed_location_m": [
+        -2.024,
+        -1.32396,
+        0.42868
+      ],
+      "open_location_m": [
+        -2.024,
+        -1.0604,
+        0.35828
+      ],
+      "deployed_location_m": [
+        -2.024,
+        -1.0604,
+        0.35828
+      ],
+      "retracted_location_m": [
+        -2.024,
+        -1.32396,
+        0.42868
+      ],
+      "retracted_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "retracted_translation_ue_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_translation_m": [
+        0.0,
+        0.26356,
+        -0.0704
+      ],
+      "open_translation_ue_cm": [
+        0.0,
+        -26.356,
+        -7.04
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mechanism": "Hinged door panel; drops slightly and moves beyond the bay edge while opening",
+      "keyframes": [
+        {
+          "frame": 1,
+          "location_m": [
+            -2.024,
+            -1.0604,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            106.04,
+            35.828
+          ]
+        },
+        {
+          "frame": 10,
+          "location_m": [
+            -2.024,
+            -1.0604,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            106.04,
+            35.828
+          ]
+        },
+        {
+          "frame": 48,
+          "location_m": [
+            -2.024,
+            -1.0604,
+            0.35828
+          ],
+          "angle_deg": 90.0,
+          "location_ue_cm": [
+            -202.4,
+            106.04,
+            35.828
+          ]
+        },
+        {
+          "frame": 49,
+          "location_m": [
+            -2.024,
+            -1.11897,
+            0.35828
+          ],
+          "angle_deg": 70.0,
+          "location_ue_cm": [
+            -202.4,
+            111.897,
+            35.828
+          ]
+        },
+        {
+          "frame": 50,
+          "location_m": [
+            -2.024,
+            -1.17754,
+            0.35828
+          ],
+          "angle_deg": 50.0,
+          "location_ue_cm": [
+            -202.4,
+            117.754,
+            35.828
+          ]
+        },
+        {
+          "frame": 51,
+          "location_m": [
+            -2.024,
+            -1.23611,
+            0.35828
+          ],
+          "angle_deg": 30.0,
+          "location_ue_cm": [
+            -202.4,
+            123.611,
+            35.828
+          ]
+        },
+        {
+          "frame": 52,
+          "location_m": [
+            -2.024,
+            -1.29467,
+            0.35828
+          ],
+          "angle_deg": 10.0,
+          "location_ue_cm": [
+            -202.4,
+            129.467,
+            35.828
+          ]
+        },
+        {
+          "frame": 53,
+          "location_m": [
+            -2.024,
+            -1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 54,
+          "location_m": [
+            -2.024,
+            -1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 55,
+          "location_m": [
+            -2.024,
+            -1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 56,
+          "location_m": [
+            -2.024,
+            -1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 57,
+          "location_m": [
+            -2.024,
+            -1.32396,
+            0.35828
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            132.396,
+            35.828
+          ]
+        },
+        {
+          "frame": 58,
+          "location_m": [
+            -2.024,
+            -1.32396,
+            0.38175
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            132.396,
+            38.175
+          ]
+        },
+        {
+          "frame": 59,
+          "location_m": [
+            -2.024,
+            -1.32396,
+            0.40522
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            132.396,
+            40.522
+          ]
+        },
+        {
+          "frame": 60,
+          "location_m": [
+            -2.024,
+            -1.32396,
+            0.42868
+          ],
+          "angle_deg": 0.0,
+          "location_ue_cm": [
+            -202.4,
+            132.396,
+            42.868
+          ]
+        }
+      ],
+      "deployed_quaternion_wxyz": [
+        0.707107,
+        0.707107,
+        0.0,
+        0.0
+      ],
+      "retracted_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deployed_quaternion_ue_xyzw": [
+        -0.707107,
+        0.0,
+        -0.0,
+        0.707107
+      ],
+      "retracted_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "door_open_quaternion_ue_xyzw": [
+        -0.707107,
+        0.0,
+        -0.0,
+        0.707107
+      ],
+      "door_closed_quaternion_ue_xyzw": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "bays": {
+    "FL": {
+      "min_m": [
+        -0.17864,
+        0.8536,
+        0.396
+      ],
+      "max_m": [
+        0.6644,
+        2.2968,
+        1.13344
+      ],
+      "depth_m": 0.73744
+    },
+    "FR": {
+      "min_m": [
+        -0.17864,
+        -2.2968,
+        0.396
+      ],
+      "max_m": [
+        0.6644,
+        -0.8536,
+        1.13344
+      ],
+      "depth_m": 0.73744
+    },
+    "RL": {
+      "min_m": [
+        -2.7456,
+        1.1132,
+        0.40867
+      ],
+      "max_m": [
+        -1.3024,
+        1.95624,
+        1.1357
+      ],
+      "depth_m": 0.72703
+    },
+    "RR": {
+      "min_m": [
+        -2.7456,
+        -1.95624,
+        0.40867
+      ],
+      "max_m": [
+        -1.3024,
+        -1.1132,
+        1.1357
+      ],
+      "depth_m": 0.72703
+    }
+  },
+  "uniform_scale": 0.88,
+  "scale": {
+    "applied_to_mesh_vertices": true,
+    "object_scale": [
+      1,
+      1,
+      1
+    ],
+    "origin": "hull origin (0,0,0)",
+    "exception": "Cockpit seats, canopy and surrounding upper cockpit retain original interior dimensions because uniform scaling left insufficient headroom."
+  },
+  "animation": {
+    "fps": 30,
+    "start_frame": 1,
+    "end_frame": 60,
+    "interpolation": "linear"
+  },
+  "sockets": {
+    "SOCKET_Canopy": {
+      "location_m": [
+        1.8956,
+        0.0,
+        1.594
+      ],
+      "location_ue_cm": [
+        189.56,
+        -0.0,
+        159.4
+      ]
+    },
+    "SOCKET_Cargo_Slot_01": {
+      "location_m": [
+        -2.4464,
+        0.0,
+        1.1704
+      ],
+      "location_ue_cm": [
+        -244.64,
+        -0.0,
+        117.04
+      ]
+    },
+    "SOCKET_Cargo_Slot_02": {
+      "location_m": [
+        -3.4496,
+        0.0,
+        1.1704
+      ],
+      "location_ue_cm": [
+        -344.96,
+        -0.0,
+        117.04
+      ]
+    },
+    "SOCKET_Fan_FL": {
+      "location_m": [
+        1.276,
+        1.6984,
+        1.1352
+      ],
+      "location_ue_cm": [
+        127.6,
+        -169.84,
+        113.52
+      ]
+    },
+    "SOCKET_Fan_FR": {
+      "location_m": [
+        1.276,
+        -1.6984,
+        1.1352
+      ],
+      "location_ue_cm": [
+        127.6,
+        169.84,
+        113.52
+      ]
+    },
+    "SOCKET_Fan_ML": {
+      "location_m": [
+        0.0352,
+        3.256,
+        0.6688
+      ],
+      "location_ue_cm": [
+        3.52,
+        -325.6,
+        66.88
+      ]
+    },
+    "SOCKET_Fan_MR": {
+      "location_m": [
+        0.0352,
+        -3.256,
+        0.6688
+      ],
+      "location_ue_cm": [
+        3.52,
+        325.6,
+        66.88
+      ]
+    },
+    "SOCKET_Fan_RL": {
+      "location_m": [
+        -1.144,
+        3.476,
+        0.6512
+      ],
+      "location_ue_cm": [
+        -114.4,
+        -347.6,
+        65.12
+      ]
+    },
+    "SOCKET_Fan_RR": {
+      "location_m": [
+        -1.144,
+        -3.476,
+        0.6512
+      ],
+      "location_ue_cm": [
+        -114.4,
+        347.6,
+        65.12
+      ]
+    },
+    "SOCKET_GearDoor_FL_Aft": {
+      "location_m": [
+        -0.17864,
+        1.5752,
+        0.396
+      ],
+      "location_ue_cm": [
+        -17.864,
+        -157.52,
+        39.6
+      ]
+    },
+    "SOCKET_GearDoor_FL_Aft_B": {
+      "location_m": [
+        0.03212,
+        1.5752,
+        0.396
+      ],
+      "location_ue_cm": [
+        3.212,
+        -157.52,
+        39.6
+      ]
+    },
+    "SOCKET_GearDoor_FL_Fore": {
+      "location_m": [
+        0.6644,
+        1.5752,
+        0.396
+      ],
+      "location_ue_cm": [
+        66.44,
+        -157.52,
+        39.6
+      ]
+    },
+    "SOCKET_GearDoor_FL_Fore_B": {
+      "location_m": [
+        0.45364,
+        1.5752,
+        0.396
+      ],
+      "location_ue_cm": [
+        45.364,
+        -157.52,
+        39.6
+      ]
+    },
+    "SOCKET_GearDoor_FR_Aft": {
+      "location_m": [
+        -0.17864,
+        -1.5752,
+        0.396
+      ],
+      "location_ue_cm": [
+        -17.864,
+        157.52,
+        39.6
+      ]
+    },
+    "SOCKET_GearDoor_FR_Aft_B": {
+      "location_m": [
+        0.03212,
+        -1.5752,
+        0.396
+      ],
+      "location_ue_cm": [
+        3.212,
+        157.52,
+        39.6
+      ]
+    },
+    "SOCKET_GearDoor_FR_Fore": {
+      "location_m": [
+        0.6644,
+        -1.5752,
+        0.396
+      ],
+      "location_ue_cm": [
+        66.44,
+        157.52,
+        39.6
+      ]
+    },
+    "SOCKET_GearDoor_FR_Fore_B": {
+      "location_m": [
+        0.45364,
+        -1.5752,
+        0.396
+      ],
+      "location_ue_cm": [
+        45.364,
+        157.52,
+        39.6
+      ]
+    },
+    "SOCKET_GearDoor_RL_Inner": {
+      "location_m": [
+        -2.024,
+        1.1132,
+        0.42869
+      ],
+      "location_ue_cm": [
+        -202.4,
+        -111.32,
+        42.869
+      ]
+    },
+    "SOCKET_GearDoor_RL_Inner_B": {
+      "location_m": [
+        -2.024,
+        1.32396,
+        0.42869
+      ],
+      "location_ue_cm": [
+        -202.4,
+        -132.396,
+        42.869
+      ]
+    },
+    "SOCKET_GearDoor_RL_Outer": {
+      "location_m": [
+        -2.024,
+        1.95624,
+        0.42869
+      ],
+      "location_ue_cm": [
+        -202.4,
+        -195.624,
+        42.869
+      ]
+    },
+    "SOCKET_GearDoor_RL_Outer_B": {
+      "location_m": [
+        -2.024,
+        1.74548,
+        0.42869
+      ],
+      "location_ue_cm": [
+        -202.4,
+        -174.548,
+        42.869
+      ]
+    },
+    "SOCKET_GearDoor_RR_Inner": {
+      "location_m": [
+        -2.024,
+        -1.1132,
+        0.42869
+      ],
+      "location_ue_cm": [
+        -202.4,
+        111.32,
+        42.869
+      ]
+    },
+    "SOCKET_GearDoor_RR_Inner_B": {
+      "location_m": [
+        -2.024,
+        -1.32396,
+        0.42869
+      ],
+      "location_ue_cm": [
+        -202.4,
+        132.396,
+        42.869
+      ]
+    },
+    "SOCKET_GearDoor_RR_Outer": {
+      "location_m": [
+        -2.024,
+        -1.95624,
+        0.42869
+      ],
+      "location_ue_cm": [
+        -202.4,
+        195.624,
+        42.869
+      ]
+    },
+    "SOCKET_GearDoor_RR_Outer_B": {
+      "location_m": [
+        -2.024,
+        -1.74548,
+        0.42869
+      ],
+      "location_ue_cm": [
+        -202.4,
+        174.548,
+        42.869
+      ]
+    },
+    "SOCKET_Gear_FL": {
+      "location_m": [
+        0.264,
+        1.5752,
+        0.4664
+      ],
+      "location_ue_cm": [
+        26.4,
+        -157.52,
+        46.64
+      ]
+    },
+    "SOCKET_Gear_FR": {
+      "location_m": [
+        0.264,
+        -1.5752,
+        0.4664
+      ],
+      "location_ue_cm": [
+        26.4,
+        157.52,
+        46.64
+      ]
+    },
+    "SOCKET_Gear_RL": {
+      "location_m": [
+        -2.024,
+        1.5136,
+        0.52109
+      ],
+      "location_ue_cm": [
+        -202.4,
+        -151.36,
+        52.109
+      ]
+    },
+    "SOCKET_Gear_RR": {
+      "location_m": [
+        -2.024,
+        -1.5136,
+        0.52109
+      ],
+      "location_ue_cm": [
+        -202.4,
+        151.36,
+        52.109
+      ]
+    },
+    "SOCKET_Seat_CoPilot": {
+      "location_m": [
+        1.1616,
+        0.0,
+        1.0296
+      ],
+      "location_ue_cm": [
+        116.16,
+        -0.0,
+        102.96
+      ]
+    },
+    "SOCKET_Seat_Pilot": {
+      "location_m": [
+        2.1296,
+        0.0,
+        0.924
+      ],
+      "location_ue_cm": [
+        212.96,
+        -0.0,
+        92.4
+      ]
+    },
+    "SOCKET_WingLocker_L": {
+      "location_m": [
+        -0.308,
+        1.408,
+        1.2672
+      ],
+      "location_ue_cm": [
+        -30.8,
+        -140.8,
+        126.72
+      ]
+    },
+    "SOCKET_WingLocker_R": {
+      "location_m": [
+        -0.308,
+        -1.408,
+        1.2672
+      ],
+      "location_ue_cm": [
+        -30.8,
+        140.8,
+        126.72
+      ]
+    }
+  },
+  "bounds": {
+    "deployed": {
+      "min_m": [
+        -4.76432,
+        -4.697,
+        -1e-05
+      ],
+      "max_m": [
+        4.35338,
+        4.697,
+        2.816
+      ],
+      "size_m": [
+        9.1177,
+        9.394,
+        2.81601
+      ],
+      "size_ue_cm": [
+        911.77,
+        939.4,
+        281.601
+      ]
+    },
+    "retracted": {
+      "min_m": [
+        -4.76432,
+        -4.697,
+        0.209
+      ],
+      "max_m": [
+        4.35338,
+        4.697,
+        2.816
+      ],
+      "size_m": [
+        9.1177,
+        9.394,
+        2.607
+      ],
+      "size_ue_cm": [
+        911.77,
+        939.4,
+        260.7
+      ]
+    }
+  },
+  "blend": "/workspace/sp_art/skiff_model/SM_LoanSkiff_C2_Retractable.blend",
+  "verification": {
+    "intersections": {
+      "sampled_frames": [
+        1.0,
+        2.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        12.0,
+        14.0,
+        16.0,
+        18.0,
+        20.0,
+        22.0,
+        24.0,
+        26.0,
+        28.0,
+        30.0,
+        32.0,
+        34.0,
+        36.0,
+        38.0,
+        40.0,
+        42.0,
+        44.0,
+        46.0,
+        48.0,
+        50.0,
+        52.0,
+        54.0,
+        56.0,
+        58.0,
+        60.0
+      ],
+      "frames_with_intersections": 0,
+      "deployed_intersections": 0,
+      "retracted_intersections": 0,
+      "method": "BVH surface overlap between hull and moving parts, and between each leg and its doors."
+    },
+    "retracted_visibility": {
+      "side": {
+        "vertices": 3920,
+        "exposed_ray_results": 0
+      },
+      "front": {
+        "vertices": 3920,
+        "exposed_ray_results": 0
+      }
+    },
+    "cockpit": {
+      "pilot": {
+        "pilot_standing_height_m": 1.8,
+        "assumed_seated_height_m": 0.954,
+        "cushion_to_canopy_m": 1.0905,
+        "minimum_head_clearance_m": 0.1379,
+        "width_at_55cm_above_cushion_m": 1.3247,
+        "uniform_scale_headroom_m": 0.9629,
+        "original_headroom_m": 1.09425
+      },
+      "copilot": {
+        "pilot_standing_height_m": 1.8,
+        "assumed_seated_height_m": 0.954,
+        "cushion_to_canopy_m": 1.1135,
+        "minimum_head_clearance_m": 0.1593,
+        "width_at_55cm_above_cushion_m": 1.3472,
+        "uniform_scale_headroom_m": 0.9629,
+        "original_headroom_m": 1.09425
+      }
+    },
+    "cargo": {
+      "standard_ship_crate_defined": false,
+      "reference": "Ashwake loot crates",
+      "two_small_crates_74x48x36_cm": [
+        {
+          "center_x_m": -2.5,
+          "size_xyz_m": [
+            0.48,
+            0.74,
+            0.36
+          ],
+          "base_z_m": 1.1792,
+          "intersections": 0
+        },
+        {
+          "center_x_m": -3.45,
+          "size_xyz_m": [
+            0.48,
+            0.74,
+            0.36
+          ],
+          "base_z_m": 1.1792,
+          "intersections": 0
+        }
+      ],
+      "notes": "One small crate fits centered on Cargo_Slot_02. No tested crate fits centered on Cargo_Slot_01, which is close to the forward cargo wall. Two small crates fit simultaneously if placed across the bed and shifted rearward. One medium 115x69x50 cm crate fits lengthwise within the bed. Large 176x92x70 cm crates do not fit."
+    },
+    "landing_support": {
+      "estimated_cg_x_m": 0.0352,
+      "front_gear_x_m": 0.264,
+      "rear_gear_x_m": -2.024
+    },
+    "fbx_reimported_files": 21
+  }
+}
