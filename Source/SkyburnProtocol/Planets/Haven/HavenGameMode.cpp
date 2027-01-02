@@ -265,7 +265,7 @@ bool AHavenGameMode::RespawnPlayerShipOnPad(APlayerController* Player,FName PadI
 #if !UE_BUILD_SHIPPING
 static FAutoConsoleCommandWithWorldAndArgs GHavenSpawnOnPad(
 	TEXT("Haven.SpawnOnPad"),
-	TEXT("Dev only. Respawn the local player's ship centered on a Haven pad. Usage: Haven.SpawnOnPad I-01..I-10|O-01..O-15"),
+	TEXT("Dev only. Respawn the local player's ship centered on a Haven pad. Usage: Haven.SpawnOnPad I-01..I-10|O-01..O-14"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args,UWorld* World)
 	{
 		if (!World || Args.Num()<1) return;

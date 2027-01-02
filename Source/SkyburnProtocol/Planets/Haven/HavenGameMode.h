@@ -17,7 +17,7 @@ class SKYBURNPROTOCOL_API AHavenGameMode : public ASkyburnProtocolGameMode
 public:
 	AHavenGameMode();
 
-	static constexpr int32 HavenMaxPlayers = 25;
+	static constexpr int32 HavenMaxPlayers = 24;
 
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void BeginPlay() override;
