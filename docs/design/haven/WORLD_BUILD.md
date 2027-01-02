@@ -6,7 +6,7 @@ This pass creates a **new** map, `/Game/Maps/L_Haven_Island`. Existing `/Game/Ma
 
 Approved design notes live on `cursor/haven-safe-zone-design-796a` in `docs/design/haven/HAVEN_PLAN.md`. Austin's later layout call replaces Dock Row: Haven has ships, not boats. The south-east shore is **outdoor hangars**. The east district is **indoor hangars**. Hangar roofs carry extra landing pads.
 
-Haven is multiplayer and must hold **50 players**, each possibly with a ship. The greybox provides **60 numbered landing spots**.
+Haven is multiplayer and holds **25 players** (session cap MaxPlayers=25), each possibly with a ship. The island provides **25 numbered landing spots** (5 indoor pads I-01..I-05 inside the 120 m circular hangar dome + 20 outdoor pads O-01..O-20 on the SE shore).
 
 Haven rules for this hub: real-money cosmetics, scrip casino, and quests. No selling. No cargo banking. No combat.
 
@@ -66,7 +66,7 @@ Units are Unreal centimeters. North is **+Y**. East is **+X**. Sea level is **Z 
 | Measure | Value |
 | --- | --- |
 | Island diameter | **800 m** (radius 40000 cm, warped coast) |
-| Previous greybox diameter | 680 m. Grown only as needed for 60 Holdfast pads and 50-player walk space |
+| Previous greybox diameter | 680 m. Sized for 25 ships (5 indoor circular dome pads + 20 outdoor SE shore pads) and 25-player walk space |
 | Landscape coverage | **1008 m** at scale `200, 200, 100` |
 | Plaza Market | radius 7200 cm (**144 m** across) |
 | Ring road | radius 9800 cm, width 1400 cm |
@@ -82,7 +82,7 @@ Holdfast is the largest ship class: about **14 m long, 8 m wide**. Every pad is 
 | Indoor fly-in bays | **20** | `I-01` … `I-20` | Four enclosed halls on the east, 5 bays each. Big doors. Ships fly in. |
 | Outdoor open pads | **28** | `O-01` … `O-28` | South-east waterfront apron, 7×4 grid, open-air bays |
 | Rooftop pads | **12** | `R-01` … `R-12` | Three pads on each hangar roof. Stairs and a lift per hall |
-| **Total** | **60** | | Headroom above 50 ships |
+| **Total** | **25** | | 5 indoor (120 m dome, I-01..I-05) + 20 outdoor (SE shore, O-01..O-20) matching 25-player session cap |
 
 Players choose indoor, outdoor, or rooftop. Approach lanes keep taxiing ships off the pad rows.
 

@@ -321,6 +321,19 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 				CameraBoom->SetRelativeRotation(FRotator(-12.f, 0.f, 0.f));
 				CameraBoom->bDoCollisionTest = false;
 			}
+			// Root box stays for world flight collision; ignore pawns so the oversized box never pushes/floats the pilot.
+			// HullMesh blocks pawns directly with complex-as-simple collision so the ship is solid and enterable.
+			Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+			if (UBodySetup* Body = SingleSkiff->GetBodySetup())
+			{
+				Body->CollisionTraceFlag = CTF_UseComplexAsSimple;
+			}
+			HullMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			HullMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+			HullMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+			HullMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+			HullMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+			HullMesh->RecreatePhysicsState();
 			return;
 		}
 		if (UStaticMesh* HullPart = TryPart(TEXT("Hull")))
