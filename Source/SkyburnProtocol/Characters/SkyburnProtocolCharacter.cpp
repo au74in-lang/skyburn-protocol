@@ -39,6 +39,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/MeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
@@ -87,9 +88,10 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = 255.f;
+	CameraBoom->TargetArmLength = ShooterArmLength;
 	CameraBoom->bUsePawnControlRotation = true;
-	CameraBoom->SocketOffset = FVector(0.f, 70.f, 55.f);
+	CameraBoom->SetRelativeLocation(FVector(0.f, 0.f, ShooterCameraPivotHeight));
+	CameraBoom->SocketOffset = ShooterSocketOffset;
 	CameraBoom->bEnableCameraLag = false;
 	CameraBoom->bEnableCameraRotationLag = false;
 	CameraBoom->CameraLagSpeed = 0.f;
@@ -101,16 +103,16 @@ ASkyburnProtocolCharacter::ASkyburnProtocolCharacter()
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
-	FollowCamera->SetFieldOfView(SkyburnProtocolConstants::DefaultCameraFOV);
+	FollowCamera->SetFieldOfView(ShooterBaseFOV);
 
 	FirstPersonCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
 	FirstPersonCamera->SetupAttachment(GetCapsuleComponent());
 	FirstPersonCamera->SetRelativeLocation(FVector(0.f, 0.f, 64.f));
 	FirstPersonCamera->bUsePawnControlRotation = true;
 	FirstPersonCamera->SetActive(false);
-	FirstPersonCamera->SetFieldOfView(SkyburnProtocolConstants::DefaultCameraFOV);
+	FirstPersonCamera->SetFieldOfView(ShooterBaseFOV);
 
-	CameraFOV = SkyburnProtocolConstants::DefaultCameraFOV;
+	CameraFOV = ShooterBaseFOV;
 	HeadBob = ESkyburnProtocolHeadBob::None;
 
 	VaultComponent = CreateDefaultSubobject<UVaultComponent>(TEXT("VaultComponent"));
@@ -188,6 +190,12 @@ void ASkyburnProtocolCharacter::UpdateLocomotionClip()
 
 void ASkyburnProtocolCharacter::CaptureManualCameraSettings()
 {
+	// The data-driven shooter camera replaces the previous Blueprint/manual camera settings.
+	if (CameraBoom && FollowCamera)
+	{
+		CameraFOV = ShooterBaseFOV;
+		return;
+	}
 	if (!bUseManualCameraSettings || bManualCameraCaptured || !CameraBoom || !FollowCamera)
 	{
 		return;
@@ -214,18 +222,13 @@ void ASkyburnProtocolCharacter::BeginPlay()
 	if (USkyburnProtocolGameInstance* GI = Cast<USkyburnProtocolGameInstance>(GetGameInstance()))
 	{
 		HeadBob = static_cast<ESkyburnProtocolHeadBob>(FMath::Clamp(GI->SavedHeadBob, 0, 2));
-		if (!GI->bCameraFOV110Applied)
+		if (!GI->bShooterCameraFOV90Applied || !FMath::IsNearlyEqual(GI->SavedCameraFOV, ShooterBaseFOV))
 		{
-			GI->SavedCameraFOV = 110.f;
-			GI->bCameraFOV110Applied = true;
+			GI->SavedCameraFOV = ShooterBaseFOV;
+			GI->bShooterCameraFOV90Applied = true;
 			GI->SaveConfig();
 		}
-		CameraFOV = FMath::Clamp(GI->SavedCameraFOV, SkyburnProtocolConstants::MinCameraFOV, SkyburnProtocolConstants::MaxCameraFOV);
-		if (bUseManualCameraSettings && FollowCamera)
-		{
-			// Manual camera: the FOV set on the FollowCamera component wins over the saved setting.
-			CameraFOV = FollowCamera->FieldOfView;
-		}
+		CameraFOV = ShooterBaseFOV;
 		CameraPreset = GI->SavedCameraPreset == 0 ? 0 : 1;
 		// Released game: framing is fixed to the xQc preset; only dev builds may use the classic preset.
 		if (!GI->bShowDevCameraOptions) { CameraPreset = 1; }
@@ -545,6 +548,7 @@ void ASkyburnProtocolCharacter::BindInput(UInputComponent* PlayerInputComponent)
 		EIC->BindAction(Config->Crouch, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::ToggleCrouch);
 		EIC->BindAction(Config->ADS, ETriggerEvent::Started, this, &ASkyburnProtocolCharacter::StartADS);
 		EIC->BindAction(Config->ADS, ETriggerEvent::Completed, this, &ASkyburnProtocolCharacter::StopADS);
+		EIC->BindAction(Config->ADS, ETriggerEvent::Canceled, this, &ASkyburnProtocolCharacter::StopADS);
 		PlayerInputComponent->BindKey(EKeys::LeftAlt, IE_Pressed, this, &ASkyburnProtocolCharacter::StartAltFreeLook);
 		PlayerInputComponent->BindKey(EKeys::LeftAlt, IE_Released, this, &ASkyburnProtocolCharacter::StopAltFreeLook);
 		PlayerInputComponent->BindKey(EKeys::RightAlt, IE_Pressed, this, &ASkyburnProtocolCharacter::StartAltFreeLook);
@@ -1011,6 +1015,43 @@ bool ASkyburnProtocolCharacter::IsGunDrawn() const
 	return Held.IsValid() && Held.ItemId.ToString().StartsWith(TEXT("gun-"));
 }
 
+FVector ASkyburnProtocolCharacter::GetWeaponMuzzleLocation() const
+{
+	TArray<AActor*> Actors;
+	AActor* Self = const_cast<ASkyburnProtocolCharacter*>(this);
+	Actors.Add(Self);
+	GetAttachedActors(Actors, true, true);
+
+	const FName Sockets[] = { ShooterMuzzleSocket, FName(TEXT("Muzzle")), FName(TEXT("MuzzleSocket")), FName(TEXT("MuzzleFlash")), FName(TEXT("muzzle")) };
+	for (AActor* Actor : Actors)
+	{
+		if (!Actor) continue;
+		TArray<UMeshComponent*> Meshes;
+		Actor->GetComponents<UMeshComponent>(Meshes);
+		for (UMeshComponent* MeshComp : Meshes)
+		{
+			if (!MeshComp || !MeshComp->IsVisible()) continue;
+			for (const FName& Socket : Sockets)
+			{
+				if (!Socket.IsNone() && MeshComp->DoesSocketExist(Socket))
+				{
+					return MeshComp->GetSocketLocation(Socket);
+				}
+			}
+		}
+	}
+	const FQuat Facing = FRotator(0.f, GetActorRotation().Yaw, 0.f).Quaternion();
+	if (const USkeletalMeshComponent* Body = GetMesh())
+	{
+		static const FName Hand(TEXT("hand_r"));
+		if (Body->GetBoneIndex(Hand) != INDEX_NONE)
+		{
+			return Body->GetBoneLocation(Hand) + Facing.RotateVector(ShooterHandMuzzleOffset);
+		}
+	}
+	return GetActorLocation() + Facing.RotateVector(ShooterFallbackMuzzleOffset);
+}
+
 void ASkyburnProtocolCharacter::BeginFreeLook(bool bFromAlt)
 {
 	if (bFromAlt) { bFreeLookAlt = true; } else { bFreeLookRMB = true; }
@@ -1120,7 +1161,7 @@ void ASkyburnProtocolCharacter::StopADS()
 		return;
 	}
 	bADS = false;
-	bUseControllerRotationYaw = true;
+	bUseControllerRotationYaw = !(bFreeLook || bFreeLookReturning);
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	UpdateMoveSpeed();
 	ApplyCameraMode();
@@ -1169,10 +1210,8 @@ void ASkyburnProtocolCharacter::ApplyCameraMode()
 		MeshComp->SetOwnerNoSee(bFirstPerson);
 	}
 
-	// ADS stays third-person and only tightens the FOV a bit.
-	const float TargetFOV = bADS ? FMath::Max(SkyburnProtocolConstants::MinCameraFOV, CameraFOV - 20.f) : CameraFOV;
-	FollowCamera->SetFieldOfView(TargetFOV);
-	FirstPersonCamera->SetFieldOfView(TargetFOV);
+	// ADS and shoulder changes are interpolated by UpdateShooterCamera.
+	UpdateShooterCamera(-1.f);
 }
 
 static TAutoConsoleVariable<int32> CVarSkyburnCameraPreset(
@@ -1182,24 +1221,57 @@ static TAutoConsoleVariable<int32> CVarSkyburnCameraPreset(
 
 FVector ASkyburnProtocolCharacter::GetCameraShoulderOffset() const
 {
-	if (bUseManualCameraSettings && bManualCameraCaptured)
+	FVector Offset = ShooterSocketOffset;
+	const float Side = (bADS && IsGunDrawn()) ? ShooterADSOffsetY : FMath::Abs(ShooterSocketOffset.Y);
+	Offset.Y = bRightShoulder ? Side : -Side;
+	return Offset;
+}
+
+void ASkyburnProtocolCharacter::UpdateShooterCamera(float DeltaSeconds)
+{
+	if (!CameraBoom || !FollowCamera || !FirstPersonCamera)
 	{
-		FVector Offset = ManualShoulderOffset;
-		Offset.Y = bRightShoulder ? FMath::Abs(Offset.Y) : -FMath::Abs(Offset.Y);
-		return Offset;
+		return;
 	}
-	if (CameraPreset == 0)
+	const bool bAiming = bADS && IsGunDrawn();
+	const FVector TargetOffset = GetCameraShoulderOffset();
+	const float TargetArm = bAiming ? ShooterADSArmLength : ShooterArmLength;
+	const float TargetFOV = bAiming ? ShooterADSFOV : CameraFOV;
+	const bool bSnap = !bShooterCameraInitialized;
+
+	CameraBoom->bEnableCameraLag = false;
+	CameraBoom->bEnableCameraRotationLag = false;
+	CameraBoom->CameraLagSpeed = 0.f;
+	CameraBoom->CameraRotationLagSpeed = 0.f;
+	CameraBoom->bDoCollisionTest = true;
+	CameraBoom->ProbeSize = ShooterCameraProbeSize;
+	CameraBoom->ProbeChannel = ECC_Camera;
+	CameraBoom->TargetOffset = FVector::ZeroVector;
+
+	if (bSnap)
 	{
-		return FVector(0.f, bRightShoulder ? 70.f : -70.f, 55.f - 52.f); // boom pivot raised to the shoulder
+		ShooterCurrentShoulderY = TargetOffset.Y;
+		CameraBoom->TargetArmLength = TargetArm;
+		FollowCamera->SetFieldOfView(TargetFOV);
+		FirstPersonCamera->SetFieldOfView(TargetFOV);
+		bShooterCameraInitialized = HasActorBegunPlay();
 	}
-	if (bADS)
+	else if (DeltaSeconds >= 0.f)
 	{
-		return FVector(0.f, 0.f, 66.f - 52.f);
+		const float Speed = FMath::Max(0.1f, ShooterCameraInterpSpeed);
+		auto Smooth = [DeltaSeconds, Speed](float Current, float Target)
+		{
+			const float Next = FMath::FInterpTo(Current, Target, DeltaSeconds, Speed);
+			return FMath::Abs(Next - Target) < 0.05f ? Target : Next;
+		};
+		ShooterCurrentShoulderY = Smooth(ShooterCurrentShoulderY, TargetOffset.Y);
+		CameraBoom->TargetArmLength = Smooth(CameraBoom->TargetArmLength, TargetArm);
+		FollowCamera->SetFieldOfView(Smooth(FollowCamera->FieldOfView, TargetFOV));
+		FirstPersonCamera->SetFieldOfView(Smooth(FirstPersonCamera->FieldOfView, TargetFOV));
 	}
-	// Fortnite-style over-the-shoulder framing (Austin 3:28 AM): camera sits outside the right shoulder
-	// at about shoulder height, so the character sits left of center and the view looks past the shoulder,
-	// not down onto the back. Y 95 at arm 255 is about 20 deg, roughly 14% of screen width at FOV 110.
-	return FVector(0.f, bRightShoulder ? 95.f : -95.f, 62.f - 52.f);
+	FVector Offset = TargetOffset;
+	Offset.Y = ShooterCurrentShoulderY;
+	CameraBoom->SocketOffset = Offset;
 }
 
 void ASkyburnProtocolCharacter::ApplyCameraPreset()
@@ -1213,31 +1285,8 @@ void ASkyburnProtocolCharacter::ApplyCameraPreset()
 	{
 		return;
 	}
-	CameraBoom->bEnableCameraLag = false;
-	CameraBoom->bEnableCameraRotationLag = false;
-	CameraBoom->bDoCollisionTest = true;
-	if (bUseManualCameraSettings)
-	{
-		if (bManualCameraCaptured)
-		{
-			FollowCamera->SetRelativeRotation(ManualCameraRotation);
-			CameraBoom->SocketOffset = GetCameraShoulderOffset();
-		}
-		return;
-	}
-	if (CameraPreset == 0)
-	{
-		CameraBoom->TargetArmLength = 200.f;
-		FollowCamera->SetRelativeRotation(FRotator::ZeroRotator);
-	}
-	else
-	{
-		CameraBoom->TargetArmLength = 255.f;
-		// Positive pitch looks up in UE; +6 tilted the view up and dropped the character low in frame.
-		// -3 tilts slightly down so the horizon sits just above center, over the shoulder.
-		FollowCamera->SetRelativeRotation(FRotator(-3.f, 0.f, 0.f));
-	}
-	CameraBoom->SocketOffset = GetCameraShoulderOffset();
+	FollowCamera->SetRelativeRotation(FRotator(ShooterCameraPitch, 0.f, 0.f));
+	UpdateShooterCamera(-1.f);
 }
 
 void ASkyburnProtocolCharacter::SetCameraPreset(int32 Preset)
@@ -1290,40 +1339,8 @@ void ASkyburnProtocolCharacter::ApplyHeadBob(float DeltaSeconds)
 	{
 		return;
 	}
-
-	float Amplitude = 0.f;
-	float Frequency = 0.f;
-	switch (HeadBob)
-	{
-	case ESkyburnProtocolHeadBob::Low:
-		Amplitude = 1.15f;
-		Frequency = 7.5f;
-		break;
-	case ESkyburnProtocolHeadBob::Full:
-		Amplitude = 2.8f;
-		Frequency = 10.f;
-		break;
-	case ESkyburnProtocolHeadBob::None:
-	default:
-		Amplitude = 0.f;
-		break;
-	}
-
-	const float Speed = GetVelocity().Size2D();
-	if (Amplitude > 0.f && Speed > 20.f && !bDead)
-	{
-		HeadBobTime += DeltaSeconds * Frequency * FMath::Clamp(Speed / WalkSpeed, 0.6f, 1.6f);
-		HeadBobOffset.Z = FMath::Sin(HeadBobTime) * Amplitude;
-		HeadBobOffset.Y = FMath::Cos(HeadBobTime * 0.5f) * Amplitude * 0.35f;
-	}
-	else
-	{
-		HeadBobOffset = FMath::VInterpTo(HeadBobOffset, FVector::ZeroVector, DeltaSeconds, 8.f);
-	}
-
-	const FVector Shoulder = GetCameraShoulderOffset();
-	CameraBoom->SocketOffset = Shoulder + HeadBobOffset;
-	FirstPersonCamera->SetRelativeLocation(FVector(0.f, 0.f, 64.f) + HeadBobOffset);
+	HeadBobOffset = FVector::ZeroVector;
+	FirstPersonCamera->SetRelativeLocation(FVector(0.f, 0.f, 64.f));
 }
 
 void ASkyburnProtocolCharacter::UpdateMoveSpeed()
@@ -2104,7 +2121,7 @@ void ASkyburnProtocolCharacter::ApplyFreeLookBoom()
 	{
 		bFreeLookBoomActive = false;
 		CameraBoom->bUsePawnControlRotation = true;
-		FollowCamera->SetRelativeRotation((bUseManualCameraSettings && bManualCameraCaptured) ? ManualCameraRotation : FRotator((CameraPreset == 0) ? 0.f : -3.f, 0.f, 0.f));
+		FollowCamera->SetRelativeRotation(FRotator(ShooterCameraPitch, 0.f, 0.f));
 	}
 }
 
@@ -2122,160 +2139,32 @@ void ASkyburnProtocolCharacter::UpdateOnFootCamera(float DeltaSeconds)
 		ApplyCameraMode();
 	}
 
-	// One locked framing: arm length, offsets and FOV do not change with walk, sprint, crouch or backpedal.
-	// The engine spring-arm probe is replaced by our own sweep so the player's own body, gear and the
-	// ground under the feet never shorten the arm. Only real walls and ceilings pull the camera in.
-	CameraBoom->bEnableCameraLag = false;
-	CameraBoom->bEnableCameraRotationLag = false;
-	CameraBoom->bDoCollisionTest = false;
-	CameraBoom->ProbeSize = 12.f;
-	CameraBoom->ProbeChannel = ECC_Camera;
-
-	// Pivot at the shoulder. Crouch only lowers this pivot smoothly with the capsule; distance stays the same.
-	const float PivotZ = 66.f; // 155 cm above the feet with the standing 89 cm capsule half-height.
-	const float CrouchDrop = bIsCrouched ? 0.f : 0.f;
-	const float TargetPivotZ = PivotZ - CrouchDrop;
-	const float CurPivotZ = CameraBoom->GetRelativeLocation().Z;
-	const float NewPivotZ = FMath::FInterpTo(CurPivotZ, TargetPivotZ, DeltaSeconds, 10.f);
-	CameraBoom->SetRelativeLocation(FVector(0.f, 0.f, NewPivotZ));
-
-	const float BaseArm = (bUseManualCameraSettings && bManualCameraCaptured) ? CameraBoom->TargetArmLength : ((CameraPreset == 0) ? 200.f : 255.f);
-	UWorld* World = GetWorld();
-	const FVector Pivot = CameraBoom->GetComponentLocation();
-
-	// Floors under the feet are ignored so slopes never pull the camera in. A ship hull is NOT a floor:
-	// its top is real geometry, so the camera pulls in instead of dropping through it.
-	auto IsGroundLike = [this](const FHitResult& Hit)
+	if (bADS && !IsGunDrawn())
 	{
-		if (Hit.ImpactNormal.Z <= 0.65f)
-		{
-			return false;
-		}
-		if (Cast<ASkyburnProtocolShipPawn>(Hit.GetActor()))
-		{
-			return false;
-		}
-		const float FeetZ = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-		return Hit.ImpactPoint.Z < FeetZ + 20.f;
-	};
-	auto Ignored = [this](const FHitResult& Hit)
-	{
-		const AActor* A = Hit.GetActor();
-		if (!A || A == this)
-		{
-			return true;
-		}
-		if (A->GetOwner() == this || A->GetAttachParentActor() == this)
-		{
-			return true;
-		}
-		return false;
-	};
-
-	// Enclosed space: a ceiling within 4 m, or a wall within 1.7 m to either side. Ground-like hits ignored.
-	bool bEnclosed = false;
-	if (World)
-	{
-		FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnEnclosed), false, this);
-		TArray<AActor*> Attached;
-		GetAttachedActors(Attached);
-		Params.AddIgnoredActors(Attached);
-		auto Blocked = [&](const FVector& End)
-		{
-			TArray<FHitResult> Hits;
-			World->LineTraceMultiByChannel(Hits, Pivot, End, ECC_Camera, Params);
-			for (const FHitResult& Hit : Hits)
-			{
-				if (Hit.bBlockingHit && !Ignored(Hit) && !IsGroundLike(Hit))
-				{
-					return true;
-				}
-			}
-			return false;
-		};
-		const FVector Right = FRotationMatrix(FRotator(0.f, CameraBoom->GetComponentRotation().Yaw, 0.f)).GetUnitAxis(EAxis::Y);
-		bEnclosed = Blocked(Pivot + FVector(0.f, 0.f, 400.f)) || Blocked(Pivot + Right * 170.f) || Blocked(Pivot - Right * 170.f);
+		bADS = false;
+		UpdateMoveSpeed();
 	}
-	// Enclosed pull-in is no longer applied on its own: framing only changes when the probe hits a real wall or ceiling.
+	if (!bFreeLook && !bFreeLookReturning)
+	{
+		bUseControllerRotationYaw = true;
+		if (GetCharacterMovement())
+		{
+			GetCharacterMovement()->bOrientRotationToMovement = false;
+		}
+	}
+	CameraBoom->SetUsingAbsoluteLocation(false);
+	CameraBoom->SetUsingAbsoluteRotation(false);
+	CameraBoom->SetRelativeLocation(FVector(0.f, 0.f, ShooterCameraPivotHeight));
+	CameraBoom->bUsePawnControlRotation = true;
+	FollowCamera->SetUsingAbsoluteLocation(false);
+	FollowCamera->SetUsingAbsoluteRotation(false);
+	FollowCamera->SetRelativeLocation(FVector::ZeroVector);
+	FollowCamera->SetRelativeRotation(FRotator(ShooterCameraPitch, 0.f, 0.f));
 	EnclosedAlpha = 0.f;
-	const float DesiredArm = BaseArm;
-	CameraBoom->TargetArmLength = DesiredArm;
 
-	// Desired camera position from the boom rotation, fixed arm and shoulder offset.
-	const FRotator BoomRot = CameraBoom->GetComponentRotation();
-	const FVector Shoulder = GetCameraShoulderOffset();
-	const FVector Desired = Pivot - BoomRot.Vector() * DesiredArm + BoomRot.RotateVector(Shoulder);
-
-	float AllowedDist = FVector::Dist(Pivot, Desired);
-	if (World)
-	{
-		FCollisionQueryParams Params(SCENE_QUERY_STAT(SkyburnCamSweep), false, this);
-		TArray<AActor*> Attached;
-		GetAttachedActors(Attached);
-		Params.AddIgnoredActors(Attached);
-		TArray<FHitResult> Hits;
-		World->SweepMultiByChannel(Hits, Pivot, Desired, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Params);
-		const float Full = FMath::Max(AllowedDist, 1.f);
-		for (const FHitResult& Hit : Hits)
-		{
-			if (!Hit.bBlockingHit || Ignored(Hit) || IsGroundLike(Hit))
-			{
-				continue;
-			}
-			const float HitDist = Hit.bStartPenetrating ? 40.f : FMath::Max(40.f, Hit.Distance);
-			AllowedDist = FMath::Min(AllowedDist, HitDist);
-		}
-	}
-
-	// Smoothed probe distance: pull in fast so the camera never clips, ease out slowly,
-	// and hold through brief clear frames (hysteresis) so a doorway edge cannot flicker.
-	if (SmoothedCamDist < 0.f)
-	{
-		SmoothedCamDist = AllowedDist;
-		CamClearSeconds = 1.f;
-	}
-	if (AllowedDist < SmoothedCamDist - 1.f)
-	{
-		CamClearSeconds = 0.f;
-		SmoothedCamDist = FMath::FInterpTo(SmoothedCamDist, AllowedDist, DeltaSeconds, 18.f);
-		if (SmoothedCamDist - AllowedDist > 60.f)
-		{
-			SmoothedCamDist = AllowedDist + 60.f;
-		}
-	}
-	else if (AllowedDist > SmoothedCamDist + 1.f)
-	{
-		CamClearSeconds += DeltaSeconds;
-		if (CamClearSeconds > 0.15f)
-		{
-			SmoothedCamDist = FMath::FInterpTo(SmoothedCamDist, AllowedDist, DeltaSeconds, 4.f);
-		}
-	}
-	else
-	{
-		CamClearSeconds = 0.f;
-	}
-
-	const float FullDist = FMath::Max(FVector::Dist(Pivot, Desired), 1.f);
-	FVector CamLoc = Pivot + (Desired - Pivot) * (FMath::Min(SmoothedCamDist, FullDist) / FullDist);
-	// Never let the camera drop below the pelvis, and never look up from underneath the character.
-	const float PelvisZ = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 45.f;
-	if (!bFirstPerson && CamLoc.Z < PelvisZ)
-	{
-		CamLoc.Z = PelvisZ;
-	}
-	FollowCamera->SetWorldLocation(CamLoc);
-	if (!bFirstPerson && Controller)
-	{
-		const float CamPitch = FRotator::NormalizeAxis(FollowCamera->GetComponentRotation().Pitch);
-		const float MaxUp = (bADS && IsGunDrawn()) ? 46.f : 31.f;
-		if (CamPitch > MaxUp)
-		{
-			FRotator Fix = FollowCamera->GetComponentRotation();
-			Fix.Pitch = MaxUp;
-			FollowCamera->SetWorldRotation(Fix);
-		}
-	}
+	UpdateShooterCamera(DeltaSeconds);
+	// The spring arm ticks after this character and performs the wall collision test.
+	CameraBoom->AddTickPrerequisiteActor(this);
 }
 
 bool ASkyburnProtocolCharacter::IsSprintForward() const

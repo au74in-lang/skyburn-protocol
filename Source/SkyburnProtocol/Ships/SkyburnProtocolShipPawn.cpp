@@ -27,6 +27,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/InputComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/InputSettings.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EngineUtils.h"
 #include "Engine/StaticMeshActor.h"
@@ -123,13 +125,16 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(Collision);
-	CameraBoom->TargetArmLength = 2250.f;
-	CameraBoom->bUsePawnControlRotation = false;
+	CameraBoom->TargetArmLength = ShipCameraArmLength;
+	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->bInheritPitch = false;
+	CameraBoom->bInheritYaw = false;
+	CameraBoom->bInheritRoll = false;
 	CameraBoom->bEnableCameraLag = true;
 	CameraBoom->CameraLagSpeed = 6.5f;
 	CameraBoom->bEnableCameraRotationLag = true;
-	CameraBoom->CameraRotationLagSpeed = 5.5f;
-	CameraBoom->SocketOffset = FVector(0.f, 0.f, 520.f);
+	CameraBoom->CameraRotationLagSpeed = 10.f;
+	CameraBoom->SocketOffset = ShipCameraSocketOffset;
 	CameraBoom->bDoCollisionTest = true;
 	CameraBoom->ProbeSize = 35.f;
 	CameraBoom->ProbeChannel = ECC_Camera;
@@ -137,6 +142,8 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	FollowCamera->SetFieldOfView(ShipCameraBaseFOV);
+	FollowCamera->bUsePawnControlRotation = false;
 
 	CockpitCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("CockpitCamera"));
 	CockpitCamera->SetupAttachment(Collision);
@@ -153,8 +160,10 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 	Cargo = CreateDefaultSubobject<UInventoryComponent>(TEXT("Cargo"));
 	ShipCargo = CreateDefaultSubobject<USkyburnProtocolShipCargoComponent>(TEXT("ShipCargo"));
 
-	bUseControllerRotationYaw = true;
-	bUseControllerRotationPitch = true;
+	// The mouse orbits the camera; SimulateFlight turns the ship toward that aim.
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationRoll = false;
 	bLanded = true;
 	bGearDown = true;
 	ApplyShipPawnCollision();
@@ -201,9 +210,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 	}
 	if (CameraBoom && bChaseInitialized)
 	{
-		CameraBoom->SetUsingAbsoluteLocation(false);
-		CameraBoom->SetUsingAbsoluteRotation(false);
-		CameraBoom->SetRelativeLocation(ChasePivotOffset);
+		bShipCameraPreserveControl = true;
 		bChaseInitialized = false;
 	}
 	bShipCameraCaptured = false;
@@ -595,12 +602,31 @@ bool ASkyburnProtocolShipPawn::TryEnter(ASkyburnProtocolCharacter* Character)
 	{
 		SetActorRotation(FRotator(0.f, GetActorRotation().Yaw, 0.f));
 	}
+	APlayerController* BlendPC = Cast<APlayerController>(PC);
+	AActor* PreviousView = BlendPC ? BlendPC->GetViewTarget() : nullptr;
 	StoredPilot = Character;
 	Character->SetActorHiddenInGame(true);
 	Character->SetActorEnableCollision(false);
 	Character->AttachToActor(this, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	Character->DisableInput(Cast<APlayerController>(PC));
 	PC->Possess(this);
+	if (BlendPC)
+	{
+		bChaseInitialized = false;
+		bShipCameraPreserveControl = false;
+		if (BlendPC->IsLocalController())
+		{
+			UpdateChaseCamera(0.f);
+		}
+		AActor* FromView = IsValid(PreviousView) ? PreviousView : Character;
+		BlendPC->SetViewTarget(FromView);
+		// Freeze the previous view before the pilot is moved into the ship.
+		if (BlendPC->PlayerCameraManager)
+		{
+			BlendPC->PlayerCameraManager->SetLastFrameCameraCachePOV(BlendPC->PlayerCameraManager->GetCameraCacheView());
+		}
+		BlendPC->SetViewTargetWithBlend(this, ShipCameraBlendSeconds, VTBlend_Cubic, 0.f, true);
+	}
 	UE_LOG(LogTemp, Log, TEXT("SHIPSTATE enter"));
 
 	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
@@ -629,6 +655,12 @@ void ASkyburnProtocolShipPawn::PossessedBy(AController* NewController)
 
 void ASkyburnProtocolShipPawn::UnPossessed()
 {
+	bPrecision = false;
+	bShipCameraFreeLook = false;
+	ChaseOrbitYaw = 0.f;
+	ChaseOrbitPitch = 0.f;
+	ShipCameraAimAlpha = 0.f;
+	bChaseInitialized = false;
 	DestroyLocalWidgets();
 	Super::UnPossessed();
 }
@@ -698,14 +730,25 @@ void ASkyburnProtocolShipPawn::Look(const FInputActionValue& Value)
 	{
 		Sensitivity = PC->GetMouseSensitivity();
 	}
+	APlayerController* Player = Cast<APlayerController>(GetController());
+	const bool bFree = Player && (Player->IsInputKeyDown(EKeys::LeftAlt) || Player->IsInputKeyDown(EKeys::RightAlt));
+	if (bFree)
+	{
+		bShipCameraFreeLook = true;
+		// Capture the same input conversion as normal mouse look, without changing steering.
+		const FRotator Pending = Player->RotationInput;
+		Player->AddYawInput(Axis.X * Scale * Sensitivity * ShipCameraFreeLookSensitivity);
+		Player->AddPitchInput(Axis.Y * Scale * Sensitivity * 0.85f * ShipCameraFreeLookSensitivity);
+		const FRotator Delta = Player->RotationInput - Pending;
+		Player->RotationInput = Pending;
+		ChaseOrbitYaw = FRotator::NormalizeAxis(ChaseOrbitYaw + Delta.Yaw);
+		const float BasePitch = FRotator::NormalizeAxis(Player->GetControlRotation().Pitch);
+		ChaseOrbitPitch = FMath::Clamp(BasePitch + ChaseOrbitPitch + Delta.Pitch, ShipCameraMinPitch, ShipCameraMaxPitch) - BasePitch;
+		ChaseIdleSeconds = 0.f;
+		return;
+	}
 	AddControllerYawInput(Axis.X * Scale * Sensitivity);
 	AddControllerPitchInput(Axis.Y * Scale * Sensitivity * 0.85f);
-	if (!Axis.IsNearlyZero())
-	{
-		ChaseOrbitYaw = FMath::Clamp(ChaseOrbitYaw + Axis.X * Scale * Sensitivity * 2.5f, -160.f, 160.f);
-		ChaseOrbitPitch = FMath::Clamp(ChaseOrbitPitch + Axis.Y * Scale * Sensitivity * 2.0f, -35.f, 45.f);
-		ChaseIdleSeconds = 0.f;
-	}
 }
 
 void ASkyburnProtocolShipPawn::RefreshShipCameraInteriors()
@@ -802,6 +845,29 @@ void ASkyburnProtocolShipPawn::RefreshShipCameraInteriors()
 	}
 }
 
+namespace
+{
+	struct FSkyburnArmAccess : public USpringArmComponent
+	{
+		static void Refresh(USpringArmComponent* Arm, bool bTrace, bool bLag, bool bRotationLag, float DeltaSeconds)
+		{
+			void (USpringArmComponent::*Fn)(bool, bool, bool, float) = &FSkyburnArmAccess::UpdateDesiredArmLocation;
+			(Arm->*Fn)(bTrace, bLag, bRotationLag, DeltaSeconds);
+		}
+	};
+}
+
+FVector ASkyburnProtocolShipPawn::GetHullCameraPivot() const
+{
+	if (HullMesh && HullMesh->GetStaticMesh())
+	{
+		const FBox LocalBox = HullMesh->GetStaticMesh()->GetBoundingBox();
+		const FVector Center = HullMesh->GetRelativeTransform().TransformPosition(LocalBox.GetCenter());
+		return Center + FVector(0.f, 0.f, 60.f);
+	}
+	return FVector(0.f, 0.f, 200.f);
+}
+
 void ASkyburnProtocolShipPawn::UpdateChaseCamera(float DeltaSeconds)
 {
 	if (!CameraBoom || !IsLocallyControlled())
@@ -810,15 +876,6 @@ void ASkyburnProtocolShipPawn::UpdateChaseCamera(float DeltaSeconds)
 	}
 	UWorld* World = GetWorld();
 	if (!World) return;
-
-	if (!bShipCameraCaptured)
-	{
-		NormalShipCameraArm = CameraBoom->TargetArmLength;
-		NormalShipCameraOffset = CameraBoom->SocketOffset;
-		NormalShipCameraLagSpeed = CameraBoom->CameraLagSpeed;
-		bShipCameraCaptured = true;
-		bEnclosedCameraInitialized = false;
-	}
 
 	const double Now = World->GetTimeSeconds();
 	if (Now >= NextHangarCameraScan)
@@ -870,108 +927,148 @@ void ASkyburnProtocolShipPawn::UpdateChaseCamera(float DeltaSeconds)
 	}
 	const float Alpha = ShipEnclosure * ShipEnclosure * (3.f - 2.f * ShipEnclosure);
 
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationRoll = false;
 	ChaseIdleSeconds += DeltaSeconds;
-	if (ChaseIdleSeconds > 0.6f)
-	{
-		ChaseOrbitYaw = FMath::FInterpTo(ChaseOrbitYaw, 0.f, DeltaSeconds, 3.0f);
-		ChaseOrbitPitch = FMath::FInterpTo(ChaseOrbitPitch, 0.f, DeltaSeconds, 3.0f);
-	}
+	APlayerController* Player = Cast<APlayerController>(GetController());
 	if (!bChaseInitialized)
 	{
-		if (CameraBoom->IsUsingAbsoluteLocation())
-		{
-			CameraBoom->SetUsingAbsoluteLocation(false);
-			CameraBoom->SetRelativeLocation(ChasePivotOffset);
-		}
-		ChasePivotOffset = CameraBoom->GetRelativeLocation();
-		float ShipWidth = Collision ? Collision->GetScaledBoxExtent().Y * 2.f : 600.f;
-		if (HullMesh && HullMesh->GetStaticMesh())
-		{
-			const FBox LocalBox = HullMesh->GetStaticMesh()->GetBoundingBox();
-			FBox ActorBox(ForceInit);
-			for (int32 Corner = 0; Corner < 8; ++Corner)
-			{
-				const FVector P(
-					(Corner & 1) ? LocalBox.Max.X : LocalBox.Min.X,
-					(Corner & 2) ? LocalBox.Max.Y : LocalBox.Min.Y,
-					(Corner & 4) ? LocalBox.Max.Z : LocalBox.Min.Z);
-				ActorBox += GetActorTransform().InverseTransformPosition(HullMesh->GetComponentTransform().TransformPosition(P));
-			}
-			if (ActorBox.IsValid)
-			{
-				ShipWidth = FMath::Max(200.f, static_cast<float>(ActorBox.GetSize().Y));
-				ChasePivotOffset = ActorBox.GetCenter() + FVector(0.f, 0.f, 60.f);
-			}
-		}
-		const float HalfFOV = FMath::DegreesToRadians(SkyburnProtocolConstants::DefaultCameraFOV * 0.5f);
-		NormalShipCameraArm = FMath::Clamp(ShipWidth / (2.f * FMath::Tan(HalfFOV) * FMath::Clamp(ChaseShipScreenWidth, 0.1f, 0.5f)), 900.f, 2600.f);
-		NormalShipCameraOffset = FVector::ZeroVector;
-		NormalShipCameraLagSpeed = ChasePositionLagSpeed;
-		CameraBoom->bUsePawnControlRotation = false;
-		CameraBoom->bInheritPitch = false;
-		CameraBoom->bInheritYaw = true;
-		CameraBoom->bInheritRoll = false;
-		CameraBoom->bEnableCameraLag = false;
-		CameraBoom->bEnableCameraRotationLag = false;
+		ChasePivotOffset = GetHullCameraPivot();
+		ChaseOrbitYaw = 0.f;
+		ChaseOrbitPitch = 0.f;
+		ShipCameraAimAlpha = 0.f;
+		bShipCameraFreeLook = false;
 		CameraBoom->SetUsingAbsoluteLocation(true);
 		CameraBoom->SetUsingAbsoluteRotation(true);
-		ChaseSmoothedPivot = GetActorLocation() + FRotator(0.f, GetActorRotation().Yaw, 0.f).RotateVector(ChasePivotOffset);
-		ChasePreviousYaw = GetActorRotation().Yaw;
-		ChaseLookAheadYaw = 0.f;
-		ChaseSmoothedRotation = FRotator(-16.f, GetActorRotation().Yaw + ChaseOrbitYaw, 0.f);
-		bChaseInitialized = true;
-
-		// Keep the boom updated after the ship has moved this frame.
+		if (Controller && !bShipCameraPreserveControl)
+		{
+			Controller->SetControlRotation(FRotator(ShipCameraInitialPitch, GetActorRotation().Yaw, 0.f));
+		}
+		bShipCameraPreserveControl = false;
+		const FRotator Initial = Controller ? FRotator(FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch), Controller->GetControlRotation().Yaw, 0.f) : FRotator(ShipCameraInitialPitch, GetActorRotation().Yaw, 0.f);
+		CameraBoom->SetWorldLocationAndRotation(GetActorLocation() + FRotator(0.f, GetActorRotation().Yaw, 0.f).RotateVector(ChasePivotOffset), Initial);
+		if (FollowCamera)
+		{
+			FollowCamera->SetFieldOfView(ShipCameraBaseFOV);
+			FollowCamera->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
+		}
+		CameraBoom->TargetArmLength = ShipCameraArmLength;
+		CameraBoom->SocketOffset = ShipCameraSocketOffset;
 		CameraBoom->AddTickPrerequisiteActor(this);
+		CameraBoom->bDoCollisionTest = true;
+		bChaseInitialized = true;
+		// Reset the spring arm's smoothing at the initial position.
+		CameraBoom->bUsePawnControlRotation = true;
+		FSkyburnArmAccess::Refresh(CameraBoom, true, false, false, 0.f);
 	}
 
-	const float ShipYaw = GetActorRotation().Yaw;
-	const float ShipPitch = FMath::Clamp(FRotator::NormalizeAxis(GetActorForwardVector().Rotation().Pitch), -40.f, 40.f);
-	const float YawDelta = FMath::FindDeltaAngleDegrees(ChasePreviousYaw, ShipYaw);
-	ChasePreviousYaw = ShipYaw;
-	const float YawRate = DeltaSeconds > KINDA_SMALL_NUMBER ? YawDelta / DeltaSeconds : 0.f;
-	const float TargetLookAhead = FMath::Clamp(YawRate * 0.055f + MoveAxis.X * 2.f, -7.f, 7.f);
-	ChaseLookAheadYaw = FMath::FInterpTo(ChaseLookAheadYaw, TargetLookAhead, DeltaSeconds, 4.f);
-
-	const float NormalPitch = FMath::Clamp(-16.f + ShipPitch * 0.3f + ChaseOrbitPitch * 0.5f, -45.f, 15.f);
-	const float IndoorPitch = FMath::Clamp(-32.f + ShipPitch * 0.2f + ChaseOrbitPitch * 0.5f, -55.f, -12.f);
-	const float Pitch = FMath::Lerp(NormalPitch, IndoorPitch, Alpha);
-	const FRotator Desired(Pitch, ShipYaw + ChaseOrbitYaw + ChaseLookAheadYaw, 0.f);
-
-	const FVector DesiredPivot = GetActorLocation() + FRotator(0.f, ShipYaw, 0.f).RotateVector(ChasePivotOffset);
-	if (FVector::DistSquared(DesiredPivot, ChaseSmoothedPivot) > FMath::Square(5000.f))
+	const bool bFree = Player && (Player->IsInputKeyDown(EKeys::LeftAlt) || Player->IsInputKeyDown(EKeys::RightAlt));
+	bShipCameraFreeLook = bFree;
+	if (!bFree)
 	{
-		ChaseSmoothedPivot = DesiredPivot;
-		ChaseSmoothedRotation = Desired;
+		const float Ease = 1.f - FMath::Exp(-12.f * DeltaSeconds);
+		ChaseOrbitYaw = FMath::Lerp(ChaseOrbitYaw, 0.f, Ease);
+		ChaseOrbitPitch = FMath::Lerp(ChaseOrbitPitch, 0.f, Ease);
+		if (FMath::Abs(ChaseOrbitYaw) < 0.02f && FMath::Abs(ChaseOrbitPitch) < 0.02f)
+		{
+			ChaseOrbitYaw = 0.f;
+			ChaseOrbitPitch = 0.f;
+		}
 	}
-	const float PositionSpeed = FMath::Lerp(ChasePositionLagSpeed, FMath::Max(ChasePositionLagSpeed, 12.f), Alpha);
-	const float PositionAlpha = 1.f - FMath::Exp(-FMath::Max(0.1f, PositionSpeed) * DeltaSeconds);
-	const float RotationAlpha = 1.f - FMath::Exp(-FMath::Max(0.1f, ChaseRotationLagSpeed) * DeltaSeconds);
-	ChaseSmoothedPivot = FMath::Lerp(ChaseSmoothedPivot, DesiredPivot, PositionAlpha);
-	// Bound the lag at high flight speeds so the ship stays framed.
-	const FVector Lag = ChaseSmoothedPivot - DesiredPivot;
-	const float MaxLag = NormalShipCameraArm * 0.28f;
-	if (Lag.SizeSquared() > FMath::Square(MaxLag))
-	{
-		ChaseSmoothedPivot = DesiredPivot + Lag.GetClampedToMaxSize(MaxLag);
-	}
-	ChaseSmoothedRotation.Pitch += FMath::FindDeltaAngleDegrees(ChaseSmoothedRotation.Pitch, Desired.Pitch) * RotationAlpha;
-	ChaseSmoothedRotation.Yaw = FRotator::NormalizeAxis(ChaseSmoothedRotation.Yaw + FMath::FindDeltaAngleDegrees(ChaseSmoothedRotation.Yaw, Desired.Yaw) * RotationAlpha);
-	ChaseSmoothedRotation.Roll = 0.f;
 
-	const float IndoorArm = FMath::Min(NormalShipCameraArm, FMath::Clamp(NormalShipCameraArm * .55f, 1000.f, 1600.f));
-	CameraBoom->TargetArmLength = FMath::Lerp(NormalShipCameraArm, IndoorArm, Alpha);
-	CameraBoom->SocketOffset = FMath::Lerp(NormalShipCameraOffset, FVector(0.f, 0.f, 100.f), Alpha);
-	CameraBoom->CameraLagSpeed = PositionSpeed;
+	const bool bAiming = Player && !bTabletOpen && !(LocalStarMap && LocalStarMap->IsOpen())
+		&& Player->IsInputKeyDown(EKeys::RightMouseButton);
+	ShipCameraAimAlpha = FMath::FInterpTo(ShipCameraAimAlpha, bAiming ? 1.f : 0.f, DeltaSeconds, 10.f);
+
+	NormalShipCameraArm = ShipCameraArmLength;
+	NormalShipCameraOffset = ShipCameraSocketOffset;
+	const float IndoorArm = ShipCameraArmLength * ShipCameraEnclosedArmScale;
+	float Arm = FMath::Lerp(NormalShipCameraArm, IndoorArm, Alpha);
+	FVector Offset = FMath::Lerp(NormalShipCameraOffset, ShipCameraEnclosedSocketOffset, Alpha);
+	const float Zoom = FMath::Lerp(1.f, ShipCameraAimScale, ShipCameraAimAlpha);
+	Arm *= Zoom;
+	Offset.X *= Zoom;
+	Offset.Y *= Zoom;
+	// Keep the zoomed camera slightly higher so the hull stays below the crosshair.
+	Offset.Z *= FMath::Lerp(1.f, FMath::Min(1.f, ShipCameraAimScale + 0.15f), ShipCameraAimAlpha);
+
+	ChasePivotOffset = GetHullCameraPivot();
+	const FVector Pivot = GetActorLocation() + FRotator(0.f, GetActorRotation().Yaw, 0.f).RotateVector(ChasePivotOffset);
+
+	FCollisionQueryParams GroundParams(SCENE_QUERY_STAT(SkyburnShipCameraGround), false, this);
+	if (StoredPilot) GroundParams.AddIgnoredActor(StoredPilot);
+	auto CameraAt = [&](const FRotator& Rot)
+	{
+		return Pivot + Rot.RotateVector(FVector(-Arm, 0.f, 0.f) + Offset);
+	};
+	auto AboveGround = [&](const FRotator& Rot)
+	{
+		if (!World) return true;
+		const FVector Pos = CameraAt(Rot);
+		const float Top = FMath::Max(Pivot.Z, Pos.Z) + 50.f;
+		const FVector Start(Pos.X, Pos.Y, Top);
+		const FVector End(Pos.X, Pos.Y, Pos.Z - ShipCameraGroundClearance);
+		FHitResult Hit;
+		if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, GroundParams) && Hit.bBlockingHit)
+		{
+			return Pos.Z >= Hit.ImpactPoint.Z + ShipCameraGroundClearance;
+		}
+		if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldDynamic, GroundParams) && Hit.bBlockingHit && !Cast<APawn>(Hit.GetActor()))
+		{
+			return Pos.Z >= Hit.ImpactPoint.Z + ShipCameraGroundClearance;
+		}
+		return true;
+	};
+	auto SafeRotation = [&](FRotator Rot)
+	{
+		Rot.Roll = 0.f;
+		Rot.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Rot.Pitch), ShipCameraMinPitch, ShipCameraMaxPitch);
+		while (Rot.Pitch > ShipCameraMinPitch && !AboveGround(Rot))
+		{
+			Rot.Pitch = FMath::Max(ShipCameraMinPitch, static_cast<float>(Rot.Pitch) - 2.f);
+		}
+		return Rot;
+	};
+
+	FRotator Control = Controller ? Controller->GetControlRotation() : GetActorRotation();
+	Control = SafeRotation(Control);
+	if (Controller)
+	{
+		Controller->SetControlRotation(Control);
+	}
+	const bool bOrbiting = bFree || !FMath::IsNearlyZero(ChaseOrbitYaw) || !FMath::IsNearlyZero(ChaseOrbitPitch);
+	FRotator View = Control;
+	if (bOrbiting)
+	{
+		View.Yaw = FRotator::NormalizeAxis(Control.Yaw + ChaseOrbitYaw);
+		View.Pitch = Control.Pitch + ChaseOrbitPitch;
+	}
+	View = SafeRotation(View);
+	if (bOrbiting)
+	{
+		ChaseOrbitPitch = static_cast<float>(View.Pitch - Control.Pitch);
+	}
+
+	CameraBoom->SetWorldLocationAndRotation(Pivot, View);
+	CameraBoom->bUsePawnControlRotation = !bOrbiting;
+	CameraBoom->bInheritPitch = false;
+	CameraBoom->bInheritYaw = false;
+	CameraBoom->bInheritRoll = false;
+	CameraBoom->TargetArmLength = Arm;
+	CameraBoom->TargetOffset = FVector::ZeroVector;
+	CameraBoom->SocketOffset = Offset;
+	CameraBoom->bEnableCameraLag = true;
+	CameraBoom->bEnableCameraRotationLag = true;
+	CameraBoom->CameraLagSpeed = FMath::Lerp(ChasePositionLagSpeed, FMath::Max(ChasePositionLagSpeed, 12.f), Alpha);
 	CameraBoom->CameraRotationLagSpeed = ChaseRotationLagSpeed;
-	CameraBoom->bDoCollisionTest = ShipEnclosure > 0.f || bEnclosed;
+	CameraBoom->CameraLagMaxDistance = FMath::Max(100.f, Arm * 0.28f);
+	CameraBoom->bDoCollisionTest = true;
 	CameraBoom->ProbeSize = 35.f;
 	CameraBoom->ProbeChannel = ECC_Camera;
-	CameraBoom->SetWorldLocationAndRotation(ChaseSmoothedPivot, ChaseSmoothedRotation);
 	if (FollowCamera)
 	{
-		// Keep the horizon perfectly level regardless of hull banking.
-		FollowCamera->SetRelativeRotation(FRotator::ZeroRotator);
+		FollowCamera->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
 	}
 }
 
@@ -1407,8 +1504,20 @@ void ASkyburnProtocolShipPawn::RequestExit(bool bBail)
 	Pilot->SetActorLocation(ExitLoc);
 	Pilot->SetActorHiddenInGame(false);
 	Pilot->SetActorEnableCollision(true);
+	APlayerController* BlendPC = Cast<APlayerController>(PC);
+	AActor* PreviousView = BlendPC ? BlendPC->GetViewTarget() : nullptr;
 	PC->Possess(Pilot);
-	Pilot->EnableInput(Cast<APlayerController>(PC));
+	Pilot->EnableInput(BlendPC);
+	if (BlendPC)
+	{
+		AActor* FromView = IsValid(PreviousView) ? PreviousView : this;
+		BlendPC->SetViewTarget(FromView);
+		if (BlendPC->PlayerCameraManager)
+		{
+			BlendPC->PlayerCameraManager->SetLastFrameCameraCachePOV(BlendPC->PlayerCameraManager->GetCameraCacheView());
+		}
+		BlendPC->SetViewTargetWithBlend(Pilot, ShipCameraBlendSeconds, VTBlend_Cubic, 0.f, true);
+	}
 	if (bBail || !bLanded)
 	{
 		if (UCharacterMovementComponent* Move = Pilot->GetCharacterMovement())
@@ -2076,7 +2185,7 @@ void ASkyburnProtocolShipPawn::UpdatePresentation(float DeltaSeconds)
 		}
 	}
 
-	const float TargetFOV = bPrecision ? 78.f : (bBoost ? (SkyburnProtocolConstants::DefaultCameraFOV + ChaseBoostFOVPush) : SkyburnProtocolConstants::DefaultCameraFOV);
+	const float TargetFOV = bBoost ? (ShipCameraBaseFOV + ChaseBoostFOVPush) : ShipCameraBaseFOV;
 		FollowCamera->SetFieldOfView(FMath::FInterpTo(FollowCamera->FieldOfView, TargetFOV, DeltaSeconds, 8.f));
 		CockpitCamera->SetFieldOfView(FollowCamera->FieldOfView);
 	}

@@ -99,6 +99,42 @@ public:
 	float BoostRestartFraction = 0.15f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraArmLength = 2450.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	FVector ShipCameraSocketOffset = FVector(0.f, 620.f, 300.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	FVector ShipCameraEnclosedSocketOffset = FVector(0.f, 340.f, 180.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraEnclosedArmScale = 0.55f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraInitialPitch = -3.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraMinPitch = -60.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraMaxPitch = 20.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraGroundClearance = 80.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraBaseFOV = 90.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraAimScale = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraBlendSeconds = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
+	float ShipCameraFreeLookSensitivity = 1.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
 	float ChasePositionLagSpeed = 8.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera")
@@ -108,7 +144,7 @@ public:
 	float ChaseShipScreenWidth = 0.225f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ship|Camera", meta = (ClampMin = "0.0", ClampMax = "15.0"))
-	float ChaseBoostFOVPush = 7.f;
+	float ChaseBoostFOVPush = 6.f;
 
 	UFUNCTION(BlueprintCallable, Category = "Ship|Boost")
 	float GetBoostFraction() const { return BoostFraction; }
@@ -176,6 +212,7 @@ protected:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void UpdateChaseCamera(float DeltaSeconds);
+	FVector GetHullCameraPivot() const;
 	void RefreshShipCameraInteriors();
 
 	struct FHangarCameraRegion
@@ -464,6 +501,9 @@ protected:
 	TObjectPtr<UPhysicalMaterial> SavedPhysicalMaterial;
 
 	bool bChaseInitialized = false;
+	float ShipCameraAimAlpha = 0.f;
+	bool bShipCameraFreeLook = false;
+	bool bShipCameraPreserveControl = false;
 	FVector ChasePivotOffset = FVector::ZeroVector;
 	FVector ChaseSmoothedPivot = FVector::ZeroVector;
 	FRotator ChaseSmoothedRotation = FRotator::ZeroRotator;

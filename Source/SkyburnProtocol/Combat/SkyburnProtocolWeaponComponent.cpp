@@ -7,6 +7,8 @@
 #include "Combat/SkyburnProtocolAttributeSet.h"
 #include "Characters/SkyburnProtocolCharacter.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
 #include "Framework/SkyburnProtocolPlayerController.h"
 #include "Framework/SkyburnProtocolGameState.h"
@@ -295,33 +297,65 @@ bool USkyburnProtocolWeaponComponent::TryFire()
 	FVector Start;
 	FRotator Rot;
 	Character->GetActorEyesViewPoint(Start, Rot);
-	// Over-the-shoulder camera sits beside the head, so a shot straight from the eyes runs parallel to
-	// the view and lands beside the crosshair. Aim from the eyes at the point under the crosshair instead.
+	const FVector EyeStart = Start;
+	if (bHasGun)
+	{
+		Start = Character->GetWeaponMuzzleLocation();
+	}
+	// Trace from the center of the active camera, then send the shot from the muzzle to that point.
 	if (Character->IsLocallyControlled())
 	{
-		if (const APlayerController* PC = Cast<APlayerController>(Character->GetController()))
+		const APlayerController* PC = Cast<APlayerController>(Character->GetController());
+		const UCameraComponent* AimCamera = nullptr;
+		if (Character->GetFirstPersonCamera() && Character->GetFirstPersonCamera()->IsActive())
 		{
-			if (PC->PlayerCameraManager)
+			AimCamera = Character->GetFirstPersonCamera();
+		}
+		else
+		{
+			AimCamera = Character->GetFollowCamera();
+		}
+		if (AimCamera || (PC && PC->PlayerCameraManager))
+		{
+			const FVector CamLoc = AimCamera ? AimCamera->GetComponentLocation() : PC->PlayerCameraManager->GetCameraLocation();
+			const FVector CamDir = AimCamera ? AimCamera->GetForwardVector() : PC->PlayerCameraManager->GetCameraRotation().Vector();
+			const float AimRange = bHasGun ? Stats.Range : SkyburnProtocolConstants::PunchReach;
+			FVector AimPoint = CamLoc + CamDir * FMath::Max(AimRange, 10000.f);
+			FHitResult AimHit;
+			FCollisionQueryParams AimParams(SCENE_QUERY_STAT(SkyburnProtocolCrosshairAim), true, Character);
+			TArray<AActor*> Attached;
+			Character->GetAttachedActors(Attached, true, true);
+			AimParams.AddIgnoredActors(Attached);
+			if (GetWorld()->LineTraceSingleByChannel(AimHit, CamLoc, AimPoint, ECC_Visibility, AimParams))
 			{
-				const FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
-				const FVector CamDir = PC->PlayerCameraManager->GetCameraRotation().Vector();
-				const float AimRange = bHasGun ? Stats.Range : SkyburnProtocolConstants::PunchReach;
-				FVector AimPoint = CamLoc + CamDir * FMath::Max(AimRange, 10000.f);
-				FHitResult AimHit;
-				FCollisionQueryParams AimParams(SCENE_QUERY_STAT(SkyburnProtocolCrosshairAim), true, Character);
-				if (GetWorld()->LineTraceSingleByChannel(AimHit, CamLoc, AimPoint, ECC_Visibility, AimParams))
-				{
-					AimPoint = AimHit.ImpactPoint;
-				}
-				const FVector ToAim = AimPoint - Start;
-				if (ToAim.SizeSquared() > 1.f && FVector::DotProduct(ToAim, CamDir) > 0.f)
-				{
-					Rot = ToAim.Rotation();
-				}
+				AimPoint = AimHit.ImpactPoint;
 			}
+			const FVector ToAim = AimPoint - Start;
+			if (ToAim.SizeSquared() > 1.f && FVector::DotProduct(ToAim, CamDir) > 0.f)
+			{
+				Rot = ToAim.Rotation();
+			}
+			else if (bHasGun)
+			{
+				Rot = CamDir.Rotation();
+			}
+			UE_LOG(LogTemp, Verbose, TEXT("CROSSHAIR fire camera=%s target=%s muzzle=%s dir=%s"), *CamLoc.ToCompactString(), *AimPoint.ToCompactString(), *Start.ToCompactString(), *Rot.Vector().ToCompactString());
 		}
 	}
 	const FVector Dir = bHasGun ? ApplySpread(Rot.Vector(), Character->IsADS()) : Rot.Vector();
+	if (bHasGun)
+	{
+		FHitResult CoverHit;
+		FCollisionQueryParams CoverParams(SCENE_QUERY_STAT(SkyburnProtocolMuzzleCover), true, Character);
+		TArray<AActor*> Attached;
+		Character->GetAttachedActors(Attached, true, true);
+		CoverParams.AddIgnoredActors(Attached);
+		if (GetWorld()->LineTraceSingleByChannel(CoverHit, EyeStart, Start, ECC_Visibility, CoverParams))
+		{
+			// The barrel is inside cover: keep the shot on the player's side of it.
+			Start = EyeStart;
+		}
+	}
 
 	if (bHasGun)
 	{
@@ -329,7 +363,7 @@ bool USkyburnProtocolWeaponComponent::TryFire()
 		PendingRecoil.Yaw += FMath::Sin(static_cast<float>(ShotIndex) * 1.7f) * Stats.RecoilYaw;
 		ReportGunshot(Character->GetActorLocation());
 		USkyburnProtocolAudioLibrary::PlayEvent(this, ESkyburnProtocolAudioEvent::Fire, Character->GetActorLocation());
-		USkyburnProtocolFXLibrary::SpawnFX(this, ESkyburnProtocolFX::Muzzle, Start + Dir * 40.f, Dir.Rotation());
+		USkyburnProtocolFXLibrary::SpawnFX(this, ESkyburnProtocolFX::Muzzle, Start, Dir.Rotation());
 	}
 	else
 	{
@@ -385,7 +419,7 @@ bool USkyburnProtocolWeaponComponent::FireProjectile(const FVector& Start, const
 	Params.Owner = Character;
 	Params.Instigator = Character;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	const FTransform Xform(Dir.Rotation(), Start + Dir * 50.f);
+	const FTransform Xform(Dir.Rotation(), bHasGun ? Start : Start + Dir * 50.f);
 	if (ASkyburnProtocolProjectile* Bolt = GetWorld()->SpawnActor<ASkyburnProtocolProjectile>(ASkyburnProtocolProjectile::StaticClass(), Xform, Params))
 	{
 		Bolt->InitShot(Character, Stats.Damage, Stats.ProjectileSpeed, 2.4f);

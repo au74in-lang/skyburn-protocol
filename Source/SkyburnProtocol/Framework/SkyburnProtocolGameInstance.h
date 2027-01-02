@@ -45,7 +45,10 @@ public:
 	int32 SavedHeadBob = 0;
 
 	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Skyburn Protocol")
-	float SavedCameraFOV = 110.f;
+	float SavedCameraFOV = 90.f;
+
+	UPROPERTY(Config)
+	bool bShooterCameraFOV90Applied = false;
 
 	/** Set once the saved FOV has been moved to the 110 default. */
 	UPROPERTY(Config)

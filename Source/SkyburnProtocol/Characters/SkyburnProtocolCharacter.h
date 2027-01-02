@@ -95,6 +95,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	bool IsADS() const { return bADS; }
 	bool IsGunDrawn() const;
+	UFUNCTION(BlueprintCallable, Category = "Camera")
+	FVector GetWeaponMuzzleLocation() const;
+	UCameraComponent* GetFollowCamera() const { return FollowCamera; }
+	UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }
 
 	UFUNCTION(BlueprintCallable, Category = "Skyburn Protocol")
 	bool IsVaulting() const { return bVaulting; }
@@ -207,6 +211,47 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UAnimSequence> CurrentLocomotionClip;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterArmLength = 250.f;
+
+	/** Offset for the right shoulder; X swaps the Y sign. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	FVector ShooterSocketOffset = FVector(0.f, 65.f, 50.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterCameraPivotHeight = 66.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterCameraPitch = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterBaseFOV = 90.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterADSFOV = 65.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterADSArmLength = 140.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterADSOffsetY = 50.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterCameraInterpSpeed = 12.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	float ShooterCameraProbeSize = 12.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	FName ShooterMuzzleSocket = FName(TEXT("Muzzle"));
+
+	/** Character-space offset from the right hand when no weapon muzzle socket exists. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	FVector ShooterHandMuzzleOffset = FVector(35.f, 0.f, 5.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Shooter Camera")
+	FVector ShooterFallbackMuzzleOffset = FVector(60.f, 25.f, 45.f);
+
 	/** True: use the camera values set on this Blueprint or placed instance (arm length, socket offset, camera rotation, FOV) and never overwrite them at runtime. Wall/ceiling pull-in, pitch limits, free look and ADS still apply relative to those values. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skyburn|Camera")
 	bool bUseManualCameraSettings = false;
@@ -299,6 +344,10 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	ESkyburnProtocolHeadBob HeadBob = ESkyburnProtocolHeadBob::None;
+
+	bool bShooterCameraInitialized = false;
+	float ShooterCurrentShoulderY = 65.f;
+	void UpdateShooterCamera(float DeltaSeconds);
 
 	float HeadBobTime = 0.f;
 	FVector HeadBobOffset = FVector::ZeroVector;

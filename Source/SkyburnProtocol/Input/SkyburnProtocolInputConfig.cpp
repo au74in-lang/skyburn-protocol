@@ -44,7 +44,7 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 	Jump = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Jump.IA_Jump"), TEXT("IA_Jump"), static_cast<uint8>(EInputActionValueType::Boolean));
 	Sprint = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Sprint.IA_Sprint"), TEXT("IA_Sprint"), static_cast<uint8>(EInputActionValueType::Boolean));
 	Crouch = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Crouch.IA_Crouch"), TEXT("IA_Crouch"), static_cast<uint8>(EInputActionValueType::Boolean));
-	ADS = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_ADS.IA_ADS"), TEXT("IA_ADS"), static_cast<uint8>(EInputActionValueType::Boolean));
+	ADS = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Aim.IA_Aim"), TEXT("IA_Aim"), static_cast<uint8>(EInputActionValueType::Boolean));
 	TogglePerspective = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_TogglePerspective.IA_TogglePerspective"), TEXT("IA_TogglePerspective"), static_cast<uint8>(EInputActionValueType::Boolean));
 	SwapShoulder = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_SwapShoulder.IA_SwapShoulder"), TEXT("IA_SwapShoulder"), static_cast<uint8>(EInputActionValueType::Boolean));
 	Interact = LoadOrCreateAction(Outer, TEXT("/Game/Input/IA_Interact.IA_Interact"), TEXT("IA_Interact"), static_cast<uint8>(EInputActionValueType::Boolean));
@@ -103,6 +103,32 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 		BuildDefaultMappings();
 	}
 
+	if (OnFootContext)
+	{
+		if (UInputAction* OldADS = Cast<UInputAction>(StaticLoadObject(UInputAction::StaticClass(), nullptr, TEXT("/Game/Input/IA_ADS.IA_ADS"), nullptr, LOAD_NoWarn | LOAD_Quiet)))
+		{
+			OnFootContext->UnmapAllKeysFromAction(OldADS);
+		}
+		if (ADS)
+		{
+			bool bHasAim = false;
+			for (const FEnhancedActionKeyMapping& Mapping : OnFootContext->GetMappings())
+			{
+				if (Mapping.Action == ADS && Mapping.Key == EKeys::RightMouseButton)
+				{
+					bHasAim = true;
+				}
+			}
+			if (!bHasAim) OnFootContext->MapKey(ADS, EKeys::RightMouseButton);
+		}
+		if (SwapShoulder)
+		{
+			OnFootContext->UnmapKey(SwapShoulder, EKeys::LeftAlt);
+			OnFootContext->UnmapKey(SwapShoulder, EKeys::RightAlt);
+			OnFootContext->UnmapKey(SwapShoulder, EKeys::MiddleMouseButton);
+		}
+	}
+
 	auto HasKey = [](const UInputMappingContext* Context, const UInputAction* Action, const FKey& Key) -> bool
 	{
 		if (!Context || !Action)
@@ -133,6 +159,11 @@ void USkyburnProtocolInputConfig::EnsureReady(UObject* Outer)
 	if (OnFootContext && Inventory && !HasKey(OnFootContext, Inventory, EKeys::I))
 	{
 		OnFootContext->MapKey(Inventory, EKeys::I);
+	}
+
+	if (OnFootContext && SwapShoulder && !HasKey(OnFootContext, SwapShoulder, EKeys::X))
+	{
+		OnFootContext->MapKey(SwapShoulder, EKeys::X);
 	}
 
 	bReady = true;
