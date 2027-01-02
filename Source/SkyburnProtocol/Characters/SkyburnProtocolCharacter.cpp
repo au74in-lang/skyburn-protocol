@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Characters/SkyburnProtocolCharacter.h"
+#include "Haven/HavenStationActor.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
@@ -1413,7 +1414,13 @@ void ASkyburnProtocolCharacter::UpdateInteractPrompt()
 		{
 			if (ISkyburnProtocolInteractable* Interactable = Cast<ISkyburnProtocolInteractable>(Actor))
 			{
-				CachedInteractPrompt = Interactable->GetInteractPrompt();
+				const AHavenStationActor* Station = Cast<AHavenStationActor>(Actor);
+				const bool bCasinoPrompt = Station && (Station->StationKind == EHavenStationKind::RouletteTable
+					|| Station->StationKind == EHavenStationKind::CasinoTable
+					|| Station->StationKind == EHavenStationKind::SlotMachine
+					|| Station->StationKind == EHavenStationKind::CasinoDealer);
+				// Casino stations already show the two-line screen-space prompt.
+				CachedInteractPrompt = bCasinoPrompt ? FText::GetEmpty() : Interactable->GetInteractPrompt();
 			}
 			else if (Cast<ASkyburnProtocolShipPawn>(Actor))
 			{
