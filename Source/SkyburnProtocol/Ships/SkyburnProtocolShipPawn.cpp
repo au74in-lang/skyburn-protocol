@@ -2313,7 +2313,6 @@ void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 			SwitchSeat();
 		}
 	}
-	UpdateChaseCamera(DeltaSeconds);
 	if (bAbandonedFalling && HasAuthority())
 	{
 		UpdateAbandonedFall(DeltaSeconds);
@@ -2326,6 +2325,7 @@ void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 	{
 		SimulateFlight(DeltaSeconds);
 	}
+	UpdateChaseCamera(DeltaSeconds);
 
 	if (IsLocallyControlled() && bExitHolding && !(LocalStarMap && LocalStarMap->IsOpen()))
 	{

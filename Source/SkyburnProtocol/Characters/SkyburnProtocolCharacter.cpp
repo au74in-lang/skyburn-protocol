@@ -1813,6 +1813,14 @@ void ASkyburnProtocolCharacter::ApplyDeathVisual()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 
 	UPhysicsAsset* Physics = MeshComp->GetPhysicsAsset();
+	if (!Physics && GetNetMode() != NM_DedicatedServer && MeshComp->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)
+	{
+		Physics = LoadObject<UPhysicsAsset>(nullptr, TEXT("/Game/Characters/Mannequins/Rigs/PA_Mannequin.PA_Mannequin"));
+		if (Physics)
+		{
+			MeshComp->SetPhysicsAsset(Physics, true);
+		}
+	}
 	if (GetNetMode() != NM_DedicatedServer && Physics && Physics->SkeletalBodySetups.Num() > 0)
 	{
 		MeshComp->SetCollisionProfileName(TEXT("Ragdoll"));
@@ -1867,6 +1875,7 @@ void ASkyburnProtocolCharacter::ResetForRespawn()
 		USkeletalMeshComponent* MeshComp = GetMesh();
 		MeshComp->SetSimulatePhysics(false);
 		MeshComp->SetAllBodiesSimulatePhysics(false);
+		MeshComp->SetPhysicsAsset(nullptr, false);
 		MeshComp->bBlendPhysics = false;
 		MeshComp->bPauseAnims = false;
 		MeshComp->GlobalAnimRateScale = 1.f;
