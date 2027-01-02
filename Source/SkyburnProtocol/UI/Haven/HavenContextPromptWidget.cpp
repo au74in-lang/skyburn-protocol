@@ -17,10 +17,22 @@ void UHavenContextPromptWidget::NativeOnInitialized()
 	UCanvasPanel* Root = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("PromptRoot"));
 	WidgetTree->RootWidget = Root;
 	Frame = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("PromptFrame"));
-	HavenUi::StylePanel(Frame);
-	Label = HavenUi::MakeLabel(WidgetTree, TEXT("PromptLabel"), TEXT("E  Use"), 13, HavenUi::White());
+	// Plain text only: no background panel, no border.
+	FSlateBrush NoPanel;
+	NoPanel.DrawAs = ESlateBrushDrawType::NoDrawType;
+	Frame->SetBrush(NoPanel);
+	Frame->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.f));
+	Frame->SetPadding(FMargin(0.f));
+	Label = HavenUi::MakeLabel(WidgetTree, TEXT("PromptLabel"), TEXT("E  Use"), 15, HavenUi::White());
+	Label->SetJustification(ETextJustify::Center);
+	{
+		FSlateFontInfo Font = Label->GetFont();
+		Font.OutlineSettings.OutlineSize = 1;
+		Font.OutlineSettings.OutlineColor = FLinearColor(0.f, 0.f, 0.f, 0.85f);
+		Label->SetFont(Font);
+	}
 	Frame->SetContent(Label);
-	HavenUi::Place(Root, Frame, FVector2D::ZeroVector, FVector2D(220.f, 32.f));
+	HavenUi::Place(Root, Frame, FVector2D::ZeroVector, FVector2D(220.f, 52.f));
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 

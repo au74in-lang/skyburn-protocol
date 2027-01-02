@@ -27,6 +27,7 @@ public:
 	virtual bool CanInteract(const APawn* InstigatorPawn) const override;
 
 	FVector GetPromptWorldLocation() const;
+	bool IsPromptFocus(const APawn* Viewer) const;
 	float GetPromptAlphaFor(const APawn* Viewer) const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haven")

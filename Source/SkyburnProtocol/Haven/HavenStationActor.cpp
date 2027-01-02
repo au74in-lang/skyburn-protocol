@@ -9,6 +9,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Camera/PlayerCameraManager.h"
+#include "EngineUtils.h"
 
 AHavenStationActor::AHavenStationActor()
 {
@@ -39,6 +41,7 @@ void AHavenStationActor::SetupPrompt()
 	{
 		return;
 	}
+	PromptWidget->SetWidgetSpace(EWidgetSpace::Screen);
 	PromptWidget->SetWidgetClass(UHavenContextPromptWidget::StaticClass());
 	PromptWidget->InitWidget();
 	PromptInstance = Cast<UHavenContextPromptWidget>(PromptWidget->GetUserWidgetObject());
@@ -78,10 +81,68 @@ float AHavenStationActor::GetPromptAlphaFor(const APawn* Viewer) const
 	return 1.f - ((Dist - HavenInteract::PromptFullCm) / (HavenInteract::PromptFadeStartCm - HavenInteract::PromptFullCm));
 }
 
+
+bool AHavenStationActor::IsPromptFocus(const APawn* Viewer) const
+{
+	// Only the single nearest station the player is facing shows its prompt.
+	if (!Viewer)
+	{
+		return false;
+	}
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+	FVector ViewLoc = Viewer->GetActorLocation();
+	FVector ViewDir = Viewer->GetActorForwardVector();
+	if (const APlayerController* PC = Cast<APlayerController>(Viewer->GetController()))
+	{
+		FRotator CamRot;
+		PC->GetPlayerViewPoint(ViewLoc, CamRot);
+		ViewDir = CamRot.Vector();
+	}
+	ViewDir.Z = 0.f;
+	ViewDir = ViewDir.GetSafeNormal();
+
+	const AHavenStationActor* Best = nullptr;
+	float BestDist = TNumericLimits<float>::Max();
+	for (TActorIterator<AHavenStationActor> It(const_cast<UWorld*>(World)); It; ++It)
+	{
+		const AHavenStationActor* S = *It;
+		if (!S || S->IsHidden())
+		{
+			continue;
+		}
+		const FVector SLoc = S->GetActorLocation();
+		const float Dist = FVector::Dist2D(Viewer->GetActorLocation(), SLoc);
+		if (Dist >= HavenInteract::PromptFadeStartCm)
+		{
+			continue;
+		}
+		FVector ToStation = SLoc - Viewer->GetActorLocation();
+		ToStation.Z = 0.f;
+		if (ToStation.SizeSquared() > 1.f)
+		{
+			const float Dot = FVector::DotProduct(ToStation.GetSafeNormal(), ViewDir);
+			if (Dot < 0.35f)
+			{
+				continue; // not facing it
+			}
+		}
+		if (Dist < BestDist)
+		{
+			BestDist = Dist;
+			Best = S;
+		}
+	}
+	return Best == this;
+}
+
 void AHavenStationActor::RefreshPromptFade()
 {
 	APawn* LocalPawn = UGameplayStatics::GetPlayerPawn(this, 0);
-	const float Alpha = GetPromptAlphaFor(LocalPawn);
+	const float Alpha = IsPromptFocus(LocalPawn) ? GetPromptAlphaFor(LocalPawn) : 0.f;
 	if (PromptInstance)
 	{
 		const bool bCasino = StationKind == EHavenStationKind::RouletteTable
@@ -90,7 +151,7 @@ void AHavenStationActor::RefreshPromptFade()
 			|| StationKind == EHavenStationKind::CasinoDealer;
 		if (bCasino)
 		{
-			PromptInstance->SetRawPrompt(FText::FromString(TEXT("[E] Play    [F] Exchange")));
+			PromptInstance->SetRawPrompt(FText::FromString(TEXT("[E] Play\n[F] Exchange")));
 		}
 		else
 		{
