@@ -15,6 +15,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Components/TextRenderComponent.h"
+#include "GroomComponent.h"
+#include "GroomAsset.h"
+#include "GroomBindingAsset.h"
 
 inline UObject* SkyburnProtocolQuietLoad(UClass* Class, const TCHAR* Path)
 {
@@ -24,6 +27,7 @@ inline UObject* SkyburnProtocolQuietLoad(UClass* Class, const TCHAR* Path)
 inline USkeletalMesh* SkyburnProtocolLoadPilotMesh(bool bFemale)
 {
 	const TCHAR* FemalePaths[] = {
+		TEXT("/Game/Art/Characters/PilotRetarget/SKM_Pilot_Male.SKM_Pilot_Male"),
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"),
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn.SKM_Quinn"),
 	};
@@ -78,7 +82,7 @@ inline void SkyburnProtocolHideExtraMeshes(ACharacter* Character)
 		{
 			continue;
 		}
-		const bool bKeep = BodyMesh == Character->GetMesh();
+		const bool bKeep = BodyMesh == Character->GetMesh() || BodyMesh->ComponentHasTag(TEXT("MetaHumanFace"));
 		if (!bKeep)
 		{
 			BodyMesh->SetLeaderPoseComponent(nullptr);
@@ -266,7 +270,125 @@ inline void SkyburnProtocolAttachNameLabel(ACharacter* Character, const FString&
 	}
 }
 
-inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale, const FLinearColor& SuitColor = FLinearColor(0.30f, 0.34f, 0.26f))
+inline bool SkyburnProtocolAttachMetaHumanHead(ACharacter* Character, bool bFemale)
+{
+	USkeletalMeshComponent* BodyMesh = Character ? Character->GetMesh() : nullptr;
+	if (!BodyMesh || BodyMesh->GetBoneIndex(TEXT("head")) == INDEX_NONE)
+	{
+		return false;
+	}
+
+	TArray<USceneComponent*> ToDestroy;
+	for (UActorComponent* Comp : Character->GetComponents())
+	{
+		if (USceneComponent* SC = Cast<USceneComponent>(Comp))
+		{
+			if (SC->ComponentHasTag(TEXT("MetaHumanFace")) || SC->ComponentHasTag(TEXT("MetaHumanGroom")))
+			{
+				ToDestroy.Add(SC);
+			}
+		}
+	}
+	for (USceneComponent* SC : ToDestroy)
+	{
+		SC->DestroyComponent();
+	}
+
+	const TCHAR* FaceMeshPath = bFemale
+		? TEXT("/Game/Art/Characters/MetaHumans/Built/MH_Pilot_Female/Face/SKM_MH_Pilot_Female_FaceMesh.SKM_MH_Pilot_Female_FaceMesh")
+		: TEXT("/Game/Art/Characters/MetaHumans/Built/MH_Pilot_Male/Face/SKM_MH_Pilot_Male_FaceMesh.SKM_MH_Pilot_Male_FaceMesh");
+
+	USkeletalMesh* FaceMesh = Cast<USkeletalMesh>(SkyburnProtocolQuietLoad(USkeletalMesh::StaticClass(), FaceMeshPath));
+	if (!FaceMesh)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("METAHUMAN face missing: %s"), FaceMeshPath);
+		return false;
+	}
+
+	USkeletalMeshComponent* FaceComp = NewObject<USkeletalMeshComponent>(Character, MakeUniqueObjectName(Character, USkeletalMeshComponent::StaticClass(), TEXT("MetaHumanFace")));
+	FaceComp->ComponentTags.Add(TEXT("MetaHumanFace"));
+	FaceComp->SetSkeletalMesh(FaceMesh);
+	FaceComp->SetDisablePostProcessBlueprint(true);
+	FaceComp->SetForcedLOD(1);
+	FaceComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	FaceComp->SetCastShadow(true);
+	FaceComp->SetupAttachment(BodyMesh, TEXT("head"));
+	FaceComp->RegisterComponent();
+
+	// Align MetaHuman Face head bone directly onto the v5 pilot body head bone so both male and female share 180 cm height and clean collar seam.
+	const FTransform PilotHeadCS = BodyMesh->GetSocketTransform(TEXT("head"), RTS_Component);
+	const FTransform MHHeadCS = FaceComp->GetSocketTransform(TEXT("head"), RTS_Component);
+	const FVector OffsetCS = PilotHeadCS.GetLocation() - MHHeadCS.GetLocation() + FVector(0.f, 0.f, 2.0f);
+	const FTransform FaceInBodyCS(FRotator::ZeroRotator, OffsetCS);
+	const FTransform RelToHeadSocket = FaceInBodyCS.GetRelativeTransform(PilotHeadCS);
+	FaceComp->SetRelativeTransform(RelToHeadSocket);
+
+	// Attach MetaHuman Hair & Eyebrows card meshes (game-ready LOD0 cards: crisp over-the-shoulder + zero HairStrands strand-sim overhead).
+	auto AttachCardMesh = [&](const TCHAR* Name, const TCHAR* MeshPath, const TCHAR* MatPath)
+	{
+		UStaticMesh* SM = Cast<UStaticMesh>(SkyburnProtocolQuietLoad(UStaticMesh::StaticClass(), MeshPath));
+		if (!SM)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("METAHUMAN card mesh missing: %s"), MeshPath);
+			return;
+		}
+		UStaticMeshComponent* SMC = NewObject<UStaticMeshComponent>(Character, MakeUniqueObjectName(Character, UStaticMeshComponent::StaticClass(), Name));
+		SMC->ComponentTags.Add(TEXT("MetaHumanGroom"));
+		SMC->SetStaticMesh(SM);
+		if (UMaterialInterface* Mat = Cast<UMaterialInterface>(SkyburnProtocolQuietLoad(UMaterialInterface::StaticClass(), MatPath)))
+		{
+			const int32 NumMats = FMath::Max(SMC->GetNumMaterials(), 1);
+			for (int32 i = 0; i < NumMats; ++i)
+			{
+				SMC->SetMaterial(i, Mat);
+			}
+		}
+		SMC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		SMC->SetCastShadow(true);
+		SMC->SetupAttachment(FaceComp);
+		SMC->SetRelativeTransform(FTransform::Identity);
+		SMC->RegisterComponent();
+	};
+
+	if (bFemale)
+	{
+		AttachCardMesh(TEXT("MetaHumanHair0"),
+			TEXT("/Game/Art/Characters/MetaHumans/Built/MH_Pilot_Female/Grooms/Hair_S_Updo_CardsMesh_Group0_LOD0.Hair_S_Updo_CardsMesh_Group0_LOD0"),
+			TEXT("/Game/Art/Characters/Materials/MI_Pilot_Female_Hair.MI_Pilot_Female_Hair"));
+		AttachCardMesh(TEXT("MetaHumanHair1"),
+			TEXT("/Game/Art/Characters/MetaHumans/Built/MH_Pilot_Female/Grooms/Hair_S_Updo_CardsMesh_Group1_LOD0.Hair_S_Updo_CardsMesh_Group1_LOD0"),
+			TEXT("/Game/Art/Characters/Materials/MI_Pilot_Female_Hair.MI_Pilot_Female_Hair"));
+		AttachCardMesh(TEXT("MetaHumanEyebrows"),
+			TEXT("/Game/Art/Characters/MetaHumans/Built/MH_Pilot_Female/Grooms/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD0.Eyebrows_M_SlightArch_CardsMesh_Group0_LOD0"),
+			TEXT("/Game/Art/Characters/Materials/MI_Pilot_Female_Eyebrows.MI_Pilot_Female_Eyebrows"));
+	}
+	else
+	{
+		AttachCardMesh(TEXT("MetaHumanHair0"),
+			TEXT("/Game/Art/Characters/MetaHumans/Built/MH_Pilot_Male/Grooms/Hair_S_Casual_CardsMesh_Group0_LOD0.Hair_S_Casual_CardsMesh_Group0_LOD0"),
+			TEXT("/Game/Art/Characters/Materials/MI_Pilot_Male_Hair.MI_Pilot_Male_Hair"));
+		AttachCardMesh(TEXT("MetaHumanEyebrows"),
+			TEXT("/Game/Art/Characters/MetaHumans/Built/MH_Pilot_Male/Grooms/Eyebrows_M_Wide_CardsMesh_Group0_LOD0.Eyebrows_M_Wide_CardsMesh_Group0_LOD0"),
+			TEXT("/Game/Art/Characters/Materials/MI_Pilot_Male_Eyebrows.MI_Pilot_Male_Eyebrows"));
+	}
+
+	if (UMaterialInterface* HiddenHeadMat = Cast<UMaterialInterface>(SkyburnProtocolQuietLoad(UMaterialInterface::StaticClass(), TEXT("/Game/Art/Characters/Materials/M_Pilot_Head_Hidden.M_Pilot_Head_Hidden"))))
+	{
+		const TArray<FName> SlotNames = BodyMesh->GetMaterialSlotNames();
+		for (int32 Index = 0; Index < SlotNames.Num(); ++Index)
+		{
+			if (SlotNames[Index].ToString().Contains(TEXT("Head")))
+			{
+				BodyMesh->SetMaterial(Index, HiddenHeadMat);
+			}
+		}
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("METAHUMAN attached female=%d face=%s"), bFemale ? 1 : 0, *FaceMesh->GetName());
+	return true;
+}
+
+inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale, const FLinearColor& SuitColor = FLinearColor(0.30f, 0.34f, 0.26f), bool bUseMetaHumanHead = false)
 {
 	if (!Character || !Character->GetMesh() || !Character->GetCapsuleComponent())
 	{
@@ -294,6 +416,10 @@ inline void SkyburnProtocolApplyPilotMesh(ACharacter* Character, bool bFemale, c
 		else
 		{
 			UE_LOG(LogTemp, Warning, TEXT("ANIM abp=missing mesh=%s"), *Pilot->GetName());
+		}
+		if (bUseMetaHumanHead)
+		{
+			SkyburnProtocolAttachMetaHumanHead(Character, bFemale);
 		}
 		SkyburnProtocolHideExtraMeshes(Character);
 		return;

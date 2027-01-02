@@ -32,6 +32,7 @@ public class SkyburnProtocol : ModuleRules
 			"Niagara",
 			"MotionWarping",
 			"GeometryCollectionEngine",
+			"HairStrandsCore",
 			"Json"
 		});
 
