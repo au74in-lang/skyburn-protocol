@@ -138,9 +138,9 @@ void AHavenGameMode::RefreshPadRegistry()
 	}
 	for (int32 Index=0; Index<HavenMaxPlayers; ++Index)
 	{
-		const FString Id=Index<5
+		const FString Id=Index<10
 			? FString::Printf(TEXT("I-%02d"),Index+1)
-			: FString::Printf(TEXT("O-%02d"),Index-4);
+			: FString::Printf(TEXT("O-%02d"),Index-9);
 		AWorldSiteMarker* Marker=Markers.FindRef(FName(*(TEXT("Haven_Pad_")+Id)));
 		if (!Marker) continue;
 
@@ -192,9 +192,9 @@ bool AHavenGameMode::GetSpawnPad(FName RequestedPad,FVector& OutLocation,FName& 
 	}
 	for (int32 Index=0; Index<HavenMaxPlayers; ++Index)
 	{
-		const FName Id(*(Index<5
+		const FName Id(*(Index<10
 			? FString::Printf(TEXT("I-%02d"),Index+1)
-			: FString::Printf(TEXT("O-%02d"),Index-4)));
+			: FString::Printf(TEXT("O-%02d"),Index-9)));
 		FVector Location;
 		if (!GetPadLocation(Id,Location)) continue;
 		bool bOccupied=false;
@@ -238,10 +238,19 @@ bool AHavenGameMode::RespawnPlayerShipOnPad(APlayerController* Player,FName PadI
 			It->Destroy();
 		}
 	}
+	float SpawnYaw=-90.f;
+	for (TActorIterator<AWorldSiteMarker> It(GetWorld()); It; ++It)
+	{
+		if (*It && It->MarkerId==FName(*(TEXT("Haven_Pad_")+Id.ToString())))
+		{
+			SpawnYaw=It->GetActorRotation().Yaw;
+			break;
+		}
+	}
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	if (ASkyburnProtocolShipPawn* Ship=GetWorld()->SpawnActor<ASkyburnProtocolShipPawn>(
-		ASkyburnProtocolShipPawn::StaticClass(),Location+FVector(0,0,110),FRotator(0.f,-90.f,0.f),Params))
+		ASkyburnProtocolShipPawn::StaticClass(),Location+FVector(0,0,110),FRotator(0.f,SpawnYaw,0.f),Params))
 	{
 		Ship->SetOwner(Player);
 		Ship->ApplyShipId(ESkyburnProtocolShipId::LoanSkiff);
@@ -256,7 +265,7 @@ bool AHavenGameMode::RespawnPlayerShipOnPad(APlayerController* Player,FName PadI
 #if !UE_BUILD_SHIPPING
 static FAutoConsoleCommandWithWorldAndArgs GHavenSpawnOnPad(
 	TEXT("Haven.SpawnOnPad"),
-	TEXT("Dev only. Respawn the local player's ship centered on a Haven pad. Usage: Haven.SpawnOnPad I-01..I-05|O-01..O-20"),
+	TEXT("Dev only. Respawn the local player's ship centered on a Haven pad. Usage: Haven.SpawnOnPad I-01..I-10|O-01..O-15"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args,UWorld* World)
 	{
 		if (!World || Args.Num()<1) return;
