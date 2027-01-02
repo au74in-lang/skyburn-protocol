@@ -15,6 +15,20 @@ class SKYBURNPROTOCOL_API AHavenGameMode : public ASkyburnProtocolGameMode
 public:
 	AHavenGameMode();
 
+	static constexpr int32 HavenMaxPlayers = 25;
+
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
 protected:
 	virtual void ConfigurePlanetRules() override;
+
+private:
+	void CacheCircularHangarGate();
+	void UpdateCircularHangarGate(float DeltaSeconds);
+
+	TWeakObjectPtr<AActor> GateLeafLeft;
+	TWeakObjectPtr<AActor> GateLeafRight;
+	float GateOpenAlpha = 1.f;
 };
