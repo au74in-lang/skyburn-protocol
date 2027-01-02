@@ -28,6 +28,8 @@
 #include "Components/InputComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "EngineUtils.h"
+#include "Engine/StaticMeshActor.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/FloatingPawnMovement.h"
 #include "GameFramework/PlayerController.h"
@@ -125,10 +127,9 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 	CameraBoom->CameraLagSpeed = 6.5f;
 	CameraBoom->bEnableCameraRotationLag = true;
 	CameraBoom->CameraRotationLagSpeed = 5.5f;
-	CameraBoom->bDoCollisionTest = false;
 	CameraBoom->SocketOffset = FVector(0.f, 0.f, 520.f);
 	CameraBoom->bDoCollisionTest = true;
-	CameraBoom->ProbeSize = 12.f;
+	CameraBoom->ProbeSize = 35.f;
 	CameraBoom->ProbeChannel = ECC_Camera;
 	CameraBoom->SetRelativeRotation(FRotator(-10.f, 180.f, 0.f));
 
@@ -190,6 +191,13 @@ void ASkyburnProtocolShipPawn::ApplyShipPawnCollision()
 
 void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 {
+	if (CameraBoom && bShipCameraCaptured)
+	{
+		CameraBoom->TargetArmLength = NormalShipCameraArm;
+		CameraBoom->SocketOffset = NormalShipCameraOffset;
+		CameraBoom->CameraLagSpeed = NormalShipCameraLagSpeed;
+	}
+	bShipCameraCaptured = false;
 	ApplyHullVisualsInternal();
 	if (PawnBarrier)
 	{
@@ -389,7 +397,9 @@ void ASkyburnProtocolShipPawn::ApplyHullVisualsInternal()
 				CameraBoom->SetRelativeLocation(FVector(0.f, 0.f, 360.f));
 				CameraBoom->TargetArmLength = 2400.f;
 				CameraBoom->SetRelativeRotation(FRotator(-12.f, 0.f, 0.f));
-				CameraBoom->bDoCollisionTest = false;
+				CameraBoom->bDoCollisionTest = true;
+				CameraBoom->ProbeSize = 35.f;
+				CameraBoom->ProbeChannel = ECC_Camera;
 			}
 			// Root box stays for world flight collision; ignore pawns so the oversized box never pushes/floats the pilot.
 			// HullMesh blocks pawns directly with complex-as-simple collision so the ship is solid and enterable.
@@ -450,8 +460,9 @@ void ASkyburnProtocolShipPawn::ApplyHullVisualsInternal()
 				const float ShipLength = FMath::Max(WorldBounds.GetSize().X, WorldBounds.GetSize().Y);
 				CameraBoom->TargetArmLength = FMath::Clamp(ShipLength * 2.5f, 2400.f, 3600.f); // chase cam 2-3 ship lengths behind
 				CameraBoom->SetRelativeRotation(FRotator(-10.f, 180.f, 0.f));
-				CameraBoom->bDoCollisionTest = false;
-				CameraBoom->ProbeSize = 12.f;
+				CameraBoom->bDoCollisionTest = true;
+				CameraBoom->ProbeSize = 35.f;
+				CameraBoom->ProbeChannel = ECC_Camera;
 				UE_LOG(LogTemp, Log, TEXT("SHIPCAM arm=%.0f top=(%.0f,%.0f,%.0f)"), CameraBoom->TargetArmLength, TopCenter.X, TopCenter.Y, TopCenter.Z);
 			}
 			auto BlockCamera = [](UStaticMeshComponent* MeshComp)
@@ -668,12 +679,168 @@ void ASkyburnProtocolShipPawn::Look(const FInputActionValue& Value)
 	}
 }
 
+void ASkyburnProtocolShipPawn::RefreshShipCameraInteriors()
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+	HangarCameraRegions.Reset();
+
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor || Actor == this) continue;
+
+		if (Actor->ActorHasTag(TEXT("Haven_HangarInterior")) || Actor->ActorHasTag(TEXT("Haven_Interior")))
+		{
+			if (UBoxComponent* Box = Actor->FindComponentByClass<UBoxComponent>())
+			{
+				FHangarCameraRegion Region;
+				Region.Transform = Box->GetComponentTransform();
+				Region.Extent = Box->GetUnscaledBoxExtent();
+				Region.bRound = Actor->ActorHasTag(TEXT("Haven_HangarInterior"));
+				HangarCameraRegions.Add(Region);
+			}
+			else
+			{
+				FVector Origin, Extent;
+				Actor->GetActorBounds(false, Origin, Extent);
+				FHangarCameraRegion Region;
+				Region.Transform = FTransform(Origin);
+				Region.Extent = Extent;
+				HangarCameraRegions.Add(Region);
+			}
+		}
+
+		if (Actor->IsA<APawn>()) continue;
+		AStaticMeshActor* MeshActor = Cast<AStaticMeshActor>(Actor);
+		if (!MeshActor && !Actor->ActorHasTag(TEXT("Haven_HangarShell"))) continue;
+
+		TArray<UStaticMeshComponent*> Components;
+		Actor->GetComponents<UStaticMeshComponent>(Components);
+		for (UStaticMeshComponent* Component : Components)
+		{
+			UStaticMesh* Mesh = Component ? Component->GetStaticMesh() : nullptr;
+			if (!Mesh) continue;
+			const FString Name = Mesh->GetName();
+			const FBox Bounds = Component->Bounds.GetBox();
+
+			// The hangar roof is normally more than 15 m above a landed ship.
+			// Each built dome therefore has its own interior region, derived from its geometry.
+			if (Name == TEXT("SM_Hangar_CenterRing"))
+			{
+				const FVector Scale = Component->GetComponentScale().GetAbs();
+				FHangarCameraRegion Region;
+				const double Bottom = Bounds.Max.Z - 3450.0 * Scale.Z;
+				const double Top = Bounds.Max.Z + 50.0;
+				Region.Transform = FTransform(FVector(Component->GetComponentLocation().X, Component->GetComponentLocation().Y, (Bottom + Top) * .5));
+				Region.Extent = FVector(6000.0 * Scale.X, 6000.0 * Scale.Y, (Top - Bottom) * .5);
+				Region.bRound = true;
+				HangarCameraRegions.Add(Region);
+			}
+			else if (Name == TEXT("SM_Hangar_ContinuousPlinth"))
+			{
+				const FVector Scale = Component->GetComponentScale().GetAbs();
+				FHangarCameraRegion Region;
+				const double Floor = Bounds.Max.Z;
+				const double Bottom = Floor - 150.0;
+				const double Top = Floor + 3350.0 * Scale.Z;
+				Region.Transform = FTransform(FVector(Bounds.GetCenter().X, Bounds.GetCenter().Y, (Bottom + Top) * .5));
+				Region.Extent = FVector(Component->Bounds.BoxExtent.X * (6000.0 / 6550.0),
+					Component->Bounds.BoxExtent.Y * (6000.0 / 6550.0), (Top - Bottom) * .5);
+				Region.bRound = true;
+				HangarCameraRegions.Add(Region);
+			}
+
+			const bool bShell = Actor->ActorHasTag(TEXT("Haven_HangarShell")) ||
+				(Name.StartsWith(TEXT("SM_Hangar_")) &&
+				 (Name.Contains(TEXT("Roof")) || Name.Contains(TEXT("WallPanel")) ||
+				  Name.Contains(TEXT("WallWindow")) || Name.Contains(TEXT("CenterRing")) ||
+				  Name.Contains(TEXT("Door")) || Name.Contains(TEXT("Shell")) ||
+				  Name.Contains(TEXT("Dome"))));
+			if (bShell)
+			{
+				if (Component->GetCollisionEnabled() == ECollisionEnabled::NoCollision ||
+					Component->GetCollisionEnabled() == ECollisionEnabled::PhysicsOnly)
+				{
+					Component->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				}
+				if (Component->GetCollisionResponseToChannel(ECC_Camera) != ECR_Block)
+				{
+					Component->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+				}
+			}
+		}
+	}
+}
+
 void ASkyburnProtocolShipPawn::UpdateChaseCamera(float DeltaSeconds)
 {
 	if (!CameraBoom || !IsLocallyControlled())
 	{
 		return;
 	}
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	if (!bShipCameraCaptured)
+	{
+		NormalShipCameraArm = CameraBoom->TargetArmLength;
+		NormalShipCameraOffset = CameraBoom->SocketOffset;
+		NormalShipCameraLagSpeed = CameraBoom->CameraLagSpeed;
+		bShipCameraCaptured = true;
+		bEnclosedCameraInitialized = false;
+	}
+
+	const double Now = World->GetTimeSeconds();
+	if (Now >= NextHangarCameraScan)
+	{
+		RefreshShipCameraInteriors();
+		NextHangarCameraScan = Now + 5.0;
+	}
+
+	bool bEnclosed = false;
+	const FVector Location = GetActorLocation();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(ShipCameraEnclosure), true, this);
+	if (StoredPilot) Params.AddIgnoredActor(StoredPilot);
+	TArray<FHitResult> Hits;
+	World->LineTraceMultiByChannel(Hits, Location, Location + FVector(0.f, 0.f, 1500.f), ECC_Camera, Params);
+	for (const FHitResult& Hit : Hits)
+	{
+		if (Hit.bBlockingHit && Hit.GetActor() && !Hit.GetActor()->IsA<APawn>())
+		{
+			bEnclosed = true;
+			break;
+		}
+	}
+
+	if (!bEnclosed)
+	{
+		for (const FHangarCameraRegion& Region : HangarCameraRegions)
+		{
+			const FVector Local = Region.Transform.InverseTransformPosition(Location);
+			const double X = FMath::Abs(Local.X) / FMath::Max(1.0, Region.Extent.X);
+			const double Y = FMath::Abs(Local.Y) / FMath::Max(1.0, Region.Extent.Y);
+			const double Z = FMath::Abs(Local.Z) / FMath::Max(1.0, Region.Extent.Z);
+			if (Z <= 1.0 && (Region.bRound ? X * X + Y * Y <= 1.0 : X <= 1.0 && Y <= 1.0))
+			{
+				bEnclosed = true;
+				break;
+			}
+		}
+	}
+
+	const float Target = bEnclosed ? 1.f : 0.f;
+	if (!bEnclosedCameraInitialized)
+	{
+		ShipEnclosure = Target;
+		bEnclosedCameraInitialized = true;
+	}
+	else
+	{
+		ShipEnclosure = FMath::FInterpConstantTo(ShipEnclosure, Target, DeltaSeconds, 1.25f);
+	}
+	const float Alpha = ShipEnclosure * ShipEnclosure * (3.f - 2.f * ShipEnclosure);
+
 	ChaseIdleSeconds += DeltaSeconds;
 	if (ChaseIdleSeconds > 0.6f)
 	{
@@ -682,8 +849,20 @@ void ASkyburnProtocolShipPawn::UpdateChaseCamera(float DeltaSeconds)
 	}
 	// The fitted hull's tail points along the actor's right vector, so the chase cam sits behind the tail.
 	const FRotator ShipRot = GetActorRotation();
-	const float Pitch = FMath::Clamp(-16.f + ChaseOrbitPitch, -60.f, 35.f);
+	const float NormalPitch = FMath::Clamp(-16.f + ChaseOrbitPitch, -60.f, 35.f);
+	const float IndoorPitch = FMath::Clamp(-32.f + ChaseOrbitPitch, -65.f, -12.f);
+	const float Pitch = FMath::Lerp(NormalPitch, IndoorPitch, Alpha);
 	const FRotator Desired(Pitch, ShipRot.Yaw + ChaseOrbitYaw, 0.f);
+
+	const float IndoorArm = FMath::Min(NormalShipCameraArm, FMath::Clamp(NormalShipCameraArm * .55f, 1000.f, 1600.f));
+	CameraBoom->TargetArmLength = FMath::Lerp(NormalShipCameraArm, IndoorArm, Alpha);
+	CameraBoom->SocketOffset = FMath::Lerp(NormalShipCameraOffset, FVector(0.f, 0.f, 100.f), Alpha);
+	CameraBoom->CameraLagSpeed = FMath::Lerp(NormalShipCameraLagSpeed, FMath::Max(NormalShipCameraLagSpeed, 12.f), Alpha);
+	// Outdoor flight keeps the full normal camera distance. Collision probing is active
+	// inside enclosed spaces and while blending out of them.
+	CameraBoom->bDoCollisionTest = ShipEnclosure > 0.f || bEnclosed;
+	CameraBoom->ProbeSize = 35.f;
+	CameraBoom->ProbeChannel = ECC_Camera;
 	CameraBoom->SetWorldRotation(Desired);
 }
 

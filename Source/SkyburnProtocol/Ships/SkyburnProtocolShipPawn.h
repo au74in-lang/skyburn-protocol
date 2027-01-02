@@ -129,6 +129,22 @@ protected:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void UpdateChaseCamera(float DeltaSeconds);
+	void RefreshShipCameraInteriors();
+
+	struct FHangarCameraRegion
+	{
+		FTransform Transform;
+		FVector Extent = FVector::ZeroVector;
+		bool bRound = false;
+	};
+	TArray<FHangarCameraRegion> HangarCameraRegions;
+	double NextHangarCameraScan = 0.0;
+	float NormalShipCameraArm = 2250.f;
+	FVector NormalShipCameraOffset = FVector(0.f, 0.f, 520.f);
+	float NormalShipCameraLagSpeed = 6.5f;
+	float ShipEnclosure = 0.f;
+	bool bShipCameraCaptured = false;
+	bool bEnclosedCameraInitialized = false;
 	void Lift(const FInputActionValue& Value);
 	void StartBoost();
 	void StopBoost();
