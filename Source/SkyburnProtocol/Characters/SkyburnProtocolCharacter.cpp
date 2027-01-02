@@ -1881,7 +1881,7 @@ void ASkyburnProtocolCharacter::UpdateOnFootCamera(float DeltaSeconds)
 	CameraBoom->ProbeChannel = ECC_Camera;
 
 	// Pivot at the shoulder. Crouch only lowers this pivot smoothly with the capsule; distance stays the same.
-	const float PivotZ = 52.f;
+	const float PivotZ = 66.f; // 155 cm above the feet with the standing 89 cm capsule half-height.
 	const float CrouchDrop = bIsCrouched ? 0.f : 0.f;
 	const float TargetPivotZ = PivotZ - CrouchDrop;
 	const float CurPivotZ = CameraBoom->GetRelativeLocation().Z;
