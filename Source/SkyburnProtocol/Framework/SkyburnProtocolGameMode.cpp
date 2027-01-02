@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Framework/SkyburnProtocolGameMode.h"
+#include "Planets/Haven/HavenGameMode.h"
 #include "Framework/SkyburnProtocolGameState.h"
 #include "Framework/SkyburnProtocolPlayerState.h"
 #include "Framework/SkyburnProtocolPlayerController.h"
@@ -986,10 +987,24 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 			ShipLoc.Z = PadHit.ImpactPoint.Z + 110.f;
 		}
 	}
+	bool bHavenPadSpawn = false;
+	FName HavenPadId;
+	if (AHavenGameMode* Haven = Cast<AHavenGameMode>(this))
+	{
+		FVector PadLocation;
+		if (Haven->GetSpawnPad(NAME_None, PadLocation, HavenPadId))
+		{
+			ShipLoc = PadLocation + FVector(0.f, 0.f, 110.f);
+			bHavenPadSpawn = true;
+		}
+	}
+
 	const FRotator ShipRot = (Planet == ESkyburnProtocolPlanet::Haven) ? FRotator(0.f, -90.f, 0.f) : FRotator(0.f, 0.f, 0.f);
 
 	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	Params.SpawnCollisionHandlingOverride = bHavenPadSpawn
+		? ESpawnActorCollisionHandlingMethod::AlwaysSpawn
+		: ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 	if (ASkyburnProtocolShipPawn* Ship = GetWorld()->SpawnActor<ASkyburnProtocolShipPawn>(ASkyburnProtocolShipPawn::StaticClass(), ShipLoc, ShipRot, Params))
 	{
 		ESkyburnProtocolShipId ShipId = ESkyburnProtocolShipId::LoanSkiff;
@@ -999,6 +1014,12 @@ void ASkyburnProtocolGameMode::SpawnStarterShipFor(APlayerController* Player)
 		}
 		Ship->ApplyShipId(ShipId);
 		Ship->SetOwnerController(Player);
+		if (bHavenPadSpawn)
+		{
+			Ship->SetOwner(Player);
+			Ship->Tags.Add(HavenPadId);
+			UE_LOG(LogTemp, Log, TEXT("HAVEN PADS starter ship on %s"), *HavenPadId.ToString());
+		}
 		UE_LOG(LogSkyburnProtocol, Log, TEXT("SHIP single Loan Skiff at %s"), *Ship->GetActorLocation().ToCompactString());
 	}
 }

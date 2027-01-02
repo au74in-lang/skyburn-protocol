@@ -150,7 +150,7 @@ static FAutoConsoleCommandWithWorldAndArgs GSkyburnGotoCommand(
 		FVector Dest = Pawn->GetActorLocation();
 		if (Args[0].Equals(TEXT("pad"), ESearchCase::IgnoreCase) || Args[0].Equals(TEXT("i-01"), ESearchCase::IgnoreCase))
 		{
-			Dest = FVector(2000.f, -2200.f, 560.f);
+			Dest = FVector(4090.f, 1430.f, 514.f);
 		}
 		else if (Args[0].Equals(TEXT("casino"), ESearchCase::IgnoreCase))
 		{

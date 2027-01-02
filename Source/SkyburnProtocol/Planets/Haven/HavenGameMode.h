@@ -7,6 +7,8 @@
 #include "HavenGameMode.generated.h"
 
 /** Spawn planet and the only safe zone. No combat. Casino, cosmetics, quests. */
+class APlayerController;
+
 UCLASS()
 class SKYBURNPROTOCOL_API AHavenGameMode : public ASkyburnProtocolGameMode
 {
@@ -20,6 +22,21 @@ public:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+
+	// Registry is rebuilt from the authored pad markers in L_Haven_Island.
+	UFUNCTION(BlueprintCallable, Category = "Haven|Pads")
+	void RefreshPadRegistry();
+
+	UFUNCTION(BlueprintPure, Category = "Haven|Pads")
+	bool GetPadLocation(FName PadId, FVector& OutLocation) const;
+
+	UFUNCTION(BlueprintCallable, Category = "Haven|Pads")
+	bool RespawnPlayerShipOnPad(APlayerController* Player, FName PadId);
+
+	bool GetSpawnPad(FName RequestedPad, FVector& OutLocation, FName& OutPadId);
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Transient, Category = "Haven|Pads")
+	TMap<FName, FVector> PadRegistry;
 
 protected:
 	virtual void ConfigurePlanetRules() override;
