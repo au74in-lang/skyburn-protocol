@@ -119,6 +119,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ship")
 	bool IsOutsideAtmosphere() const;
 
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	void SetFlightTestInputs(bool bEnable, float InForward, float InRight, float InLift, bool bInBoost);
+
+	UFUNCTION(BlueprintCallable, Category = "Ship")
+	void ForceEnginesReadyForTest();
+
 protected:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
@@ -342,4 +348,20 @@ protected:
 	float ExhaustTimer = 0.f;
 	float ManeuverTimer = 0.f;
 	float EngineAudioTimer = 0.f;
+
+	// GB-37 flight feel & visual banking/hover bob state
+	float HoverBobTime = 0.f;
+	float VisualBankRoll = 0.f;
+	float VisualPitchTilt = 0.f;
+	float PrevActorYaw = 0.f;
+	float DustRingTimer = 0.f;
+	bool bHullBaseCaptured = false;
+	FVector BaseHullRelLoc = FVector::ZeroVector;
+	FRotator BaseHullRelRot = FRotator::ZeroRotator;
+
+	bool bTestInputOverride = false;
+	float TestForward = 0.f;
+	float TestRight = 0.f;
+	float TestLift = 0.f;
+	bool bTestBoost = false;
 };

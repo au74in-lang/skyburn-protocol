@@ -115,7 +115,7 @@ void USkyburnProtocolDataCatalog::LoadDefaults()
 	};
 
 	// Prototype speeds are meters per second. Unreal uses centimeters, so multiply by 100.
-	AddShip(ESkyburnProtocolShipId::LoanSkiff, TEXT("Loan Skiff"), ESkyburnProtocolProgressionTier::Common, 5200.f, 3800.f, 1.00f, 100.f, 70.f, 6, false, 0.f, 4.8f, 0, 10000.f);
+	AddShip(ESkyburnProtocolShipId::LoanSkiff, TEXT("Loan Skiff"), ESkyburnProtocolProgressionTier::Common, 4800.f, 3600.f, 1.20f, 100.f, 70.f, 6, false, 0.f, 2.4f, 0, 8400.f);
 	AddShip(ESkyburnProtocolShipId::Needlewake, TEXT("Needlewake"), ESkyburnProtocolProgressionTier::Uncommon, 6800.f, 4800.f, 1.25f, 82.f, 58.f, 4, true, 16.f, 3.6f, 180, 11800.f);
 	AddShip(ESkyburnProtocolShipId::Keelrunner, TEXT("Keelrunner"), ESkyburnProtocolProgressionTier::Epic, 5200.f, 3800.f, 1.00f, 100.f, 70.f, 6, true, 14.f, 4.4f, 240, 10000.f);
 	AddShip(ESkyburnProtocolShipId::Holdfast, TEXT("Holdfast"), ESkyburnProtocolProgressionTier::Legendary, 4200.f, 3000.f, 0.82f, 140.f, 96.f, 10, true, 15.f, 5.4f, 340, 8400.f);

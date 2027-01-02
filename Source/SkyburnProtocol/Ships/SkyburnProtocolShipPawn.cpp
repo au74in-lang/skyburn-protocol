@@ -109,12 +109,14 @@ ASkyburnProtocolShipPawn::ASkyburnProtocolShipPawn()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(Collision);
-	CameraBoom->TargetArmLength = 3000.f;
+	CameraBoom->TargetArmLength = 2250.f;
 	CameraBoom->bUsePawnControlRotation = false;
-	CameraBoom->bEnableCameraLag = false;
-	CameraBoom->bEnableCameraRotationLag = false;
+	CameraBoom->bEnableCameraLag = true;
+	CameraBoom->CameraLagSpeed = 6.5f;
+	CameraBoom->bEnableCameraRotationLag = true;
+	CameraBoom->CameraRotationLagSpeed = 5.5f;
 	CameraBoom->bDoCollisionTest = false;
-	CameraBoom->SocketOffset = FVector(0.f, 0.f, 120.f);
+	CameraBoom->SocketOffset = FVector(0.f, 0.f, 520.f);
 	CameraBoom->bDoCollisionTest = true;
 	CameraBoom->ProbeSize = 12.f;
 	CameraBoom->ProbeChannel = ECC_Camera;
@@ -597,8 +599,8 @@ void ASkyburnProtocolShipPawn::UpdateChaseCamera(float DeltaSeconds)
 	}
 	// The fitted hull's tail points along the actor's right vector, so the chase cam sits behind the tail.
 	const FRotator ShipRot = GetActorRotation();
-	const float Pitch = FMath::Clamp(-12.f + ChaseOrbitPitch, -60.f, 35.f);
-	const FRotator Desired(Pitch, ShipRot.Yaw - 90.f + ChaseOrbitYaw, 0.f);
+	const float Pitch = FMath::Clamp(-16.f + ChaseOrbitPitch, -60.f, 35.f);
+	const FRotator Desired(Pitch, ShipRot.Yaw + ChaseOrbitYaw, 0.f);
 	CameraBoom->SetWorldRotation(Desired);
 }
 
@@ -713,6 +715,13 @@ void ASkyburnProtocolShipPawn::ToggleGear()
 
 void ASkyburnProtocolShipPawn::ServerToggleGear_Implementation()
 {
+	if (bTestInputOverride)
+	{
+		MoveAxis = FVector2D(TestRight, TestForward);
+		LiftAxis = TestLift;
+		bBoost = bTestBoost;
+	}
+
 	if (bLanded)
 	{
 		return;
@@ -1114,7 +1123,7 @@ void ASkyburnProtocolShipPawn::UpdateLandingAndTakeoff(float DeltaSeconds)
 	}
 
 	FHitResult GroundHit;
-	if (TraceLandingSurface(GroundHit) && CanLandNow(GroundHit))
+	if (LiftAxis <= 0.05f && MoveAxis.Y <= 0.15f && !bBoost && TraceLandingSurface(GroundHit) && CanLandNow(GroundHit))
 	{
 		EnterLandedState(GroundHit);
 	}
@@ -1162,23 +1171,56 @@ void ASkyburnProtocolShipPawn::SimulateFlight(float DeltaSeconds)
 	const float TurnRate = 4.5f * RuntimeStats.Handling * (bPrecision ? 0.45f : 1.f);
 	SetActorRotation(FMath::RInterpTo(GetActorRotation(), TargetRot, DeltaSeconds, TurnRate));
 
+	if (bTestInputOverride)
+	{
+		MoveAxis = FVector2D(TestRight, TestForward);
+		LiftAxis = TestLift;
+		bBoost = bTestBoost;
+	}
+
 	const FVector Forward = GetActorForwardVector();
 	const FVector Right = GetActorRightVector();
 	const FVector Up = FVector::UpVector;
-	FVector Wish = Forward * MoveAxis.Y + Right * MoveAxis.X + Up * LiftAxis;
+	const float VerticalCmd = FMath::Clamp(LiftAxis + DiveAxis, -1.f, 1.f);
+	FVector Wish = Forward * MoveAxis.Y + Right * MoveAxis.X + Up * VerticalCmd;
 	if (!Wish.IsNearlyZero())
 	{
 		Wish.Normalize();
 	}
 
 	const float Accel = (bBoost ? RuntimeStats.BoostAcceleration : RuntimeStats.Acceleration);
-	const float MaxSpeed = (bBoost ? RuntimeStats.BoostSpeed : RuntimeStats.MaxSpeed) * (bGearDown ? 0.82f : 1.f);
-	FlightVelocity += Wish * Accel * DeltaSeconds;
-	if (Wish.IsNearlyZero())
-	{
-		FlightVelocity = FMath::VInterpTo(FlightVelocity, FVector::ZeroVector, DeltaSeconds, 1.6f);
-	}
+	const float MaxSpeed = (bBoost ? RuntimeStats.BoostSpeed : RuntimeStats.MaxSpeed) * (bGearDown ? 0.85f : 1.f);
+	const FVector TargetVel = Wish * MaxSpeed;
+	// Smooth hover-to-forward blend: responsive acceleration when thrusting, gentle floaty damping in hover
+	const float BlendRate = Wish.IsNearlyZero() ? 2.1f : (Accel / FMath::Max(1.f, MaxSpeed) * 3.2f);
+	FlightVelocity = FMath::VInterpTo(FlightVelocity, TargetVel, DeltaSeconds, BlendRate);
 	FlightVelocity = FlightVelocity.GetClampedToMaxSize(MaxSpeed);
+
+	// Hover bob, auto-level, and gentle banking on HullMesh visual
+	if (HullMesh)
+	{
+		if (!bHullBaseCaptured)
+		{
+			BaseHullRelLoc = HullMesh->GetRelativeLocation();
+			BaseHullRelRot = HullMesh->GetRelativeRotation();
+			PrevActorYaw = GetActorRotation().Yaw;
+			bHullBaseCaptured = true;
+		}
+		HoverBobTime += DeltaSeconds;
+		const float Speed2D = FlightVelocity.Size2D();
+		const float HoverFactor = FMath::Clamp(1.f - Speed2D / 900.f, 0.f, 1.f);
+		const float BobZ = FMath::Sin(HoverBobTime * 2.5f) * 14.f * HoverFactor;
+		HullMesh->SetRelativeLocation(BaseHullRelLoc + FVector(0.f, 0.f, BobZ));
+
+		const float CurYaw = GetActorRotation().Yaw;
+		const float YawRate = (DeltaSeconds > KINDA_SMALL_NUMBER) ? FMath::FindDeltaAngleDegrees(PrevActorYaw, CurYaw) / DeltaSeconds : 0.f;
+		PrevActorYaw = CurYaw;
+		const float TargetBank = FMath::Clamp(MoveAxis.X * 15.f + YawRate * 0.28f, -22.f, 22.f);
+		const float TargetTilt = FMath::Clamp(-MoveAxis.Y * 7.f - (bBoost ? 4.5f : 0.f), -14.f, 10.f);
+		VisualBankRoll = FMath::FInterpTo(VisualBankRoll, TargetBank, DeltaSeconds, 5.f);
+		VisualPitchTilt = FMath::FInterpTo(VisualPitchTilt, TargetTilt, DeltaSeconds, 5.f);
+		HullMesh->SetRelativeRotation(BaseHullRelRot + FRotator(VisualPitchTilt, 0.f, VisualBankRoll));
+	}
 
 	const FVector Delta = FlightVelocity * DeltaSeconds;
 	FHitResult Hit;
@@ -1499,7 +1541,19 @@ void ASkyburnProtocolShipPawn::UpdatePresentation(float DeltaSeconds)
 
 	if (FollowCamera && CockpitCamera)
 	{
-		const float TargetFOV = bPrecision ? 78.f : SkyburnProtocolConstants::DefaultCameraFOV;
+		// Ground-wash dust ring when hovering low over terrain/pad
+	DustRingTimer -= DeltaSeconds;
+	if (bEnginesReady && !bLanded && DustRingTimer <= 0.f)
+	{
+		FHitResult GroundHit;
+		if (TraceLandingSurface(GroundHit) && GroundHit.Distance < 850.f)
+		{
+			DustRingTimer = 0.22f;
+			USkyburnProtocolFXLibrary::SpawnFX(this, ESkyburnProtocolFX::Dust, GroundHit.ImpactPoint + FVector(0.f, 0.f, 18.f), FRotator(90.f, 0.f, 0.f));
+		}
+	}
+
+	const float TargetFOV = bPrecision ? 78.f : (bBoost ? (SkyburnProtocolConstants::DefaultCameraFOV + 9.f) : SkyburnProtocolConstants::DefaultCameraFOV);
 		FollowCamera->SetFieldOfView(FMath::FInterpTo(FollowCamera->FieldOfView, TargetFOV, DeltaSeconds, 8.f));
 		CockpitCamera->SetFieldOfView(FollowCamera->FieldOfView);
 	}
@@ -1681,4 +1735,32 @@ void ASkyburnProtocolShipPawn::SwitchSeat()
 	ActiveSeatIndex = (ActiveSeatIndex == 0) ? 1 : 0;
 	if (ActiveSeatIndex != 0) { bBoost = false; }
 	UE_LOG(LogTemp, Log, TEXT("SHIPSEAT switched to %s"), ActiveSeatIndex == 0 ? TEXT("Pilot (Front)") : TEXT("Passenger (Rear)"));
+}
+
+
+void ASkyburnProtocolShipPawn::SetFlightTestInputs(bool bEnable, float InForward, float InRight, float InLift, bool bInBoost)
+{
+	bTestInputOverride = bEnable;
+	TestForward = InForward;
+	TestRight = InRight;
+	TestLift = InLift;
+	bTestBoost = bInBoost;
+	if (!bEnable)
+	{
+		MoveAxis = FVector2D::ZeroVector;
+		LiftAxis = 0.f;
+		DiveAxis = 0.f;
+		bBoost = false;
+	}
+}
+
+void ASkyburnProtocolShipPawn::ForceEnginesReadyForTest()
+{
+	bEnginesReady = true;
+	bEngineStarting = false;
+	EngineStartupProgress = 1.f;
+	if (bLanded)
+	{
+		BeginTakeoff();
+	}
 }
