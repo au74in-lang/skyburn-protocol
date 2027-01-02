@@ -202,7 +202,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisuals()
 	if (PawnBarrier)
 	{
 		const bool bSingleSkiff = ShipId == ESkyburnProtocolShipId::LoanSkiff && HullMesh && HullMesh->GetStaticMesh()
-			&& HullMesh->GetStaticMesh()->GetPathName() == TEXT("/Game/Art/Skiff/SM_LoanSkiff.SM_LoanSkiff");
+			&& HullMesh->GetStaticMesh()->GetPathName() == TEXT("/Game/Art/Skiff/SM_LoanSkiff_C2.SM_LoanSkiff_C2");
 		if (bSingleSkiff)
 		{
 			const FBox Local = HullMesh->GetStaticMesh()->GetBoundingBox();
@@ -356,7 +356,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisualsInternal()
 	};
 	if (ShipId == ESkyburnProtocolShipId::LoanSkiff)
 	{
-		if (UStaticMesh* SingleSkiff = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Skiff/SM_LoanSkiff.SM_LoanSkiff")))
+		if (UStaticMesh* SingleSkiff = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Skiff/SM_LoanSkiff_C2.SM_LoanSkiff_C2")))
 		{
 			HullMesh->SetStaticMesh(SingleSkiff);
 			HullMesh->SetRelativeScale3D(FVector::OneVector);
@@ -374,7 +374,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisualsInternal()
 			{
 				if (OldL) { OldL->DestroyComponent(); }
 			}
-			const TCHAR* ThrusterSockets[] = { TEXT("Thruster_FL"), TEXT("Thruster_FR"), TEXT("Thruster_RL"), TEXT("Thruster_RR") };
+			const TCHAR* ThrusterSockets[] = { TEXT("Fan_FL"), TEXT("Fan_FR"), TEXT("Fan_ML"), TEXT("Fan_MR"), TEXT("Fan_RL"), TEXT("Fan_RR"), TEXT("Thruster_FL"), TEXT("Thruster_FR"), TEXT("Thruster_RL"), TEXT("Thruster_RR") };
 			for (const TCHAR* Sock : ThrusterSockets)
 			{
 				if (HullMesh->DoesSocketExist(Sock))
@@ -406,7 +406,7 @@ void ASkyburnProtocolShipPawn::ApplyHullVisualsInternal()
 			Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 			if (UBodySetup* Body = SingleSkiff->GetBodySetup())
 			{
-				Body->CollisionTraceFlag = CTF_UseComplexAsSimple;
+				Body->CollisionTraceFlag = CTF_UseSimpleAsComplex;
 			}
 			HullMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			HullMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
@@ -1499,7 +1499,9 @@ void ASkyburnProtocolShipPawn::SimulateFlight(float DeltaSeconds)
 			}
 		}
 	}
-	AddActorWorldOffset(Delta, TakeoffGraceRemaining <= 0.f, &Hit);
+	// Keep the sweep during takeoff grace when moving downward so the hull cannot drop through the pad.
+	const bool bSweepMove = TakeoffGraceRemaining <= 0.f || Delta.Z < -1.f;
+	AddActorWorldOffset(Delta, bSweepMove, &Hit);
 	if (Hit.bBlockingHit)
 	{
 		FlightVelocity = FVector::VectorPlaneProject(FlightVelocity, Hit.ImpactNormal);
@@ -1908,9 +1910,128 @@ void ASkyburnProtocolShipPawn::MulticastPlayShipFeel_Implementation(uint8 AudioE
 	USkyburnProtocolFXLibrary::SpawnFX(this, static_cast<ESkyburnProtocolFX>(FX), Location, GetActorRotation());
 }
 
+
+namespace
+{
+	bool SkyburnMapUsesFallSafety(const UWorld* World)
+	{
+		if (!World)
+		{
+			return false;
+		}
+		const FString Map = World->GetMapName();
+		return Map.Contains(TEXT("Homestead")) || Map.Contains(TEXT("Ashwake")) || Map.Contains(TEXT("Haven"));
+	}
+
+	bool SkyburnMapBlocksEdge(const UWorld* World)
+	{
+		if (!World)
+		{
+			return false;
+		}
+		const FString Map = World->GetMapName();
+		// Ashwake extraction is leaving the boundary by design, so do not wall it in.
+		return Map.Contains(TEXT("Homestead")) || Map.Contains(TEXT("Haven"));
+	}
+
+	FVector SkyburnSafeRespawnLocation(UWorld* World, const FVector& Fallback)
+	{
+		FVector Best = Fallback;
+		bool bFoundPad = false;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			AActor* Actor = *It;
+			if (!Actor)
+			{
+				continue;
+			}
+			const FString Label = Actor->GetActorNameOrLabel();
+			if (Label.Contains(TEXT("LandingPad")))
+			{
+				Best = Actor->GetActorLocation() + FVector(0.f, 0.f, 180.f);
+				bFoundPad = true;
+				break;
+			}
+			if (!bFoundPad && Label.Contains(TEXT("PlayerStart")))
+			{
+				Best = Actor->GetActorLocation() + FVector(0.f, 0.f, 120.f);
+			}
+		}
+		return Best;
+	}
+}
+
 void ASkyburnProtocolShipPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	if (Collision)
+	{
+		Collision->SetUseCCD(true);
+		Collision->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+		Collision->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+		if (Collision->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+		{
+			Collision->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		}
+	}
+	if (SkyburnMapUsesFallSafety(GetWorld()))
+	{
+		FVector Loc = GetActorLocation();
+		if (SkyburnMapBlocksEdge(GetWorld()))
+		{
+			const float Limit = 98000.f;
+			const float CX = FMath::Clamp(Loc.X, -Limit, Limit);
+			const float CY = FMath::Clamp(Loc.Y, -Limit, Limit);
+			if (!FMath::IsNearlyEqual(CX, Loc.X, 1.f) || !FMath::IsNearlyEqual(CY, Loc.Y, 1.f))
+			{
+				Loc.X = CX;
+				Loc.Y = CY;
+				SetActorLocation(Loc, false);
+				FlightVelocity.X = 0.f;
+				FlightVelocity.Y = 0.f;
+				UE_LOG(LogTemp, Warning, TEXT("SHIPSAFETY edge clamp %s"), *Loc.ToCompactString());
+			}
+		}
+
+		bool bUnderTerrain = false;
+		FHitResult GroundHit;
+		FCollisionQueryParams SafetyParams(SCENE_QUERY_STAT(SkyburnShipFallSafety), true, this);
+		if (StoredPilot)
+		{
+			SafetyParams.AddIgnoredActor(StoredPilot);
+		}
+		const FVector TraceStart(Loc.X, Loc.Y, FMath::Max(Loc.Z + 5000.f, 80000.f));
+		const FVector TraceEnd(Loc.X, Loc.Y, -200000.f);
+		if (GetWorld()->LineTraceSingleByChannel(GroundHit, TraceStart, TraceEnd, ECC_WorldStatic, SafetyParams) && GroundHit.GetActor())
+		{
+			const FString HitClass = GroundHit.GetActor()->GetClass()->GetName();
+			if (HitClass.Contains(TEXT("Landscape")) && Loc.Z < GroundHit.ImpactPoint.Z - 150.f)
+			{
+				bUnderTerrain = true;
+				const float ExtentZ = Collision ? Collision->GetScaledBoxExtent().Z : 150.f;
+				FVector Fix = Loc;
+				Fix.Z = GroundHit.ImpactPoint.Z + FMath::Max(ExtentZ, 80.f) + 10.f;
+				SetActorLocation(Fix, false);
+				FlightVelocity = FVector::ZeroVector;
+				UE_LOG(LogTemp, Warning, TEXT("SHIPSAFETY under terrain %.1f ground %.1f -> %.1f"), Loc.Z, GroundHit.ImpactPoint.Z, Fix.Z);
+			}
+		}
+
+		if (!bUnderTerrain && Loc.Z < -4000.f)
+		{
+			const FVector Dest = SkyburnSafeRespawnLocation(GetWorld(), FVector(0.f, 0.f, 400.f));
+			SetActorLocation(Dest, false);
+			FlightVelocity = FVector::ZeroVector;
+			bLanded = true;
+			if (Collision)
+			{
+				Collision->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			}
+			UE_LOG(LogTemp, Warning, TEXT("SHIPSAFETY respawn from %.1f to %s"), Loc.Z, *Dest.ToCompactString());
+		}
+	}
+
 
 	PollFallbackKeys();
 	UpdateFlipRecovery(DeltaSeconds);

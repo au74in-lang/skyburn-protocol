@@ -42,7 +42,7 @@ UStaticMesh* ASkyburnProtocolParkedShip::LoadShipPart(const TCHAR* Token)
 void ASkyburnProtocolParkedShip::BeginPlay()
 {
 	Super::BeginPlay();
-	if (UStaticMesh* SingleSkiff = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Skiff/SM_LoanSkiff.SM_LoanSkiff")))
+	if (UStaticMesh* SingleSkiff = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Skiff/SM_LoanSkiff_C2.SM_LoanSkiff_C2")))
 	{
 		Hull->SetStaticMesh(SingleSkiff);
 		Hull->SetRelativeScale3D(FVector::OneVector);
@@ -57,7 +57,7 @@ void ASkyburnProtocolParkedShip::BeginPlay()
 		{
 			if (OldL) { OldL->DestroyComponent(); }
 		}
-		const TCHAR* ThrusterSockets[] = { TEXT("Thruster_FL"), TEXT("Thruster_FR"), TEXT("Thruster_RL"), TEXT("Thruster_RR") };
+		const TCHAR* ThrusterSockets[] = { TEXT("Fan_FL"), TEXT("Fan_FR"), TEXT("Fan_ML"), TEXT("Fan_MR"), TEXT("Fan_RL"), TEXT("Fan_RR"), TEXT("Thruster_FL"), TEXT("Thruster_FR"), TEXT("Thruster_RL"), TEXT("Thruster_RR") };
 		for (const TCHAR* Sock : ThrusterSockets)
 		{
 			if (Hull->DoesSocketExist(Sock))

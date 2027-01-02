@@ -1,6 +1,7 @@
 // Copyright Skyburn Protocol. All Rights Reserved.
 
 #include "Characters/SkyburnProtocolCharacter.h"
+#include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Components/InputComponent.h"
@@ -237,6 +238,73 @@ void ASkyburnProtocolCharacter::BeginPlay()
 void ASkyburnProtocolCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	if (GetWorld() && !GetAttachParentActor())
+	{
+		const FString MapName = GetWorld()->GetMapName();
+		const bool bSafetyMap = MapName.Contains(TEXT("Homestead")) || MapName.Contains(TEXT("Ashwake")) || MapName.Contains(TEXT("Haven"));
+		if (bSafetyMap)
+		{
+			FVector Loc = GetActorLocation();
+			const bool bBlockEdge = MapName.Contains(TEXT("Homestead")) || MapName.Contains(TEXT("Haven"));
+			if (bBlockEdge)
+			{
+				const float Limit = 98000.f;
+				const float CX = FMath::Clamp(Loc.X, -Limit, Limit);
+				const float CY = FMath::Clamp(Loc.Y, -Limit, Limit);
+				if (!FMath::IsNearlyEqual(CX, Loc.X, 1.f) || !FMath::IsNearlyEqual(CY, Loc.Y, 1.f))
+				{
+					Loc.X = CX;
+					Loc.Y = CY;
+					SetActorLocation(Loc, false);
+					UE_LOG(LogTemp, Warning, TEXT("CHARSAFETY edge clamp %s"), *Loc.ToCompactString());
+				}
+			}
+			bool bUnderTerrain = false;
+			FHitResult GroundHit;
+			FCollisionQueryParams SafetyParams(SCENE_QUERY_STAT(SkyburnCharFallSafety), true, this);
+			const FVector TraceStart(Loc.X, Loc.Y, FMath::Max(Loc.Z + 5000.f, 80000.f));
+			const FVector TraceEnd(Loc.X, Loc.Y, -200000.f);
+			if (GetWorld()->LineTraceSingleByChannel(GroundHit, TraceStart, TraceEnd, ECC_WorldStatic, SafetyParams) && GroundHit.GetActor())
+			{
+				const FString HitClass = GroundHit.GetActor()->GetClass()->GetName();
+				if (HitClass.Contains(TEXT("Landscape")) && Loc.Z < GroundHit.ImpactPoint.Z - 250.f)
+				{
+					bUnderTerrain = true;
+					FVector Fix = Loc;
+					Fix.Z = GroundHit.ImpactPoint.Z + 120.f;
+					SetActorLocation(Fix, false);
+					if (UCharacterMovementComponent* Move = GetCharacterMovement())
+					{
+						Move->StopMovementImmediately();
+						Move->SetMovementMode(MOVE_Walking);
+					}
+					UE_LOG(LogTemp, Warning, TEXT("CHARSAFETY under terrain %.1f ground %.1f"), Loc.Z, GroundHit.ImpactPoint.Z);
+				}
+			}
+			if (!bUnderTerrain && Loc.Z < -4000.f)
+			{
+				FVector Dest = FVector(-750.f, -300.f, 400.f);
+				for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+				{
+					AActor* Actor = *It;
+					if (Actor && Actor->GetActorNameOrLabel().Contains(TEXT("PlayerStart")))
+					{
+						Dest = Actor->GetActorLocation() + FVector(0.f, 0.f, 40.f);
+						break;
+					}
+				}
+				SetActorLocation(Dest, false);
+				if (UCharacterMovementComponent* Move = GetCharacterMovement())
+				{
+					Move->StopMovementImmediately();
+					Move->SetMovementMode(MOVE_Walking);
+				}
+				UE_LOG(LogTemp, Warning, TEXT("CHARSAFETY respawn from %.1f to %s"), Loc.Z, *Dest.ToCompactString());
+			}
+		}
+	}
+
 	// Local casino exposure volumes are not present during play, so apply the casino mood
 	// exposure on the follow camera only while the pawn is inside the casino hall.
 	if (FollowCamera)
